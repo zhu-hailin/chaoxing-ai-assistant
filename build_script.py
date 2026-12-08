@@ -56,7 +56,6 @@ def bundled_font_dependencies():
 # the document-start playback guard depends on hoisted function declarations.
 IMPLEMENTATION_FILES = (
     'sources/background-playback.js',
-    'sources/background-activity.js',
     'sources/font-decoder.js',
     'sources/question-workflow.js',
     'sources/assistant-window-context.js',

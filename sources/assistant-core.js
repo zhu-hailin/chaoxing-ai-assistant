@@ -110,8 +110,8 @@
         let url;
         try {url=new URL(String(value ?? '').trim());}
         catch {throw new Error('请输入有效的外部搜索接口地址');}
-        if(!['http:','https:'].includes(url.protocol) || !url.hostname || url.username || url.password || url.search || url.hash)
-            throw new Error('外部搜索接口地址需为 http(s) 地址，且不含账号、查询参数或锚点');
+        if(url.protocol!=='https:' || !url.hostname || url.username || url.password || url.search || url.hash)
+            throw new Error('外部搜索接口需使用 HTTPS，且地址不能包含账号、查询参数或锚点');
         return url.href.replace(/\/+$/,'');
     }
     function externalSearchSettingKey(provider,field) {
@@ -123,8 +123,8 @@
     function saveExternalSearchSetting(provider,field,value) {
         set(externalSearchSettingKey(provider,field),value);
     }
-    function readExternalSearchConfiguration() {
-        const definition=getExternalSearchProvider(get(KEY_EXTERNAL_SEARCH_PROVIDER,'tavily'));
+    function readExternalSearchConfiguration(provider = get(KEY_EXTERNAL_SEARCH_PROVIDER,'tavily')) {
+        const definition=getExternalSearchProvider(provider);
         const savedURL=String(readExternalSearchSetting(definition.id,'url','') || '').trim();
         let url='';
         if(savedURL) {
@@ -132,12 +132,14 @@
         } else if(definition.baseURL) {
             try {url=normalizeExternalSearchURL(definition.baseURL);} catch {url='';}
         }
-        const key=String(readExternalSearchSetting(definition.id,'key','') || '').trim();
+        const savedKey=String(readExternalSearchSetting(definition.id,'key','') || '').trim();
+        const key=url&&readExternalSearchSetting(definition.id,'keyBaseURL','')===url?savedKey:'';
+        const credentialNeedsApproval=Boolean(savedKey&&!key);
         const rawCount=Number(get(KEY_EXTERNAL_SEARCH_COUNT,3));
         const count=Number.isFinite(rawCount)?Math.min(5,Math.max(1,Math.floor(rawCount))):3;
         const failure=get(KEY_EXTERNAL_SEARCH_FAILURE,'stop')==='continue' ? 'continue' : 'stop';
-        return {provider:definition.id,providerName:definition.name,url,key,keySaved:Boolean(key),count,failure,
-            ready:Boolean(url && (key || !definition.keyRequired))};
+        return {provider:definition.id,providerName:definition.name,url,key,keySaved:Boolean(savedKey),credentialNeedsApproval,count,failure,
+            ready:Boolean(url&&!credentialNeedsApproval&&(key||!definition.keyRequired))};
     }
     const GARBLED = /[坁坅坆坈坉坋坌坍坒坓坔坕坖坘坙坢坣坥坧坩坫坬壢岼汸坳坰坱坴坯坲坺坶坻坸坹垁坾垀坿柆壟壚垇垈垐垎垍垊垉垌垏垔垑垕垓垖坽垗垚垘垙垛垜垝垥垟垤垞]/;
     const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -228,22 +230,29 @@
         const delay = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
         return Number.isFinite(delay) && delay > 0 ? Math.min(delay, Number.MAX_SAFE_INTEGER) : 0;
     }
-    function requestJSON({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId }) {
+    function requestJSON({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, externalSearch = false }) {
         return new Promise((resolve, reject) => {
             if (data !== undefined) assertRequestSize(data);
             const context={module:'request',operation:'request',requestId:`cx-request-${++assistantRequestSequence}`,taskId:diagnosticTaskId,method};
 
-            let handle, settled = false;
-            const finish = (callback,value) => { if(settled)return;settled=true;signal?.removeEventListener('abort',abort);callback(value); };
+            let handle, deadline, settled = false;
+            const finish = (callback,value) => { if(settled)return;settled=true;clearTimeout(deadline);signal?.removeEventListener('abort',abort);callback(value); };
             const abort = () => { finish(reject,cancelledError(context));handle?.abort?.(); };
             if(signal?.aborted) {abort();return;}
             signal?.addEventListener('abort',abort,{once:true});
+            // Tampermonkey 的匿名请求使用 fetch，浏览器可能不执行 details.timeout。
+            if(externalSearch&&timeout>0)deadline=setTimeout(()=>{
+                finish(reject,requestFailure('','TIMEOUT',undefined,context));handle?.abort?.();
+            },timeout);
             try { handle = GM_xmlhttpRequest({
                 method, url, timeout,
+                ...(externalSearch?{anonymous:true,redirect:'error'}:{}),
                 headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json', ...extraHeaders },
                 ...(data === undefined ? {} : { data: JSON.stringify(data) }),
                 onload(response) {
                     if(settled)return;
+                    if(externalSearch&&response.finalUrl&&response.finalUrl!==url)
+                        return finish(reject,requestFailure('','NETWORK',undefined,context));
                     const status = Number(response.status);
                     // HTTP failure is primary even when its body is HTML or invalid JSON.
                     if (Number.isInteger(status) && status >= 100 && (status < 200 || status >= 300)) {
@@ -272,7 +281,7 @@
         return new Promise((resolve, reject) => {
             if (data !== undefined) assertRequestSize(data);
             const context={module:'request',operation:'request',requestId:`cx-request-${++assistantRequestSequence}`,taskId:diagnosticTaskId,method};
-            let handle, settled=false, raw='', received=0, buffer='', content='', reasoning='', finishReason='', usage=null, sawEvent=false, failed=false;
+            let handle, settled=false, raw='', buffer='', content='', reasoning='', finishReason='', usage=null, sawEvent=false, failed=false;
             let readerMode=false, readerDone=false, startStatus=0, startHeaders='', loadResponse=null, idleTimer=null, totalTimer=null, finalizeTimer=null;
             const clearTimers=()=>{if(idleTimer)clearTimeout(idleTimer);if(totalTimer)clearTimeout(totalTimer);if(finalizeTimer)clearTimeout(finalizeTimer);idleTimer=totalTimer=finalizeTimer=null;};
             const finish=(callback,value)=>{if(settled)return;settled=true;clearTimers();signal?.removeEventListener('abort',abort);callback(value);};
@@ -307,7 +316,7 @@
                 const reasoningDelta=deltaText(delta,['reasoning_content','reasoning']) || (!delta ? deltaText(message,['reasoning_content','reasoning']) : '');
                 const contentDelta=deltaText(delta,['content']) || (!delta ? deltaText(message,['content']) : '');
                 if(reasoningDelta){reasoning+=reasoningDelta;emit('reasoning',reasoningDelta);}
-                if(contentDelta){content+=contentDelta;emit('content',contentDelta);if(contentComplete())scheduleFinalize(600);}
+                if(contentDelta){content+=contentDelta;emit('content',contentDelta);}
             };
             const handleBlock=(block)=>{
                 const values=[];
@@ -323,18 +332,17 @@
                 const payload=values.join('\n').trim();
                 if(!payload)return false;
                 if(payload==='[DONE]'){scheduleFinalize(250);return true;}
-                try {accept(JSON.parse(payload));if(finishReason)scheduleFinalize(250);}
+                try {accept(JSON.parse(payload));}
                 catch {}
                 return true;
             };
-            const processText=(text)=>{
+            const processText=(text,cumulative=false)=>{
                 if(typeof text!=='string' || !text)return;
                 touch();
-                // 兼容累计式与分块式 responseText；重复文本不会再次处理。
-                if(text.length>=raw.length && text.startsWith(raw))raw=text;
-                else if(text!==raw)raw+=text;
-                if(raw.length<=received)return;
-                buffer+=raw.slice(received);received=raw.length;
+                // Reader 始终传单块；只有 GM 的 responseText 可能返回已接收的累计内容。
+                const chunk=cumulative&&text.startsWith(raw)?text.slice(raw.length):text;
+                if(!chunk)return;
+                raw+=chunk;buffer+=chunk;
                 buffer=buffer.replace(/\r\n/g,'\n');
                 for(;;) {
                     const index=buffer.indexOf('\n\n');
@@ -353,10 +361,13 @@
                 }
                 if(!Number.isInteger(status) || status<200 || status>=300)
                     return finish(reject,requestFailure('','NETWORK',undefined,context));
-                if(text)processText(text);
+                if(text)processText(text,true);
+                if(settled)return;
                 if(buffer.trim()){if(handleBlock(buffer))sawEvent=true;buffer='';}
+                if(settled)return;
                 if(sawEvent || content || reasoning) {
-                    const result={choices:[{message:{content,reasoning_content:reasoning},finish_reason:finishReason || 'stop'}]};
+                    if(!finishReason)return finish(reject,requestFailure('','BAD_RESPONSE',status,context));
+                    const result={choices:[{message:{content,reasoning_content:reasoning},finish_reason:finishReason}]};
                     if(usage)result.usage=usage;
                     requestContextForResponse(result,context);
                     return finish(resolve,result);
@@ -369,21 +380,15 @@
             }
             function finalizeReader(){
                 if(settled)return;
-                finalizeResponse(Number(loadResponse?.status ?? startStatus) || 200,
+                finalizeResponse(Number(loadResponse?.status)||startStatus,
                     loadResponse?.responseHeaders ?? startHeaders);
             }
             function finishReader(){
                 if(settled)return;
                 readerDone=true;
                 if(loadResponse){finalizeReader();return;}
-                // 等待 onload 提供最终状态；若环境不触发 onload，再按成功状态收尾。
+                // 等待 onload 提供最终状态；支持只在 onloadstart 提供状态的流式实现。
                 setTimeout(()=>{if(!settled && readerDone)finalizeReader();},250);
-            }
-            function contentComplete(){
-                const text=content.trim();
-                if(!text.startsWith('{')||!text.endsWith('}'))return false;
-                try {return Array.isArray(JSON.parse(text).answers);}
-                catch {return false;}
             }
             function scheduleFinalize(delay=250){
                 if(settled||finalizeTimer)return;
@@ -458,7 +463,7 @@
                         error.retryAfterMs=requestRetryAfterMs(response.responseHeaders);
                         return fail(error);
                     }
-                    processText(String(response.responseText ?? ''));
+                    processText(String(response.responseText ?? ''),true);
                 },
                 onload: complete,
                 onerror: () => fail(requestFailure('','NETWORK',undefined,context)),
@@ -656,16 +661,19 @@
         return new RegExp(`${suffix.replace(/\//g,'\\/')}$`,'i').test(base) ? base : `${base}${suffix}`;
     }
     function externalSearchRequest(configuration,query) {
-        const base=configuration.url.replace(/\/+$/,'');
+        const base=normalizeExternalSearchURL(configuration.url);
         if(configuration.provider==='tavily')
             return {method:'POST',url:externalSearchEndpoint(base,'/search'),
-                data:{api_key:configuration.key,query,max_results:configuration.count,search_depth:'basic',include_answer:false}};
+                data:{query,max_results:configuration.count,search_depth:'basic',include_answer:false}};
         if(configuration.provider==='bocha')
             return {method:'POST',url:externalSearchEndpoint(base,'/web-search'),
                 data:{query,count:configuration.count,summary:true,freshness:'noLimit'}};
-        if(configuration.provider==='searxng')
-            return {method:'GET',url:`${externalSearchEndpoint(base,'/search')}?q=${encodeURIComponent(query)}&format=json&language=zh-CN&safesearch=0`};
-        return {method:'POST',url:base,data:{query,count:configuration.count}};
+        if(configuration.provider==='searxng'){
+            const url=new URL(externalSearchEndpoint(base,'/search'));
+            url.search=new URLSearchParams({q:query,format:'json',language:'zh-CN',safesearch:'0'}).toString();
+            return {method:'GET',url:url.href};
+        }
+        return {method:'POST',url:new URL(base).href,data:{query,count:configuration.count}};
     }
     function externalSearchSources(payload) {
         const lists=[payload?.results,payload?.data?.results,payload?.webPages?.value,payload?.data?.webPages?.value,payload?.organic];
@@ -693,16 +701,22 @@
             const request=externalSearchRequest(configuration,externalSearchQuery(q));
             let payload;
             try {
-                payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',
+                payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',externalSearch:true,
                     timeout:configuredRequestTimeout(60000),data:request.data});
             } catch(error) {
                 error.message=`第${q.number}题外部搜索失败：${error.message}`;throw error;
             }
-            const sources=externalSearchSources(payload).slice(0,configuration.count);
-            if(!sources.length)throw new Error(`第${q.number}题外部搜索没有返回有效结果`);
+            const sources=externalSearchResults(payload,configuration);
+            if(!sources.length)throw Object.assign(new Error(`第${q.number}题外部搜索没有返回有效结果`),{code:'CX-RES-003'});
             evidence[q.id]=sources;
         }
         return evidence;
+    }
+
+    function externalSearchResults(payload, configuration) {
+        if(payload?.error || configuration.provider==='bocha'&&payload?.code!==undefined&&![0,200].includes(Number(payload.code)))
+            throw Object.assign(new Error('搜索服务返回业务错误，请检查接口配置'),{code:'CX-RES-007'});
+        return externalSearchSources(payload).slice(0,configuration.count);
     }
 
     // 搜索接口测试：使用当前表单值发送一条示例查询，返回可用结果数量。
@@ -713,20 +727,13 @@
         const limit=configuredRequestTimeout(30000);
         let payload;
         try {
-            payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',
+            payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',externalSearch:true,
                 timeout:limit>0?Math.min(limit,60000):60000,data:request.data});
         } catch(error) {
             throw new Error(`外部搜索请求失败：${error.message}`);
         }
         guard?.();
-        const businessError=payload?.error
-            || (configuration.provider==='bocha' && payload?.code!==undefined && ![0,200].includes(Number(payload.code))
-                ? (payload.msg || payload.message || '业务错误') : '');
-        if(businessError) {
-            const text=typeof businessError==='string'?businessError:JSON.stringify(businessError);
-            throw new Error(`搜索服务返回错误：${clean(text).slice(0,200)}`);
-        }
-        const sources=externalSearchSources(payload).slice(0,configuration.count || 3);
+        const sources=externalSearchResults(payload,configuration);
         return {count:sources.length,first:sources[0] || null};
     }
 

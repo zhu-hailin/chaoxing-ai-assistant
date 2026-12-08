@@ -40,7 +40,7 @@
             if(seconds<=0){clearStopConfirmation();return;}
             stopButton.textContent=`确认停止（${seconds}s）`;
         };
-        const skipLearned=s.getElementById('course-skip-learned'),fromCurrent=s.getElementById('course-from-current'),timeoutNext=s.getElementById('course-timeout-next'),muteVideo=s.getElementById('course-mute-video'),skipUnanswerable=s.getElementById('course-skip-unanswerable'),videoQuizAuto=s.getElementById('course-video-quiz-auto'),videoQuizAttemptsInput=s.getElementById('course-video-quiz-attempts'),videoQuizRandomInput=s.getElementById('course-video-quiz-random'),backgroundAlive=s.getElementById('course-background-alive'),speedEnabled=s.getElementById('course-speed-enabled');
+        const skipLearned=s.getElementById('course-skip-learned'),fromCurrent=s.getElementById('course-from-current'),timeoutNext=s.getElementById('course-timeout-next'),muteVideo=s.getElementById('course-mute-video'),skipUnanswerable=s.getElementById('course-skip-unanswerable'),videoQuizAuto=s.getElementById('course-video-quiz-auto'),videoQuizAttemptsInput=s.getElementById('course-video-quiz-attempts'),videoQuizRandomInput=s.getElementById('course-video-quiz-random'),speedEnabled=s.getElementById('course-speed-enabled');
         const autoSubmit=s.getElementById('course-auto-submit');
         const homeworkAuto=s.getElementById('course-homework-auto'),homeworkSubmit=s.getElementById('course-homework-submit');
         const forcePlayback=s.getElementById('course-force-playback'),videoPause=s.getElementById('course-video-pause');
@@ -112,23 +112,28 @@
         };
         const takeSubmitPermission=()=>submitPreference();
         // 作业自动处理：答题与提交分开授权；默认均关闭。
-        const homeworkAutoKey='cx_course_homework_auto_v1',homeworkSubmitKey='cx_course_homework_submit_v1';
+        const homeworkAutoKey='cx_course_homework_auto_v1';
         const homeworkAutoPreference=()=>get(homeworkAutoKey,false)===true;
-        const homeworkSubmitPreference=()=>homeworkAutoPreference()&&get(homeworkSubmitKey,false)===true;
+        let homeworkSubmitArmed=false;
+        const takeHomeworkSubmitPermission=()=>{
+            const allowed=homeworkAutoPreference()&&homeworkSubmitArmed;
+            homeworkSubmitArmed=false;homeworkSubmit.checked=false;
+            return allowed;
+        };
         homeworkAuto.onchange=event=>{
             if(!trustedAssistantActivation(event,homeworkAuto,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){homeworkAuto.checked=homeworkAutoPreference();return;}
             const enabling=homeworkAuto.checked===true;
             if(enabling&&assistantConfirm('开启后会在刷课时自动分析并填写课程作业。AI 答案可能错误，是否开启？')!==true){homeworkAuto.checked=homeworkAutoPreference();return;}
             set(homeworkAutoKey,enabling);
-            if(!enabling)set(homeworkSubmitKey,false);
+            if(!enabling)homeworkSubmitArmed=false;
             render();
         };
         homeworkSubmit.onchange=event=>{
-            if(!trustedAssistantActivation(event,homeworkSubmit,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){homeworkSubmit.checked=homeworkSubmitPreference();return;}
+            if(!trustedAssistantActivation(event,homeworkSubmit,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){render();return;}
             if(!homeworkAuto.checked){homeworkSubmit.checked=false;return;}
             const enabling=homeworkSubmit.checked===true;
-            if(enabling&&assistantConfirm('开启后会自动提交课程作业。AI 答案可能错误，提交结果不明确时会停止，是否开启？')!==true){homeworkSubmit.checked=homeworkSubmitPreference();return;}
-            set(homeworkSubmitKey,enabling&&homeworkAuto.checked);
+            if(enabling&&assistantConfirm('仅允许本次自动学习提交课程作业。AI 答案可能错误，提交结果不明确时会停止，是否开启？')!==true){render();return;}
+            homeworkSubmitArmed=enabling;
             render();
         };
         skipUnanswerable.onchange=()=>{
@@ -140,22 +145,15 @@
             set('cx_course_video_quiz_auto',videoQuizAuto.checked);render();
         };
         videoQuizAttemptsInput.value=courseVideoQuizAttemptLimit(get('cx_course_video_quiz_attempts',6));
-        videoQuizRandomInput.checked=get('cx_course_video_quiz_random',true)!==false;
+        videoQuizRandomInput.checked=get('cx_course_video_quiz_random',false)===true;
         videoQuizAttemptsInput.onchange=event=>{
             if(!trustedAssistantActivation(event,videoQuizAttemptsInput,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){videoQuizAttemptsInput.value=courseVideoQuizAttemptLimit(get('cx_course_video_quiz_attempts',6));return;}
             const value=courseVideoQuizAttemptLimit(videoQuizAttemptsInput.value);
             videoQuizAttemptsInput.value=value;set('cx_course_video_quiz_attempts',value);render();
         };
         videoQuizRandomInput.onchange=event=>{
-            if(!trustedAssistantActivation(event,videoQuizRandomInput,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){videoQuizRandomInput.checked=get('cx_course_video_quiz_random',true)!==false;return;}
+            if(!trustedAssistantActivation(event,videoQuizRandomInput,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){videoQuizRandomInput.checked=get('cx_course_video_quiz_random',false)===true;return;}
             set('cx_course_video_quiz_random',videoQuizRandomInput.checked);render();
-        };
-        backgroundAlive.checked=get('cx_course_background_alive',true)!==false;
-        backgroundAlive.onchange=event=>{
-            if(!trustedAssistantActivation(event,backgroundAlive,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){backgroundAlive.checked=get('cx_course_background_alive',true)!==false;return;}
-            set('cx_course_background_alive',backgroundAlive.checked);
-            ctl.report(backgroundAlive.checked?'后台保持活跃已开启，刷新课程页面后生效':'后台保持活跃已关闭，刷新课程页面后生效');
-            render();
         };
         speedEnabled.onchange=event=>{
             if(!trustedAssistantActivation(event,speedEnabled,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){speedEnabled.checked=get('cx_course_speed_enabled',false)===true;return;}
@@ -180,7 +178,7 @@
             if(!trustedAssistantActivation(event,s.getElementById('course-retry-accept')) || !courseRunController(owner))return;
             const token=retryToken,candidate=retryCandidate();clearRetryConfirmation();
             if(token===null||ctl.state.busy||!candidate.allowed||candidate.token!==token){ctl.report(candidate.reason||'运行记录已变化，请重新确认重试','error');return;}
-            courseRunController(owner)?.retryIncomplete(token,{submit:takeSubmitPermission(),homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:homeworkAuto.checked===true&&homeworkSubmit.checked===true});
+            courseRunController(owner)?.retryIncomplete(token,{submit:takeSubmitPermission(),homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:takeHomeworkSubmitPermission()});
         };
         s.getElementById('close').addEventListener('click',clearRetryConfirmation);
         const renderPending=report=>{
@@ -206,8 +204,7 @@
                 const frozen=queue.record.options;
                 for(const [control,key] of [[skipLearned,'skipLearned'],[timeoutNext,'continueOnTimeout'],[muteVideo,'muteVideo'],[skipUnanswerable,'skipUnanswerable'],[videoQuizAuto,'videoQuizAuto'],[speedEnabled,'speedEnabled']])control.checked=frozen[key]===true;
                 videoQuizAttemptsInput.value=courseVideoQuizAttemptLimit(frozen.videoQuizAttempts);
-                videoQuizRandomInput.checked=frozen.videoQuizRandom!==false;
-                backgroundAlive.checked=frozen.backgroundAlive!==false;
+                videoQuizRandomInput.checked=frozen.videoQuizRandom===true;
                 renderLearningFields();
             }
             renderPreview();
@@ -248,7 +245,7 @@
             if(queue?.active&&!running)autoSubmit.checked=queue.record.submitAuthorized===true;
             setAssistantControlDisabled(autoSubmit,!canStart()||locked||home?.active,locked||home?.active?settingsReason:unavailableReason);
             homeworkAuto.checked=running?courseRunController(owner)?.homeworkAutoEnabled===true:queue?.active?queue.record.options.homeworkAuto===true:homeworkAutoPreference();
-            homeworkSubmit.checked=running?courseRunController(owner)?.homeworkSubmitEnabled===true:queue?.active?queue.record.options.homeworkSubmit===true:homeworkSubmitPreference();
+            homeworkSubmit.checked=running?courseRunController(owner)?.homeworkSubmitEnabled===true:queue?.active?queue.record.options.homeworkSubmit===true:homeworkAuto.checked&&homeworkSubmitArmed;
             setAssistantControlDisabled(homeworkAuto,locked||home?.active,locked||home?.active?settingsReason:unavailableReason);
             setAssistantControlDisabled(homeworkSubmit,locked||home?.active||!homeworkAuto.checked,locked||home?.active?settingsReason:!homeworkAuto.checked?'请先开启自动做作业':'作业提交过程中不允许修改');
             setAssistantControlDisabled(skipLearned,locked,settingsReason);
@@ -256,14 +253,14 @@
             if(home||queue?.list||queue?.active){fromCurrent.checked=false;fromCurrent.title='从当前开始仅在独立的实际学习页面可用';}
             setAssistantControlDisabled(timeoutNext,locked,settingsReason);
             failureProtection.checked=running?report?.protection?.enabled===true:queue?.active?queue.record.options.failureProtectionEnabled===true:get('cx_course_failure_protection_enabled',false)===true;
-            for(const control of [failureProtection,muteVideo,skipUnanswerable,videoQuizAuto,videoQuizAttemptsInput,videoQuizRandomInput,backgroundAlive,speedEnabled,restEnabled,studyMinutes,restMinutes])setAssistantControlDisabled(control,locked,settingsReason);
+            for(const control of [failureProtection,muteVideo,skipUnanswerable,videoQuizAuto,videoQuizAttemptsInput,videoQuizRandomInput,speedEnabled,restEnabled,studyMinutes,restMinutes])setAssistantControlDisabled(control,locked,settingsReason);
             s.getElementById('course-report').textContent=courseReportText(report);
             const skipCourse=s.getElementById('course-queue-skip');skipCourse.hidden=!queue?.active;
             setAssistantControlDisabled(skipCourse,!queue?.canSkip,'当前任务正在提交或结果待确认，暂不能跳过本课程');
             setAssistantControlDisabled(s.getElementById('chapter-tab-catalog'),Boolean(queue?.list),'请进入具体课程查看章节目录');
         };
         const renderPreview=initCourseRunPreview(doc,view,queue);
-        function readRunOptions(){return {submit:takeSubmitPermission(),submitScope:queue?.list?[...queue.selected].sort():null,homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:homeworkAuto.checked===true&&homeworkSubmit.checked===true,skipLearned:skipLearned.checked,fromCurrent:home||queue?.list?false:fromCurrent.checked,continueOnTimeout:timeoutNext.checked,failureProtectionEnabled:failureProtection.checked,muteVideo:muteVideo.checked,skipUnanswerable:skipUnanswerable.checked,videoQuizAuto:videoQuizAuto.checked,videoQuizAttempts:courseVideoQuizAttemptLimit(videoQuizAttemptsInput.value),videoQuizRandom:videoQuizRandomInput.checked,backgroundAlive:backgroundAlive.checked,speedEnabled:speedEnabled.checked,...readCourseLearningSettings(),videoDelay:readCourseVideoDelaySettings()};}
+        function readRunOptions(){return {submit:takeSubmitPermission(),submitScope:queue?.list?[...queue.selected].sort():null,homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:takeHomeworkSubmitPermission(),skipLearned:skipLearned.checked,fromCurrent:home||queue?.list?false:fromCurrent.checked,continueOnTimeout:timeoutNext.checked,failureProtectionEnabled:failureProtection.checked,muteVideo:muteVideo.checked,skipUnanswerable:skipUnanswerable.checked,videoQuizAuto:videoQuizAuto.checked,videoQuizAttempts:courseVideoQuizAttemptLimit(videoQuizAttemptsInput.value),videoQuizRandom:videoQuizRandomInput.checked,speedEnabled:speedEnabled.checked,...readCourseLearningSettings(),videoDelay:readCourseVideoDelaySettings()};}
         view.renderCourseRunControls=render;
         if(owner===doc) {
             courseRunner=createCourseRunner(owner,ctl);

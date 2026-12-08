@@ -138,8 +138,9 @@
             } catch (error) { ctl.report(error.message, 'error'); }
         };
         for (const [id, checkbox] of [['model', false], ['thinking', true], ['effort', false], ['search', true]]) {
-            el(id).onchange = () => {
+            el(id).onchange = event => {
                 if (ctl.state.busy || courseRunActive()) return;
+                if(id==='search'&&!trustedAssistantActivation(event,el(id),'change')){refreshModelCapabilities(shadow);return;}
                 saveProviderSetting(id, checkbox ? el(id).checked : el(id).value);
                 if(id==='search' && el(id).checked) {
                     const current=readModelConfiguration();
@@ -155,9 +156,14 @@
             };
         }
         for (const [id, field] of [['thinking-protocol', 'thinkingProtocol'], ['search-protocol', 'searchProtocol']]) {
-            el(id).onchange = () => {
+            el(id).onchange = event => {
                 if (ctl.state.busy || courseRunActive()) return;
-                try { saveProviderSetting(field, el(id).value); renderModelSettings(ctl); changedModelSettings(); }
+                if(id==='search-protocol'&&!trustedAssistantActivation(event,el(id),'change')){renderModelSettings(ctl);return;}
+                try {
+                    const protocol=el(id).value;
+                    if(id==='search-protocol'&&protocol==='external'&&readModelConfiguration().searchProtocol!=='external')saveProviderSetting('search',false);
+                    saveProviderSetting(field,protocol);renderModelSettings(ctl);changedModelSettings();
+                }
                 catch (error) { ctl.report(error.message, 'error'); }
             };
         }
@@ -166,27 +172,35 @@
             try { saveProviderSetting('searchParams', el('search-params').value); renderModelSettings(ctl); changedModelSettings(); }
             catch (error) { ctl.report(error.message, 'error'); }
         };
-        el('external-search-provider').onchange = () => {
+        el('external-search-provider').onchange = event => {
             if (ctl.state.busy || courseRunActive()) return;
+            if (!trustedAssistantActivation(event,el('external-search-provider'),'change')){renderModelSettings(ctl);return;}
             set(KEY_EXTERNAL_SEARCH_PROVIDER, getExternalSearchProvider(el('external-search-provider').value).id);
             renderModelSettings(ctl); changedModelSettings();
             const testStatus=el('external-search-test-status');testStatus.textContent='尚未测试';testStatus.dataset.state='idle';
+        };
+        const readSearchForm=()=>{
+            const definition=getExternalSearchProvider(el('external-search-provider').value);
+            const url=normalizeExternalSearchURL(el('external-search-url').value);
+            const saved=readExternalSearchConfiguration(definition.id);
+            const newKey=el('external-search-key').value.trim();
+            if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('外部搜索 API Key 过长或包含空白字符');
+            const key=newKey||(saved.url===url?saved.key:'');
+            if(!key&&(definition.keyRequired||saved.keySaved))throw new Error('请为当前搜索接口地址填写 API Key');
+            const count=Math.min(5,Math.max(1,Math.floor(Number(el('external-search-count').value)||3)));
+            return {provider:definition.id,url,key,newKey,count};
         };
         el('external-search-save').onclick = event => {
             if (!trustedAssistantActivation(event, el('external-search-save'))) return;
             if (ctl.state.busy || courseRunActive()) return;
             try {
-                const provider=getExternalSearchProvider(el('external-search-provider').value).id;
-                const url=normalizeExternalSearchURL(el('external-search-url').value);
-                const key=el('external-search-key').value.trim();
-                if(key && (key.length>4096 || /[\s\x00-\x1f\x7f]/.test(key))) throw new Error('外部搜索 API Key 包含空白字符');
-                const definition=getExternalSearchProvider(provider);
-                if(!key && definition.keyRequired && !String(readExternalSearchSetting(provider,'key','') || '').trim())
-                    throw new Error(`${definition.name} 需要 API Key，请填写后再保存`);
-                const count=Math.min(5,Math.max(1,Math.floor(Number(el('external-search-count').value)||3)));
+                const {provider,url,newKey,count}=readSearchForm();
                 set(KEY_EXTERNAL_SEARCH_PROVIDER,provider);
                 saveExternalSearchSetting(provider,'url',url);
-                if(key)saveExternalSearchSetting(provider,'key',key);
+                if(newKey){
+                    saveExternalSearchSetting(provider,'key',newKey);
+                    saveExternalSearchSetting(provider,'keyBaseURL',url);
+                }
                 set(KEY_EXTERNAL_SEARCH_COUNT,count);
                 set(KEY_EXTERNAL_SEARCH_FAILURE,el('external-search-continue').checked?'continue':'stop');
                 const ready=readExternalSearchConfiguration().ready;
@@ -200,6 +214,7 @@
             const provider=readExternalSearchConfiguration().provider;
             if (!credentialConfirm('清除当前外部搜索服务已保存的 API Key？')) return;
             saveExternalSearchSetting(provider,'key','');
+            saveExternalSearchSetting(provider,'keyBaseURL','');
             renderModelSettings(ctl); changedModelSettings(); ctl.report('外部搜索 Key 已清除');
         };
         el('external-search-test').onclick = async event => {
@@ -207,13 +222,8 @@
             if (ctl.state.busy || courseRunActive() || ctl.searchTest) return;
             const status=el('external-search-test-status');
             let configuration;
-            try {
-                const provider=getExternalSearchProvider(el('external-search-provider').value).id;
-                const url=normalizeExternalSearchURL(el('external-search-url').value);
-                const key=el('external-search-key').value.trim() || String(readExternalSearchSetting(provider,'key','') || '').trim();
-                if(!key && getExternalSearchProvider(provider).keyRequired) throw new Error('请先填写搜索 API Key');
-                configuration={provider,url,key,count:Math.min(5,Math.max(1,Math.floor(Number(el('external-search-count').value)||3)))};
-            } catch (error) {
+            try {configuration=readSearchForm();}
+            catch (error) {
                 status.textContent=`无法测试：${error.message}`;status.dataset.state='error';ctl.report(status.textContent,'error');return;
             }
             const abort=new AbortController();ctl.searchTest=abort;

@@ -681,12 +681,11 @@
             && !(policy?.category==='images' && policy.status==='uncertain');
     }
     function questionPrefillAllowed(question) {
-        if(question.capabilities?.prefill!==false)return true;
-        if(get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)!==true)return false;
-        const diagnostics=Array.isArray(question.diagnostics)?question.diagnostics:[];
-        if(!diagnostics.some(reason=>/^选项文本不完整/.test(reason)))return false;
-        // 只有选项文本缺失导致的阻断可以被该设置放行；其他控件或材料问题仍拒绝。
-        return !diagnostics.some(reason=>/(暂不预填|无法可靠对应|未可靠对应|选项键重复|多个或缺失文本框|文本控件不可编辑|控件不可用|控件组缺失|跨题共享|题型与选择控件不一致|提交后仅供查看|不可编辑|无法唯一对应|缺少可读取题干)/.test(reason));
+        return question.capabilities?.prefill!==false
+            && (!questionSubmissionNeedsReview(question)||get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true);
+    }
+    function questionSubmissionNeedsReview(question,answer) {
+        return answer?.requiresReview===true||question.diagnostics?.some(reason=>reason.startsWith('选项文本不完整'))===true;
     }
     function questionPrefillPolicy(question, entry) {
         if(!questionPrefillAllowed(question))
@@ -720,8 +719,9 @@
         const ownMedia = raw.media || [], sharedMedia = raw.sharedMedia || [];
         if (!raw.question && !ownMedia.length && !sharedMedia.length) { diagnostics.push('缺少可读取题干'); prefill = false; }
         if (!uniqueOptions) { diagnostics.push('选项键重复，无法可靠对应控件'); prefill = false; }
-        if (raw.options.some(option => !option.text && !ownMedia.some(item => item.location === 'option' && item.optionKey === option.key))) {
-            const allowIncomplete=get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true;
+        const incompleteOptions=raw.options.some(option=>!option.text&&!ownMedia.some(item=>item.location==='option'&&item.optionKey===option.key));
+        const allowIncomplete=incompleteOptions&&get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true;
+        if (incompleteOptions) {
             diagnostics.push(allowIncomplete?'选项文本不完整（已按设置允许预填，请核对）':'选项文本不完整');
             if(!allowIncomplete)prefill = false;
         }
@@ -754,7 +754,7 @@
             controls: raw.controls,
             capabilities: { analyze: Boolean(raw.question || ownMedia.length || sharedMedia.length) && uniqueOptions
                 &&(!raw.binding.chapterRows||raw.binding.chapterRows.contentValid)
-                && !raw.options.some(option=>!option.text&&!ownMedia.some(item=>item.location==='option'&&item.optionKey===option.key))
+                && (!incompleteOptions||allowIncomplete)
                 && !raw.unboundOptionImages && (!raw.binding.mooc2||raw.binding.mooc2.contentValid), prefill }, diagnostics
         };
         question.answerPolicy=questionLocalAnswerPolicy(question);

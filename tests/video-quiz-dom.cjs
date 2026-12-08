@@ -22,7 +22,7 @@ function fixture(body=question(),opts={}){
  Object.defineProperties(v,{currentTime:{get:()=>seconds,set(){throw Error('禁止写入视频进度');}},duration:{get:()=>1000},paused:{get:()=>paused},seeking:{get:()=>seeking},readyState:{get:()=>ready}});
  v.patch=p=>{if('seconds'in p)seconds=p.seconds;if('paused'in p){paused=p.paused;if(!paused)playing++;}if('ready'in p)ready=p.ready;if('seeking'in p)seeking=p.seeking;};
  const records=opts.records||[],abort=new AbortController(),requests=[],states=[],saves=[];let submitting=false,waitBudget=false,closed=false,rewatches=0;
- const settings={provider:'deepseek',key:'mock-only',model:'mock-model',search:false,thinking:false};
+ const settings={provider:'deepseek',key:'mock-only',model:'mock-model',search:false,thinking:false,...opts.settings};
  const hooks={settings,signal:abort.signal,now:()=>Date.now(),confirmMs:opts.confirmMs??70,
   guard(){if(abort.signal.aborted||closed)throw Error('模拟已停止');if(!v.isConnected)throw Error('视频节点已替换');const blocker=a.courseBlocker([d],a.courseVideoQuizCandidate(v));if(blocker)throw Error(blocker);},
   wait:()=>sleep(3),wake(){},waiting:value=>{waitBudget=value;states.push('waiting:'+value);},status:s=>states.push(s),playingCount:()=>playing,
@@ -98,6 +98,20 @@ function nativeFixture(opts={}) { return fixture('', {...opts,nativeMarkup:fs.re
  await test('真实tkTopic：模拟新判错传反馈重答，空value答案可替换',async()=>{const f=nativeFixture({answers:[['A'],['B']]});let p;try{let confirms=0;f.root.querySelector('#videoquiz-submit').onclick=()=>{if(++confirms===1)f.root.querySelector('#spanNot').style.display='';else{f.root.querySelector('#spanNot').style.display='none';f.root.querySelector('#spanHas').textContent='回答正确';}};p=f.start();await until(()=>f.records[0]?.phase==='passed');assert.equal(confirms,2);assert.equal(f.records[0].history[0].wrong,true);assert.match(f.requests[1].answerFeedback[0].previousAttempts[0].feedback,/真遗憾/);assert(f.root.querySelectorAll('input')[1].checked);f.release();await p;}finally{await f.close(p);}});
  await test('真实tkTopic：模拟新回看文案建立独立回看状态',async()=>{const f=nativeFixture();let p;try{f.root.querySelector('#videoquiz-submit').onclick=()=>{f.root.querySelector('#spanNotBack').style.display='';};p=f.start();await until(()=>f.records[0]?.phase==='replay-wait');assert.equal(f.records[0].attempts,1);assert.equal(f.rewatches,1);assert.equal(f.records[0].history[0].wrong,true);assert(!f.submitting);}finally{await f.close(p);}});
  await test('真实tkTopic：知识点回看按钮/无回看文字错误不推断强制回看',async()=>{const f=nativeFixture();try{const c=f.a.courseVideoQuizCandidate(f.v);assert.equal(f.a.courseVideoQuizOutcome(c,{}),'pending');f.root.querySelector('#spanNotBackPoint').style.display='';assert.equal(f.a.courseVideoQuizOutcome(c,{}),'wrong');}finally{await f.close();}});
+ await test('随机弹题默认关闭，开启后最多追加三次且不重复整组答案',async()=>{
+  for(const enabled of [undefined,true]){
+   const f=fixture(question(),{settings:{videoQuizAttempts:1,videoQuizRandom:enabled}});let flow;
+   try{
+    let submissions=0;
+    f.root.querySelector('#videoquiz-submit').onclick=()=>{submissions++;f.feedback('回答错误');};
+    flow=f.start();await until(()=>f.records[0]?.phase==='manual-wait');
+    const expected=enabled?4:1,history=f.records[0].history;
+    assert.equal(submissions,expected);
+    assert.equal(new Set(history.map(item=>JSON.stringify(item.answers))).size,expected);
+    assert.equal(f.requests.length,1);
+   }finally{await f.close(flow);}
+  }
+ });
  await test('真实tkTopic：模拟未知结果即使继续可见也不点击或重复提交',async()=>{const f=nativeFixture();let p;try{let confirms=0,continues=0;const cont=f.root.querySelector('#videoquiz-continue');cont.onclick=()=>continues++;f.root.querySelector('#videoquiz-submit').onclick=()=>{confirms++;cont.style.display='';};p=f.start();await until(()=>f.records[0]?.phase==='manual-wait');await sleep(25);assert.equal(confirms,1);assert.equal(continues,0);assert(f.submitting);assert.equal(f.records[0].cxCode,'CX-EXE-003');assert.match(f.records[0].reason,/无法确认/);}finally{await f.close(p);}});
  await test('真实tkTopic：遗留正确/错误与无关属性变化不是本轮结果',async()=>{for(const kind of ['correct','wrong']){const f=nativeFixture();let p;try{const node=f.root.querySelector(kind==='correct'?'#spanHas':'#spanNot');if(kind==='correct')node.textContent='回答正确';else node.style.display='';let confirms=0;f.root.querySelector('#videoquiz-submit').onclick=()=>{confirms++;node.classList.add('cosmetic-state');};p=f.start();await until(()=>f.records[0]?.phase==='manual-wait');assert.equal(confirms,1);assert.equal(f.requests.length,1);assert(f.submitting);assert.equal(f.records[0].history[0].wrong,false);}finally{await f.close(p);}}});
  await test('真实tkTopic：模拟矛盾新反馈仍未知，不重复确认',async()=>{const f=nativeFixture();let p;try{let n=0;f.root.querySelector('#videoquiz-submit').onclick=()=>{n++;f.root.querySelector('#spanNot').style.display='';f.root.querySelector('#spanHas').textContent='回答正确';};p=f.start();await until(()=>f.records[0]?.phase==='manual-wait');assert.equal(n,1);assert(f.submitting);}finally{await f.close(p);}});

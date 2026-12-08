@@ -29,22 +29,15 @@
         gemini:['external','none'],groq:['external','none'],openrouter:['openrouter','external','none'],
         custom:['none','qwen','glm','openrouter','xai','custom-json','external']
     });
-    const DEFAULT_THINKING_PROTOCOLS = Object.freeze({
-        deepseek:'deepseek',openai:'openai',qwen:'qwen',kimi:'kimi',glm:'glm',volcengine:'volcengine',qianfan:'auto',tokenhub:'tokenhub',
-        gemini:'openai',groq:'openai',openrouter:'openrouter',custom:'auto'
-    });
-    const DEFAULT_SEARCH_PROTOCOLS = Object.freeze({
-        deepseek:'deepseek',qwen:'qwen',glm:'glm',openrouter:'openrouter',custom:'none'
-    });
     function providerProtocolOptions(provider,kind) {
         const id=getModelProvider(provider).id;
         return [...((kind==='search'?SEARCH_PROTOCOLS_BY_PROVIDER:THINKING_PROTOCOLS_BY_PROVIDER)[id] || [])];
     }
     function defaultThinkingProtocol(provider) {
-        return DEFAULT_THINKING_PROTOCOLS[getModelProvider(provider).id] || 'none';
+        return getModelProvider(provider).id==='deepseek'?'deepseek':'none';
     }
     function defaultSearchProtocol(provider) {
-        return DEFAULT_SEARCH_PROTOCOLS[getModelProvider(provider).id] || 'none';
+        return getModelProvider(provider).id==='deepseek'?'deepseek':'none';
     }
     function autoThinkingProtocol(provider,model) {
         const text=`${getModelProvider(provider).id} ${String(model || '')}`.toLowerCase();
@@ -193,17 +186,19 @@
             thinking:Boolean(settings.thinking),effort:String(settings.effort || 'high'),search:Boolean(settings.search),
             allowIncompleteOptions:Boolean(settings.allowIncompleteOptions),forceBestOption:Boolean(settings.forceBestOption),
             thinkingProtocol:capabilities.thinkingProtocol,searchProtocol:capabilities.searchProtocol,
-            searchParams:provider==='custom' ? String(settings.searchParams ?? readProviderSetting(provider,'searchParams','') ?? '') : '',
+            searchParamsFingerprint:capabilities.searchProtocol==='custom-json'?endpointFingerprint(readProviderSetting(provider,'searchParams','')):null,
             // 外部搜索服务变化后旧结果不再可信；仅在当前使用该模式时纳入签名。
-            externalSearch:capabilities.searchProtocol==='external' && external ? {provider:String(external.provider || ''),url:String(external.url || ''),
+            externalSearch:capabilities.searchProtocol==='external' && external ? {provider:String(external.provider || ''),urlFingerprint:endpointFingerprint(external.url || ''),
                 count:Number(external.count || 0),failure:String(external.failure || ''),keyFingerprint:endpointFingerprint(external.key || '')} : null,
             endpointFingerprint:endpointFingerprint(provider==='custom' ? settings.baseURL : getModelProvider(provider).baseURL),
             videoInfoEnabled:settings.videoInfoEnabled===true,infoModel:String(settings.infoModel || ''),videoInfoIntervalSeconds:Number(settings.videoInfoIntervalSeconds || 30)};
     }
     function configuredSearchMode(settings) {
-        const protocol=settings.searchProtocol || providerModelCapabilities(settings.provider || 'deepseek',settings.model).searchProtocol;
+        const provider=getModelProvider(settings.provider || 'deepseek').id;
+        const protocol=settings.searchProtocol || searchProtocolFor(provider);
         if(protocol==='external')return 'external';
-        return protocol==='deepseek' ? 'deepseek' : protocol==='none' ? 'none' : 'request';
+        if(protocol==='deepseek')return provider==='deepseek'?'deepseek':'none';
+        return protocol==='none'?'none':'request';
     }
     function modelOptionLabel(provider,id,name = id) {
         const platform=getModelProvider(typeof provider==='object'?provider.id:provider);
@@ -291,7 +286,7 @@
         for(const message of payload.messages)if(Array.isArray(message.content))for(const part of message.content) {
             if(part.type!=='image_url')continue;
             if(platform.id==='openai')part.image_url.detail='high';
-            else delete part.image_url.detail;
+            else if(platform.id!=='deepseek')delete part.image_url.detail;
         }
         return payload;
     }
@@ -299,7 +294,7 @@
         const platform=getModelProvider(settings.provider || 'deepseek'),capabilities=providerModelCapabilities(platform.id,settings.model);
         const thinking=capabilities.thinkingRequired || capabilities.thinking && Boolean(settings.thinking);
         const payload=buildAnswerPayload(settings.model,questions,thinking,settings.effort || 'high',evidence,preparedMedia,settings.courseContext || [], settings.answerFeedback || []);
-        if(Boolean(settings.onStream) && settings.streamOutput!==false)payload.stream=true;
+        if(typeof settings.onStream==='function'&&settings.streamOutput===true)payload.stream=true;
         if(settings.search && capabilities.search && !['none','deepseek','external'].includes(capabilities.searchProtocol))
             payload.messages[0].content+='\n已开启网络检索：请先使用当前接口提供的联网搜索能力核实题干中的事实信息，再结合检索结果作答；未检索到可靠来源时按已有知识作答并在解析中说明。';
         return adaptConfiguredPayload(settings,payload);
@@ -430,13 +425,14 @@
         payload.messages[0].content+='\n这些题目的选项与题干可能不完全匹配。必须从每题 options 中选择最接近正确答案的一项或多项作答：single/judge 返回 1 个选项 key，multiple 返回所有最接近的选项 key；不得返回空 answer，除非选项完全无法读取。';
         let parsed;
         try {({parsed}=await configuredModelJSON(retrySettings,payload,signal));}
-        catch {return;}
+        catch {throwIfAborted(signal||settings.signal);return;}
         const closest=normalize(parsed,empty);
         for(const answer of answers) {
             if(answer.answer.length)continue;
             const candidate=closest.find(item=>item.id===answer.id);
             if(!candidate?.answer?.length)continue;
             answer.answer=[...candidate.answer];
+            answer.requiresReview=true;
             answer.reason=`${candidate.reason || answer.reason || ''}（选项无完全匹配，已选择最接近选项，请核对）`.trim();
         }
     }
@@ -447,7 +443,7 @@
         const payload=buildConfiguredAnswerPayload(settings,questions,evidence,preparedMedia);
         const {parsed,usage}=await configuredModelJSON(settings,payload,signal);
         const answers=normalize(parsed,questions);
-        if(get(KEY_FORCE_BEST_OPTION,false)===true)await fillClosestChoices(settings,questions,answers,preparedMedia,signal);
+        if(settings.forceBestOption===true)await fillClosestChoices(settings,questions,answers,preparedMedia,signal);
         return {answers,mediaAnalysis:normalizeMediaAnalysis(parsed,questions,preparedMedia),usage:usage || null};
     }
 
@@ -460,14 +456,22 @@
             timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId};
         let response;
         if(payload.stream===true && typeof settings.onStream==='function') {
-            try {response=await requestJSONStream({...request,data:payload,onDelta:settings.onStream});}
+            let receivedDelta=false;
+            try {
+                response=await requestJSONStream({...request,data:payload,onDelta:delta=>{
+                    receivedDelta=true;settings.onStream(delta);
+                }});
+            }
             catch(error) {
-                // 部分自定义接口不接受 stream，回退一次非流式请求。
+                // 仅在服务没有开始输出、且拒绝或无法提供流式格式时回退一次。
                 const status=Number(error?.status);
-                if(error?.code==='HTTP' && (status===400 || status===422)) {
+                if(!receivedDelta&&(error?.code==='HTTP'&&[400,415,422,501].includes(status)||error?.code==='BAD_JSON')) {
+                    throwIfAborted(request.signal);
                     try {settings.onStream({notice:'当前接口不接受流式输出，已切换为非流式请求'});} catch {}
                     const fallback={...payload,stream:false};
                     delete fallback.stream_options;
+                    assertConfiguredRequestSize(settings,fallback);
+                    settings.onModelRetry?.();settings.onModelRequest?.();
                     response=await requestJSON({...request,data:fallback});
                 } else throw error;
             }

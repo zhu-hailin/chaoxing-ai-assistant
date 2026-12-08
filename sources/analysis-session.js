@@ -211,12 +211,12 @@
                 execute:async record=>{
                     const question=record.questions[0],model=resolveQuestionModel(settings.model,question);record.model=model;
                     const config={...settings,model,signal:abort.signal,
-                        onStream:settings.streamAnalysis!==true || settings.streamOutput===false ? null
+                        onStream:settings.streamAnalysis!==true || settings.streamOutput!==true ? null
                             : delta=>reportModelStream({taskId:settings.diagnosticTaskId,questionId:question.id,number:question.number},delta)};
                     record.phase='solve';record.restoredUsage=null;
                     assertConfiguredRequestSize(config,buildConfiguredAnswerPayload(config,record.questions,record.evidence,prepared));
                     const searchMode=settings.search?configuredSearchMode(settings):'none';
-                    if(searchMode!=='none' && !record.evidence[question.id]) {
+                    if((searchMode==='external'||searchMode==='deepseek')&&!record.evidence[question.id]) {
                         const previous=searchTail;let release;
                         searchTail=new Promise(resolve=>{release=resolve;});
                         try {
@@ -229,8 +229,8 @@
                                 check();record.evidence=Object.fromEntries(record.questions.map(q=>[q.id,found[question.id]]));
                             } catch(error) {
                                 // 只按策略忽略搜索服务本身的网络/响应失败；取消、题目变化等控制错误继续上抛。
-                                const code=String(error?.code || '');
-                                const searchFailure=!code || /^CX-(?:NET|HTTP|RES)-/.test(code);
+                                const code=String(error?.cxCode||error?.code||'');
+                                const searchFailure=/^CX-(?:NET|HTTP|RES)-/.test(code);
                                 if(searchMode!=='external' || settings.externalSearch?.failure!=='continue' || !searchFailure) throw error;
                                 report(`第 ${question.number} 题外部搜索失败，已按设置继续作答：${error.message}`,'searching');
                             }

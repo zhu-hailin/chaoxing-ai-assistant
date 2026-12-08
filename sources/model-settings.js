@@ -11,7 +11,7 @@
     function readModelConfiguration() {
         const cfg=readProviderConfiguration();
         return {...cfg,videoInfoEnabled:get(KEY_AUTO_CONTEXT,true)!==false,analysisConcurrency:analysisConcurrency(get(KEY_ANALYSIS_CONCURRENCY,3)),
-            streamOutput:get(KEY_STREAM_OUTPUT,true)!==false,allowIncompleteOptions:get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true,
+            streamOutput:get(KEY_STREAM_OUTPUT,false)===true,allowIncompleteOptions:get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true,
             forceBestOption:get(KEY_FORCE_BEST_OPTION,false)===true,requestTimeout:Math.round(configuredRequestTimeout(180000)/1000),
             externalSearch:readExternalSearchConfiguration()};
     }
@@ -32,7 +32,8 @@
         const externalStatus=shadow.getElementById('external-search-status');
         if(externalStatus) {
             const external=cfg.externalSearch;
-            const externalState=!external.ready?'配置不完整：请填写地址和 Key 后点击保存'
+            const externalState=external.credentialNeedsApproval?'请为当前 HTTPS 地址重新输入并保存 Key'
+                :!external.ready?'配置不完整：请填写地址和所需的 Key 后保存'
                 :externalFallback?'已配置：勾选“网络检索”即可使用'
                 :!externalSelected?'已配置：检索参数未选“外部搜索 API”'
                 :!cfg.search?'已配置：未勾选“网络检索”':'已启用';
@@ -46,7 +47,7 @@
         setAssistantControlDisabled(shadow.getElementById('info-interval'),busy || !cfg.videoInfoEnabled,busy ? busyReason : '请先开启自动识别信息');
         const notes=[];
         if(caps.thinkingProtocol && caps.thinkingProtocol!=='none')notes.push(`思考：${THINKING_PROTOCOL_LABELS[caps.thinkingProtocol] || caps.thinkingProtocol}`);
-        if(caps.searchProtocol==='none' && cfg.externalSearch.ready)notes.push('检索：外部搜索 API（勾选“网络检索”后使用）');
+        if(externalSelected||externalFallback)notes.push('外部搜索会向所选服务发送题干和选项文字');
         else if(caps.searchProtocol && caps.searchProtocol!=='none')notes.push(`检索：${SEARCH_PROTOCOL_LABELS[caps.searchProtocol] || caps.searchProtocol}`);
         shadow.getElementById('model-capability').textContent = label + (caps.thinkingRequired ? '；此模型始终开启深度思考' : '') + (notes.length ? '。'+notes.join('；') : '') + '。';
         refreshBrandedModelPickers(shadow);
@@ -104,7 +105,8 @@
         el('external-search-url').value=external.url;
         el('external-search-url').placeholder=(EXTERNAL_SEARCH_PROVIDERS.find(item=>item.id===external.provider)||{}).baseURL || 'https://your-searxng.example.com';
         el('external-search-key').value='';
-        el('external-search-key').placeholder=external.keySaved?'Key 已保存，输入新 Key 可替换':'输入 API Key（SearXNG 可留空）';
+        el('external-search-key').placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
+            :external.keySaved?'Key 已保存，输入新 Key 可替换':'输入 API Key（SearXNG 可留空）';
         el('external-search-count').value=external.count;
         el('external-search-continue').checked=external.failure==='continue';
         el('analysis-concurrency').value = cfg.analysisConcurrency;

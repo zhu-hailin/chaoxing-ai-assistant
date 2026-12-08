@@ -105,9 +105,10 @@
                 continueOnTimeout:options.continueOnTimeout===true,failureProtectionEnabled:options.failureProtectionEnabled===true};
         }
         const result={fromCurrent:false,...courseLearningSettings(options),videoDelay:courseVideoDelaySettings(options.videoDelay)};
-        for(const key of ['submit','homeworkAuto','homeworkSubmit','skipLearned','continueOnTimeout','muteVideo','skipUnanswerable','videoQuizAuto','backgroundAlive','speedEnabled','failureProtectionEnabled'])result[key]=options[key]===true;
+        for(const key of ['submit','homeworkAuto','skipLearned','continueOnTimeout','muteVideo','skipUnanswerable','videoQuizAuto','speedEnabled','failureProtectionEnabled'])result[key]=options[key]===true;
+        result.homeworkSubmit=result.homeworkAuto&&options.homeworkSubmit===true;
         result.videoQuizAttempts=courseVideoQuizAttemptLimit(options.videoQuizAttempts);
-        result.videoQuizRandom=options.videoQuizRandom!==false;
+        result.videoQuizRandom=options.videoQuizRandom===true;
         if(options.queueContext) {
             if(!courseQueueValidContext(options.queueContext))throw new Error('课程队列已停止或课程身份已变化');
             result.queueContext={...options.queueContext};result.queuePacing=courseQueuePacing(options.queuePacing);
@@ -467,13 +468,13 @@
     }
     function courseHomeFail(id,message,status='failed') {
         const record=courseHomeRecord(id);
-        if(record && ['preparing','navigating','waiting'].includes(record.status))courseHomeUpdate(id,{status,message,options:{...record.options,submit:false}});
+        if(record && ['preparing','navigating','waiting'].includes(record.status))courseHomeUpdate(id,{status,message,options:{...record.options,submit:false,homeworkSubmit:false}});
     }
     function courseHomeBoundary(id,entry) {
         const record=courseHomeRecord(id),locked=entry.navigation.status==='sequence-locked';
         if(!record)return;
         courseHomeUpdate(id,{status:'blocked',message:locked?`章节“${entry.title}”尚未解锁，请先完成平台前置任务后重试`:`章节“${entry.title}”的原生入口未就绪，请手动打开该章节后重试`,
-            navigationBoundary:{chapterId:entry.chapterId,status:locked?'sequence-locked':'unknown'},options:{...record.options,submit:false}});
+            navigationBoundary:{chapterId:entry.chapterId,status:locked?'sequence-locked':'unknown'},options:{...record.options,submit:false,homeworkSubmit:false}});
     }
     function courseHomeRowEntry(doc,identity,row,{requireHandler=false}={}) {
             if(!identity||!row?.isConnected||row.closest('[inert],[disabled],[aria-disabled="true"],[data-locked="true"]'))return null;
@@ -524,7 +525,7 @@
             const blocker=courseHomeBlocker(document);if(blocker){courseHomeFail(id,blocker);return;}
             const selection=courseHomeSelection(readCourseCatalog(document),record.options.skipLearned);
             if(selection.status==='unready'){if(record.message!==selection.message)courseHomeUpdate(id,{message:selection.message});return;}
-            if(selection.status==='complete'){courseHomeUpdate(id,{status:'complete',emptyCourse:selection.empty===true,message:record.options.mode==='unlock'?'当前课程没有待解锁任务':selection.message,options:{...record.options,submit:false}});return;}
+            if(selection.status==='complete'){courseHomeUpdate(id,{status:'complete',emptyCourse:selection.empty===true,message:record.options.mode==='unlock'?'当前课程没有待解锁任务':selection.message,options:{...record.options,submit:false,homeworkSubmit:false}});return;}
             const target=selection.entry;
             if(target.navigation.status==='sequence-locked'){courseHomeBoundary(id,target);return;}
             const now=Date.now();
@@ -803,7 +804,7 @@
                     if(latest.queueContext&&!courseQueueValidContext(latest.queueContext)){courseHomeFail(id,'课程队列已取消');return;}
                     if(runner.busy||courseRunActive(document)){courseHomeFail(id,'本课程已有运行任务，未重复启动');return;}
                     const options=courseHomeOptions(latest.options),startedAt=Date.now();
-                    courseHomeUpdate(id,{status:'consumed',message:options.mode==='unlock'?'正在启动解锁课程':'正在启动自动学习',options:{...latest.options,submit:false}});await courseHomeBindTab(null);
+                    courseHomeUpdate(id,{status:'consumed',message:options.mode==='unlock'?'正在启动解锁课程':'正在启动自动学习',options:{...latest.options,submit:false,homeworkSubmit:false}});await courseHomeBindTab(null);
                     if(courseHomeClosed)return;
                     if(latest.expiresAt<Date.now()||!sameCourseHomeIdentity(courseStudyContext(document),latest.identity)||(options.mode!=='unlock'&&courseHomeModelSignature()!==latest.model)
                         ||latest.queueContext&&!courseQueueValidContext(latest.queueContext)||courseBlocker(courseFrameTree(document).documents)) {
