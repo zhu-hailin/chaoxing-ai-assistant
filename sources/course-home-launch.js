@@ -105,7 +105,9 @@
                 continueOnTimeout:options.continueOnTimeout===true,failureProtectionEnabled:options.failureProtectionEnabled===true};
         }
         const result={fromCurrent:false,...courseLearningSettings(options),videoDelay:courseVideoDelaySettings(options.videoDelay)};
-        for(const key of ['submit','skipLearned','continueOnTimeout','muteVideo','skipUnanswerable','videoQuizAuto','speedEnabled','failureProtectionEnabled'])result[key]=options[key]===true;
+        for(const key of ['submit','homeworkAuto','homeworkSubmit','skipLearned','continueOnTimeout','muteVideo','skipUnanswerable','videoQuizAuto','backgroundAlive','speedEnabled','failureProtectionEnabled'])result[key]=options[key]===true;
+        result.videoQuizAttempts=courseVideoQuizAttemptLimit(options.videoQuizAttempts);
+        result.videoQuizRandom=options.videoQuizRandom!==false;
         if(options.queueContext) {
             if(!courseQueueValidContext(options.queueContext))throw new Error('课程队列已停止或课程身份已变化');
             result.queueContext={...options.queueContext};result.queuePacing=courseQueuePacing(options.queuePacing);
@@ -791,7 +793,7 @@
             if(record.options.mode!=='unlock'&&courseHomeModelSignature()!==record.model){courseHomeFail(id,'模型设置已变化，请重新开始');break;}
             const catalog=identity.complete&&readCourseCatalog(document),tree=courseFrameTree(document);
             const legacyReady=catalog?.structure!=='legacy-h4'||catalog.entries.filter(item=>!item.isGroup&&item.active).length===1
-                &&!tree.inaccessible.length&&coursePageTasks(tree).some(task=>['video','document','quiz','knowledge-graph'].includes(task.type));
+                &&!tree.inaccessible.length&&coursePageTasks(tree,record.options.homeworkAuto===true).some(task=>['video','document','quiz','homework','knowledge-graph'].includes(task.type));
             if(identity.chapterId && catalog?.entries.some(item=>!item.isGroup) && courseContentReady(document)&&legacyReady) {
                 if(!navigator.locks){courseHomeFail(id,'当前浏览器不支持安全交接，请手动开始');break;}
                 await navigator.locks.request(`cx-ai-course-launch:${id}`,async()=>{

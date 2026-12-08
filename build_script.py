@@ -56,6 +56,7 @@ def bundled_font_dependencies():
 # the document-start playback guard depends on hoisted function declarations.
 IMPLEMENTATION_FILES = (
     'sources/background-playback.js',
+    'sources/background-activity.js',
     'sources/font-decoder.js',
     'sources/question-workflow.js',
     'sources/assistant-window-context.js',
@@ -107,11 +108,16 @@ if len(SOURCE_FILES) != len(set(SOURCE_FILES)):
     raise ValueError('Duplicate source in build order')
 modules = {name: (ROOT / name).read_text(encoding='utf-8') for name in SOURCE_FILES}
 core = modules['sources/assistant-core.js']
+core = core.replace('// @ts-nocheck\n', '', 1)
 font_marker = '/* BUNDLED_FONT_DEPENDENCIES */'
 if core.count(font_marker) != 1 or re.search(r'^// @require\b', core, re.M):
     raise ValueError('Missing font bundle marker or unexpected remote JavaScript dependency')
 font_dependencies, font_table = bundled_font_dependencies()
 core = core.replace(font_marker, font_dependencies)
+for marker, replacement in (('/* BUNDLE_OUTER_OPEN */', '(() => {'), ('/* BUNDLE_INNER_OPEN */', '(() => {')):
+    if core.count(marker) != 1:
+        raise ValueError(f'Missing or duplicate bundle marker: {marker}')
+    core = core.replace(marker, replacement)
 table_source = 'sources/font-decoder.js'
 table_marker = '/* BUNDLED_FONT_TABLE */'
 if modules[table_source].count(table_marker) != 1:

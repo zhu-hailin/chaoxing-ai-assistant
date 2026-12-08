@@ -27,6 +27,8 @@
 // @grant        GM_notification
 // @grant        unsafeWindow
 // @connect      api.deepseek.com
+// @connect      api.tavily.com
+// @connect      api.bochaai.com
 // @connect      api.openai.com
 // @connect      dashscope.aliyuncs.com
 // @connect      dashscope-intl.aliyuncs.com
@@ -49,9 +51,10 @@
 // @connect      mooc1.xuexitong.com
 // ==/UserScript==
 
-(() => {
+// @ts-nocheck
+/* BUNDLE_OUTER_OPEN */
     /* BUNDLED_FONT_DEPENDENCIES */
-    (() => {
+    /* BUNDLE_INNER_OPEN */
     'use strict';
     const { Typr, md5 } = bundledFontDependencies;
 
@@ -86,10 +89,67 @@
     const KEY_THINKING = 'cx_thinking';
     const KEY_EFFORT = 'cx_reasoning_effort';
     const KEY_SEARCH = 'cx_search';
+    const KEY_STREAM_OUTPUT = 'cx_stream_output';
+    const KEY_ALLOW_INCOMPLETE_OPTIONS = 'cx_allow_incomplete_options';
+    const KEY_FORCE_BEST_OPTION = 'cx_force_best_option';
+    const KEY_REQUEST_TIMEOUT_SECONDS = 'cx_request_timeout_seconds';
+    const KEY_EXTERNAL_SEARCH_PROVIDER = 'cx_external_search_provider';
+    const KEY_EXTERNAL_SEARCH_COUNT = 'cx_external_search_count';
+    const KEY_EXTERNAL_SEARCH_FAILURE = 'cx_external_search_failure';
+    // 上游无内置联网时，按统一格式接入第三方搜索；Key 与地址按服务商分别保存。
+    const EXTERNAL_SEARCH_PROVIDERS = Object.freeze([
+        {id:'tavily',name:'Tavily',baseURL:'https://api.tavily.com',keyRequired:true},
+        {id:'bocha',name:'博查 Bocha',baseURL:'https://api.bochaai.com/v1',keyRequired:true},
+        {id:'searxng',name:'SearXNG（自建）',baseURL:'',keyRequired:false},
+        {id:'custom',name:'自定义搜索接口',baseURL:'',keyRequired:false}
+    ]);
+    function getExternalSearchProvider(provider) {
+        return EXTERNAL_SEARCH_PROVIDERS.find(item=>item.id===provider) || EXTERNAL_SEARCH_PROVIDERS[0];
+    }
+    function normalizeExternalSearchURL(value) {
+        let url;
+        try {url=new URL(String(value ?? '').trim());}
+        catch {throw new Error('请输入有效的外部搜索接口地址');}
+        if(!['http:','https:'].includes(url.protocol) || !url.hostname || url.username || url.password || url.search || url.hash)
+            throw new Error('外部搜索接口地址需为 http(s) 地址，且不含账号、查询参数或锚点');
+        return url.href.replace(/\/+$/,'');
+    }
+    function externalSearchSettingKey(provider,field) {
+        return `cx_external_search_${getExternalSearchProvider(provider).id}_${field}`;
+    }
+    function readExternalSearchSetting(provider,field,fallback='') {
+        return get(externalSearchSettingKey(provider,field),fallback);
+    }
+    function saveExternalSearchSetting(provider,field,value) {
+        set(externalSearchSettingKey(provider,field),value);
+    }
+    function readExternalSearchConfiguration() {
+        const definition=getExternalSearchProvider(get(KEY_EXTERNAL_SEARCH_PROVIDER,'tavily'));
+        const savedURL=String(readExternalSearchSetting(definition.id,'url','') || '').trim();
+        let url='';
+        if(savedURL) {
+            try {url=normalizeExternalSearchURL(savedURL);} catch {url='';}
+        } else if(definition.baseURL) {
+            try {url=normalizeExternalSearchURL(definition.baseURL);} catch {url='';}
+        }
+        const key=String(readExternalSearchSetting(definition.id,'key','') || '').trim();
+        const rawCount=Number(get(KEY_EXTERNAL_SEARCH_COUNT,3));
+        const count=Number.isFinite(rawCount)?Math.min(5,Math.max(1,Math.floor(rawCount))):3;
+        const failure=get(KEY_EXTERNAL_SEARCH_FAILURE,'stop')==='continue' ? 'continue' : 'stop';
+        return {provider:definition.id,providerName:definition.name,url,key,keySaved:Boolean(key),count,failure,
+            ready:Boolean(url && (key || !definition.keyRequired))};
+    }
     const GARBLED = /[坁坅坆坈坉坋坌坍坒坓坔坕坖坘坙坢坣坥坧坩坫坬壢岼汸坳坰坱坴坯坲坺坶坻坸坹垁坾垀坿柆壟壚垇垈垐垎垍垊垉垌垏垔垑垕垓垖坽垗垚垘垙垛垜垝垥垟垤垞]/;
     const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
     const get = (key, fallback = '') => GM_getValue(key, fallback);
     const set = (key, value) => GM_setValue(key, value);
+    function configuredRequestTimeout(fallback=180000) {
+        const raw=get(KEY_REQUEST_TIMEOUT_SECONDS,null);
+        if(raw===null||raw===''||raw===undefined)return fallback;
+        const seconds=Number(raw);
+        if(!Number.isFinite(seconds))return fallback;
+        return Math.min(3600,Math.max(0,Math.floor(seconds)))*1000;
+    }
 
     function detectType(title) {
         if (/连线|匹配/.test(title)) return 'matching';
@@ -118,6 +178,13 @@
             const copy = li.cloneNode(true);
             copy.querySelectorAll('.num_option').forEach(node => node.remove());
             text = clean(copy.textContent);
+        }
+        // 部分页面会把选项正文拆到 a.after 之外，或只留下“打印、”这类截断片段。
+        if (!text || /[、，,;；:：]$/.test(text)) {
+            const copy = li.cloneNode(true);
+            copy.querySelectorAll('.num_option').forEach(node => node.remove());
+            const full = clean(copy.textContent);
+            if (full.length > text.length) text = full;
         }
         // 仅移除当前选项键加分隔符的前缀；A1、A型等正文保持原样。
         if (/^[A-Z]$/.test(key)) text = text.replace(new RegExp('^' + key + '\\s*[、.．:：)）]\\s*'), '');
@@ -173,7 +240,7 @@
             signal?.addEventListener('abort',abort,{once:true});
             try { handle = GM_xmlhttpRequest({
                 method, url, timeout,
-                headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extraHeaders },
+                headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json', ...extraHeaders },
                 ...(data === undefined ? {} : { data: JSON.stringify(data) }),
                 onload(response) {
                     if(settled)return;
@@ -196,6 +263,208 @@
                 ontimeout: () => finish(reject,requestFailure('','TIMEOUT',undefined,context)),
                 onabort: () => finish(reject,cancelledError(context))
             }); } catch(error) { finish(reject,createCxError('CX-NET-001',context,{legacyCode:'NETWORK',cause:error})); }
+            if(signal?.aborted) abort();
+        });
+    }
+
+    // SSE 流式请求：把思考与正文增量交给 onDelta，结束后返回与非流式兼容的响应对象。
+    function requestJSONStream({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, onDelta }) {
+        return new Promise((resolve, reject) => {
+            if (data !== undefined) assertRequestSize(data);
+            const context={module:'request',operation:'request',requestId:`cx-request-${++assistantRequestSequence}`,taskId:diagnosticTaskId,method};
+            let handle, settled=false, raw='', received=0, buffer='', content='', reasoning='', finishReason='', usage=null, sawEvent=false, failed=false;
+            let readerMode=false, readerDone=false, startStatus=0, startHeaders='', loadResponse=null, idleTimer=null, totalTimer=null, finalizeTimer=null;
+            const clearTimers=()=>{if(idleTimer)clearTimeout(idleTimer);if(totalTimer)clearTimeout(totalTimer);if(finalizeTimer)clearTimeout(finalizeTimer);idleTimer=totalTimer=finalizeTimer=null;};
+            const finish=(callback,value)=>{if(settled)return;settled=true;clearTimers();signal?.removeEventListener('abort',abort);callback(value);};
+            const abort=()=>{finish(reject,cancelledError(context));try{handle?.abort?.();}catch{}};
+            const fail=(error)=>{if(failed)return;failed=true;finish(reject,error);try{handle?.abort?.();}catch{}};
+            const timeoutEnabled=Number(timeout)>0;
+            const totalMs=timeoutEnabled?Number(timeout):0;
+            const idleMs=timeoutEnabled?Math.min(totalMs,Math.max(60000,Math.floor(totalMs/2))):0;
+            const touch=()=>{if(!timeoutEnabled||settled)return;if(idleTimer)clearTimeout(idleTimer);idleTimer=setTimeout(()=>fail(requestFailure('','TIMEOUT',undefined,context)),idleMs);};
+            const emit=(kind,text)=>{if(!text)return;try{onDelta?.({[kind]:text});}catch{}};
+            const deltaText=(source,keys)=>{
+                if(!source || typeof source!=='object')return '';
+                for(const key of keys) {
+                    const value=source[key];
+                    if(typeof value==='string' && value)return value;
+                    if(Array.isArray(value)) {
+                        const text=value.filter(part=>part?.type==='text' && typeof part.text==='string').map(part=>part.text).join('');
+                        if(text)return text;
+                    }
+                }
+                return '';
+            };
+            const accept=(obj)=>{
+                if(!obj || typeof obj!=='object')return;
+                if(obj.error){fail(createCxError('CX-RES-007',{...context,module:'provider',operation:'answer',hasBusinessError:true},{legacyCode:'MODEL_ERROR'}));return;}
+                if(obj.usage && typeof obj.usage==='object')usage=obj.usage;
+                const choice=Array.isArray(obj.choices) ? obj.choices[0] : null;
+                if(!choice || typeof choice!=='object')return;
+                if(typeof choice.finish_reason==='string' && choice.finish_reason)finishReason=choice.finish_reason;
+                const delta=choice.delta && typeof choice.delta==='object' ? choice.delta : null;
+                const message=choice.message && typeof choice.message==='object' ? choice.message : null;
+                const reasoningDelta=deltaText(delta,['reasoning_content','reasoning']) || (!delta ? deltaText(message,['reasoning_content','reasoning']) : '');
+                const contentDelta=deltaText(delta,['content']) || (!delta ? deltaText(message,['content']) : '');
+                if(reasoningDelta){reasoning+=reasoningDelta;emit('reasoning',reasoningDelta);}
+                if(contentDelta){content+=contentDelta;emit('content',contentDelta);if(contentComplete())scheduleFinalize(600);}
+            };
+            const handleBlock=(block)=>{
+                const values=[];
+                for(const line of block.split('\n')) {
+                    if(!line || line.startsWith(':'))continue;
+                    const colon=line.indexOf(':');
+                    const field=colon<0 ? line : line.slice(0,colon);
+                    let value=colon<0 ? '' : line.slice(colon+1);
+                    if(value.startsWith(' '))value=value.slice(1);
+                    if(field==='data')values.push(value);
+                }
+                if(!values.length)return false;
+                const payload=values.join('\n').trim();
+                if(!payload)return false;
+                if(payload==='[DONE]'){scheduleFinalize(250);return true;}
+                try {accept(JSON.parse(payload));if(finishReason)scheduleFinalize(250);}
+                catch {}
+                return true;
+            };
+            const processText=(text)=>{
+                if(typeof text!=='string' || !text)return;
+                touch();
+                // 兼容累计式与分块式 responseText；重复文本不会再次处理。
+                if(text.length>=raw.length && text.startsWith(raw))raw=text;
+                else if(text!==raw)raw+=text;
+                if(raw.length<=received)return;
+                buffer+=raw.slice(received);received=raw.length;
+                buffer=buffer.replace(/\r\n/g,'\n');
+                for(;;) {
+                    const index=buffer.indexOf('\n\n');
+                    if(index<0)break;
+                    const block=buffer.slice(0,index);buffer=buffer.slice(index+2);
+                    if(handleBlock(block))sawEvent=true;
+                }
+            };
+            function finalizeResponse(status,responseHeaders,text=''){
+                if(settled)return;
+                status=Number(status);
+                if(Number.isInteger(status) && status>=100 && (status<200 || status>=300)) {
+                    const error=requestFailure('','HTTP',status,context);
+                    error.retryAfterMs=requestRetryAfterMs(responseHeaders);
+                    return finish(reject,error);
+                }
+                if(!Number.isInteger(status) || status<200 || status>=300)
+                    return finish(reject,requestFailure('','NETWORK',undefined,context));
+                if(text)processText(text);
+                if(buffer.trim()){if(handleBlock(buffer))sawEvent=true;buffer='';}
+                if(sawEvent || content || reasoning) {
+                    const result={choices:[{message:{content,reasoning_content:reasoning},finish_reason:finishReason || 'stop'}]};
+                    if(usage)result.usage=usage;
+                    requestContextForResponse(result,context);
+                    return finish(resolve,result);
+                }
+                let obj;
+                try {obj=JSON.parse(raw || text);}
+                catch {return finish(reject,requestFailure('','BAD_JSON',status,context));}
+                requestContextForResponse(obj,context);
+                finish(resolve,obj);
+            }
+            function finalizeReader(){
+                if(settled)return;
+                finalizeResponse(Number(loadResponse?.status ?? startStatus) || 200,
+                    loadResponse?.responseHeaders ?? startHeaders);
+            }
+            function finishReader(){
+                if(settled)return;
+                readerDone=true;
+                if(loadResponse){finalizeReader();return;}
+                // 等待 onload 提供最终状态；若环境不触发 onload，再按成功状态收尾。
+                setTimeout(()=>{if(!settled && readerDone)finalizeReader();},250);
+            }
+            function contentComplete(){
+                const text=content.trim();
+                if(!text.startsWith('{')||!text.endsWith('}'))return false;
+                try {return Array.isArray(JSON.parse(text).answers);}
+                catch {return false;}
+            }
+            function scheduleFinalize(delay=250){
+                if(settled||finalizeTimer)return;
+                finalizeTimer=setTimeout(()=>{finalizeTimer=null;finishReader();},delay);
+            }
+            const readStream=(stream)=>{
+                let reader;
+                try {reader=stream.getReader();}
+                catch {return false;}
+                readerMode=true;
+                const decoder=typeof TextDecoder==='function' ? new TextDecoder() : null;
+                (async()=>{
+                    try {
+                        for(;;) {
+                            if(settled)break;
+                            const {done,value}=await reader.read();
+                            if(done)break;
+                            if(value===undefined)continue;
+                            const text=typeof value==='string' ? value : decoder ? decoder.decode(value,{stream:true}) : String(value);
+                            processText(text);
+                        }
+                        if(decoder){const tail=decoder.decode();if(tail)processText(tail);}
+                        finishReader();
+                    } catch(error) {
+                        if(!settled)fail(signal?.aborted ? cancelledError(context) : requestFailure('','NETWORK',undefined,context));
+                    }
+                })();
+                return true;
+            };
+            const complete=(response)=>{
+                if(settled)return;
+                loadResponse=response;
+                const status=Number(response.status);
+                if(Number.isInteger(status) && status>=100 && (status<200 || status>=300)) {
+                    const error=requestFailure('','HTTP',status,context);
+                    error.retryAfterMs=requestRetryAfterMs(response.responseHeaders);
+                    return fail(error);
+                }
+                if(readerMode){if(readerDone)finishReader();return;}
+                finalizeResponse(status,response.responseHeaders,String(response.responseText ?? ''));
+            };
+            if(signal?.aborted) {abort();return;}
+            signal?.addEventListener('abort',abort,{once:true});
+            if(timeoutEnabled){
+                touch();
+                totalTimer=setTimeout(()=>fail(requestFailure('','TIMEOUT',undefined,context)),totalMs);
+            }
+            try { handle = GM_xmlhttpRequest({
+                method, url, timeout:timeoutEnabled?totalMs:0, responseType:'stream',
+                headers: { Authorization:`Bearer ${key}`, 'Content-Type':'application/json', Accept:'text/event-stream', ...extraHeaders },
+                ...(data === undefined ? {} : { data: JSON.stringify(data) }),
+                onloadstart(response) {
+                    if(settled)return;
+                    startStatus=Number(response.status)||0;
+                    startHeaders=response.responseHeaders||'';
+                    const stream=response.response;
+                    if(stream && typeof stream.getReader==='function'){readStream(stream);return;}
+                    if(stream && stream.body && typeof stream.body.getReader==='function'){readStream(stream.body);return;}
+                    if(stream && typeof stream.on==='function') {
+                        readerMode=true;
+                        const decoder=typeof TextDecoder==='function' ? new TextDecoder() : null;
+                        stream.on('data',chunk=>{if(!settled)processText(typeof chunk==='string' ? chunk : decoder ? decoder.decode(chunk,{stream:true}) : String(chunk));});
+                        stream.on('end',()=>{if(decoder){const tail=decoder.decode();if(tail)processText(tail);}finishReader();});
+                        stream.on('error',()=>{if(!settled)fail(requestFailure('','NETWORK',undefined,context));});
+                    }
+                },
+                onprogress(response) {
+                    if(settled || readerMode)return;
+                    const status=Number(response.status);
+                    if(Number.isInteger(status) && status>=400) {
+                        const error=requestFailure('','HTTP',status,context);
+                        error.retryAfterMs=requestRetryAfterMs(response.responseHeaders);
+                        return fail(error);
+                    }
+                    processText(String(response.responseText ?? ''));
+                },
+                onload: complete,
+                onerror: () => fail(requestFailure('','NETWORK',undefined,context)),
+                ontimeout: () => fail(requestFailure('','TIMEOUT',undefined,context)),
+                onabort: () => fail(cancelledError(context))
+            }); } catch(error) { fail(createCxError('CX-NET-001',context,{legacyCode:'NETWORK',cause:error})); }
             if(signal?.aborted) abort();
         });
     }
@@ -371,6 +640,94 @@
             evidence[q.id] = sources.slice(0, 3);
         }
         return evidence;
+    }
+
+    // 外部搜索：把题目与选项作为查询，按服务商格式取回标题、链接与摘要。
+    // 返回值与非空判断保持与 getWebEvidence 一致，供分析流程统一注入 evidence。
+    function externalSearchQuery(question) {
+        const parts=[String(question.question || '')];
+        for(const option of (question.options || []).slice(0,6)) {
+            const text=clean(option.text);
+            if(text)parts.push(`${option.key || ''}. ${text}`.trim());
+        }
+        return clean(parts.join(' ')).slice(0,400);
+    }
+    function externalSearchEndpoint(base,suffix) {
+        return new RegExp(`${suffix.replace(/\//g,'\\/')}$`,'i').test(base) ? base : `${base}${suffix}`;
+    }
+    function externalSearchRequest(configuration,query) {
+        const base=configuration.url.replace(/\/+$/,'');
+        if(configuration.provider==='tavily')
+            return {method:'POST',url:externalSearchEndpoint(base,'/search'),
+                data:{api_key:configuration.key,query,max_results:configuration.count,search_depth:'basic',include_answer:false}};
+        if(configuration.provider==='bocha')
+            return {method:'POST',url:externalSearchEndpoint(base,'/web-search'),
+                data:{query,count:configuration.count,summary:true,freshness:'noLimit'}};
+        if(configuration.provider==='searxng')
+            return {method:'GET',url:`${externalSearchEndpoint(base,'/search')}?q=${encodeURIComponent(query)}&format=json&language=zh-CN&safesearch=0`};
+        return {method:'POST',url:base,data:{query,count:configuration.count}};
+    }
+    function externalSearchSources(payload) {
+        const lists=[payload?.results,payload?.data?.results,payload?.webPages?.value,payload?.data?.webPages?.value,payload?.organic];
+        const sources=[],seen=new Set();
+        for(const list of lists) {
+            if(!Array.isArray(list))continue;
+            for(const item of list) {
+                if(!item || typeof item!=='object')continue;
+                const url=String(item.url || item.link || '').trim();
+                if(!/^https?:\/\//i.test(url) || seen.has(url))continue;
+                seen.add(url);
+                const plain = value => clean(String(value ?? '').replace(/<[^>]*>/g,' '));
+                sources.push({title:plain(item.title || item.name).slice(0,120),url:url.slice(0,500),
+                    excerpt:plain(item.content || item.snippet || item.summary || item.description).slice(0,650)});
+                if(sources.length>=5)return sources;
+            }
+        }
+        return sources;
+    }
+    async function getExternalSearchEvidence(questions, configuration, report, signal) {
+        const evidence={};
+        for(let i=0;i<questions.length;i++) {
+            const q=questions[i];
+            report(`外部搜索 ${i+1}/${questions.length}：第 ${q.number} 题`);
+            const request=externalSearchRequest(configuration,externalSearchQuery(q));
+            let payload;
+            try {
+                payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',
+                    timeout:configuredRequestTimeout(60000),data:request.data});
+            } catch(error) {
+                error.message=`第${q.number}题外部搜索失败：${error.message}`;throw error;
+            }
+            const sources=externalSearchSources(payload).slice(0,configuration.count);
+            if(!sources.length)throw new Error(`第${q.number}题外部搜索没有返回有效结果`);
+            evidence[q.id]=sources;
+        }
+        return evidence;
+    }
+
+    // 搜索接口测试：使用当前表单值发送一条示例查询，返回可用结果数量。
+    async function testExternalSearchConnection(configuration, {signal,guard}={}) {
+        guard?.();
+        if(!configuration?.url)throw new Error('外部搜索配置不完整，请先填写接口地址');
+        const request=externalSearchRequest(configuration,'学习通 AI 助手 搜索测试');
+        const limit=configuredRequestTimeout(30000);
+        let payload;
+        try {
+            payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',
+                timeout:limit>0?Math.min(limit,60000):60000,data:request.data});
+        } catch(error) {
+            throw new Error(`外部搜索请求失败：${error.message}`);
+        }
+        guard?.();
+        const businessError=payload?.error
+            || (configuration.provider==='bocha' && payload?.code!==undefined && ![0,200].includes(Number(payload.code))
+                ? (payload.msg || payload.message || '业务错误') : '');
+        if(businessError) {
+            const text=typeof businessError==='string'?businessError:JSON.stringify(businessError);
+            throw new Error(`搜索服务返回错误：${clean(text).slice(0,200)}`);
+        }
+        const sources=externalSearchSources(payload).slice(0,configuration.count || 3);
+        return {count:sources.length,first:sources[0] || null};
     }
 
     function buildAnswerPayload(model, questions, thinking, effort, evidence, preparedMedia = new Map(), courseContext = [], answerFeedback = []) {

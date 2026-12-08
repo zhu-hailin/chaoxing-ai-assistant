@@ -1,6 +1,6 @@
     // 独立的视频弹题适配：只读可见材料，只操作可确认归属的原生控件。
-    const VIDEO_QUIZ_ROOT = '.ans-videoquiz,[data-video-quiz-root]';
-    const VIDEO_QUIZ_FEEDBACK = '[data-video-quiz-result],.videoquiz-result,.videoquiz-feedback,.answer-feedback,.tkTopic_oper .rightInfo,.tkTopic_oper .spanNot,.tkTopic_oper .spanNotBack';
+    const VIDEO_QUIZ_ROOT = '.ans-videoquiz,[data-video-quiz-root],.tkTopic,.videoquiz,.video-quiz,[data-video-quiz]';
+    const VIDEO_QUIZ_FEEDBACK = '[data-video-quiz-result],.videoquiz-result,.videoquiz-feedback,.video-quiz-result,.video-quiz-feedback,.answer-feedback,.tkTopic_oper .rightInfo,.tkTopic_oper .spanNot,.tkTopic_oper .spanNotBack';
     const videoQuizCuePositions = new WeakMap();
     function courseVideoQuizError(code, message) {
         if(typeof createCxError==='function')return createCxError(code,{module:'video-quiz',operation:'guard'});
@@ -92,15 +92,29 @@
         return Object.assign(createQuestionSnapshot(graph,{doc,parseContext,taskId:key}),
             {key,questionIdentity,videoIdentity,cueSeconds,fingerprint,identitySource:hasPlatformIds?'platform':'content',root});
     }
+    // 新弹题可能没有稳定的按钮类名，按可见文字寻找唯一按钮；点击最内层节点由事件冒泡触发原生处理。
+    function courseVideoQuizTextButton(root,pattern) {
+        if(!root?.isConnected)return null;
+        const nodes=[...root.querySelectorAll('button,a,[role="button"],[onclick],div,span')]
+            .filter(node=>courseElementVisible(node)&&!node.matches('script,style')&&pattern.test(clean(node.textContent))
+                &&!node.querySelector('button,a,[role="button"],[onclick]'));
+        const leaf=nodes.filter(node=>!nodes.some(other=>other!==node&&node.contains(other)));
+        return leaf.length===1?leaf[0]:null;
+    }
     function courseVideoQuizButton(candidate,kind='submit') {
         if(!candidate?.root?.isConnected||!courseElementVisible(candidate.root))return null;
-        const selector=kind==='submit'?'#videoquiz-submit,[data-video-quiz-submit]':'#videoquiz-continue,.ans-videoquiz-continue,[data-video-quiz-continue],.videoquiz-continue';
+        const selector=kind==='submit'
+            ? '#videoquiz-submit,[data-video-quiz-submit],.videoquiz-submit,.video-quiz-submit,.ans-videoquiz-submit,.tkTopic_submit,.tkTopic_oper .submit'
+            : '#videoquiz-continue,.ans-videoquiz-continue,[data-video-quiz-continue],.videoquiz-continue,.video-quiz-continue,.tkTopic_continue,.tkTopic_oper .continue';
         const nodes=[...candidate.root.querySelectorAll(selector)].filter(node=>courseElementVisible(node)&&!node.disabled&&!node.hasAttribute('disabled')&&!node.matches('.disabled,.x-item-disabled')&&node.getAttribute('aria-disabled')!=='true'
             && (!node.closest(VIDEO_QUIZ_ROOT)||node.closest(VIDEO_QUIZ_ROOT)===candidate.root));
-        if(nodes.length!==1)return null;
-        const node=nodes[0],nativeAnchor=kind==='submit'?'a#videoquiz-submit.ans-videoquiz-submit':'a#videoquiz-continue.ans-videoquiz-continue';
-        return node.matches('button,input[type="button"],input[type="submit"],a[role="button"]')
-            || candidate.root.matches('.ans-videoquiz')&&node.matches(nativeAnchor)?node:null;
+        if(nodes.length===1)return nodes[0];
+        const text=kind==='submit'?/^(?:提交|提交答案|确认提交|确定|回答)$/:/^(?:继续学习|继续播放|继续观看|继续)$/;
+        const textButton=courseVideoQuizTextButton(candidate.root,text);
+        if(textButton)return textButton;
+        if(kind==='continue'&&candidate.holder&&candidate.holder!==candidate.root)
+            return courseVideoQuizTextButton(candidate.holder,text);
+        return null;
     }
     function courseVideoQuizFeedbackText(node) {
         const text=courseVideoQuizVisibleText(node).slice(0,1200);
@@ -110,7 +124,13 @@
     }
     function courseVideoQuizFeedback(candidate) {
         const scope=candidate.root.isConnected&&courseElementVisible(candidate.root)?candidate.root:candidate.holder;
-        return [...(scope?.querySelectorAll(VIDEO_QUIZ_FEEDBACK)||[])].filter(node=>courseElementVisible(node)&&(!node.closest(VIDEO_QUIZ_ROOT)||node.closest(VIDEO_QUIZ_ROOT)===candidate.root)).map(courseVideoQuizFeedbackText).join('；').slice(0,1200);
+        const known=[...(scope?.querySelectorAll(VIDEO_QUIZ_FEEDBACK)||[])].filter(node=>courseElementVisible(node)&&(!node.closest(VIDEO_QUIZ_ROOT)||node.closest(VIDEO_QUIZ_ROOT)===candidate.root)).map(courseVideoQuizFeedbackText).join('；').slice(0,1200);
+        if(known)return known;
+        // 新版弹题没有已知反馈类名时，只读取弹层操作栏/结果区，避免把题干的“正确”当成判分。
+        const bars=[...(scope?.querySelectorAll('.tkTopic_oper,[class*="oper"],[class*="result"],[class*="feedback"],[class*="success"]')||[])]
+            .filter(node=>node!==candidate.root&&courseElementVisible(node)&&(!node.closest(VIDEO_QUIZ_ROOT)||node.closest(VIDEO_QUIZ_ROOT)===candidate.root));
+        const text=bars.map(node=>courseVideoQuizVisibleText(node)).filter(Boolean).join('；').slice(0,1200);
+        return /答对|答错|回答正确|回答错误|重新观看|回看/.test(text)?text:'';
     }
     function courseVideoQuizFeedbackEntries(candidate) {
         const nodes=new Set([candidate.root,candidate.holder].filter(Boolean).flatMap(scope=>[...scope.querySelectorAll(VIDEO_QUIZ_FEEDBACK)]));
@@ -145,8 +165,73 @@
                 /submit|confirm|提交|确认/i.test((node.getAttribute('onclick')||'')+(node.getAttribute('onchange')||''))));
     }
     function courseVideoQuizSameAnswer(a,b) {return JSON.stringify([...a].map(String).sort())===JSON.stringify([...b].map(String).sort());}
+    function courseVideoQuizAttemptLimit(value) {
+        const number=Number(value);
+        return Number.isFinite(number)?Math.min(20,Math.max(1,Math.floor(number))):6;
+    }
+    function courseVideoQuizAnswerSignature(answers) {
+        return answers.map(answer=>`${answer.id}:${[...answer.answer].map(String).sort().join(',')}`).join('|');
+    }
+    function courseVideoQuizWrongAnswerKeys(record,questionId) {
+        return new Set(record.history.filter(item=>item.wrong).flatMap(item=>item.answers
+            .filter(answer=>answer.id===questionId).map(answer=>[...answer.answer].map(String).sort().join(','))));
+    }
+    function courseVideoQuizCombinations(keys) {
+        const result=[];
+        for(let mask=1;mask<(1<<keys.length);mask++)result.push(keys.filter((_,index)=>mask&(1<<index)));
+        return result;
+    }
+    // AI 多次答错后，按剩余选项组合随机尝试；跳过 AI 已判错的答案和已提交过的组合。
+    function courseVideoQuizRandomAnswers(snapshot,record) {
+        const questions=Array.isArray(snapshot?.questions)?snapshot.questions:[];
+        if(!questions.length||questions.some(question=>!['single','multiple','judge'].includes(question.type)
+            ||!Array.isArray(question.options)||!question.options.length))return null;
+        const tried=new Set(Array.isArray(record.randomTried)?record.randomTried:[]);
+        const answerFor=(question,keys)=>({id:question.id,number:question.number,type:question.type,
+            answer:[...keys].map(String),reason:'AI 多次答错后随机尝试',answerPolicy:questionLocalAnswerPolicy(question)});
+        const remember=answers=>{
+            const signature=courseVideoQuizAnswerSignature(answers);
+            record.randomTried=[...(Array.isArray(record.randomTried)?record.randomTried:[]),signature].slice(-300);
+            return {answers,analysisComplete:true};
+        };
+        if(questions.length===1) {
+            const question=questions[0],keys=question.options.map(option=>String(option.key));
+            const wrong=courseVideoQuizWrongAnswerKeys(record,question.id);
+            let pool;
+            if(question.type==='multiple') {
+                pool=keys.length<=8?courseVideoQuizCombinations(keys):[];
+                for(let attempt=0;keys.length>8&&attempt<200;attempt++) {
+                    const subset=keys.filter(()=>Math.random()<0.5);
+                    if(subset.length)pool.push(subset);
+                }
+            } else pool=keys.map(key=>[key]);
+            const candidates=pool.filter(answer=>{
+                const signature=[...answer].map(String).sort().join(',');
+                return !wrong.has(signature)&&!tried.has(courseVideoQuizAnswerSignature([{id:question.id,answer}]));
+            });
+            if(!candidates.length)return null;
+            for(let index=candidates.length-1;index>0;index--){const swap=Math.floor(Math.random()*(index+1));[candidates[index],candidates[swap]]=[candidates[swap],candidates[index]];}
+            return remember([answerFor(question,candidates[0])]);
+        }
+        for(let attempt=0;attempt<200;attempt++) {
+            const answers=questions.map(question=>{
+                const keys=question.options.map(option=>String(option.key));
+                const wrong=courseVideoQuizWrongAnswerKeys(record,question.id);
+                const available=keys.filter(key=>!wrong.has(key)),pool=available.length?available:keys;
+                if(question.type==='multiple') {
+                    const subset=pool.filter(()=>Math.random()<0.5);
+                    return answerFor(question,subset.length?subset:[pool[Math.floor(Math.random()*pool.length)]]);
+                }
+                return answerFor(question,[pool[Math.floor(Math.random()*pool.length)]]);
+            });
+            const signature=courseVideoQuizAnswerSignature(answers);
+            if(tried.has(signature)||record.history.some(item=>item.wrong&&courseVideoQuizAnswerSignature(item.answers)===signature))continue;
+            return remember(answers);
+        }
+        return null;
+    }
     function courseVideoQuizReport(record) {
-        return `${record.key}：${record.phase}，自动确认 ${record.attempts || 0}/6 次，模型请求 ${record.modelRequests || 0} 次，网络重试 ${record.modelRetries || 0} 次；${record.reason || record.gateResult || ''}`
+        return `${record.key}：${record.phase}，自动确认 ${record.attempts || 0} 次${record.randomMode?`（随机 ${record.randomAttempts || 0} 次）`:''}，模型请求 ${record.modelRequests || 0} 次，网络重试 ${record.modelRetries || 0} 次；${record.reason || record.gateResult || ''}`
             +(Array.isArray(record.questions)?record.questions.map(q=>`\n第 ${q.number} 题（${q.type}）：${q.question}`+(q.instructions?`；要求：${q.instructions}`:'')
                 +(Array.isArray(q.options)?q.options.map(o=>`\n${o.key}. ${o.text}`).join(''):'')).join(''):'')
             +(Array.isArray(record.history)?record.history.map(h=>`\n第 ${h.attempt} 次：${JSON.stringify(h.answers?.map(a=>({id:a.id,answer:a.answer})) || [])}；${String(h.feedback || '').slice(0,1200)}`).join(''):'');
@@ -164,10 +249,15 @@
             return inflight;
         };
         const process=async initial=>{
+            const attemptLimit=courseVideoQuizAttemptLimit(hooks.settings?.videoQuizAttempts);
+            const randomFallback=hooks.settings?.videoQuizRandom!==false;
             let candidate=initial,record,owned=null,snapshot=null,intervened=false,child=null,scriptWriting=false,nativeWrite=false,feedbackBaseline=null,snapshotInvalidation=null;
             const feedbackChanges=new Set();
             const freshFeedback=()=>{
-                if(feedbackBaseline)return [...courseVideoQuizFeedbackEntries(candidate)].filter(([node,text])=>!feedbackBaseline.has(node)||feedbackBaseline.get(node)!==text||feedbackChanges.has(node)).map(([,text])=>text).join('；').slice(0,1200);
+                if(feedbackBaseline) {
+                    const changed=[...courseVideoQuizFeedbackEntries(candidate)].filter(([node,text])=>!feedbackBaseline.has(node)||feedbackBaseline.get(node)!==text||feedbackChanges.has(node)).map(([,text])=>text).join('；').slice(0,1200);
+                    if(changed)return changed;
+                }
                 const text=courseVideoQuizFeedback(candidate);
                 return record?.submissionStarted&&text===record.feedbackBeforeSubmit?'':text;
             };
@@ -220,7 +310,12 @@
                     record.questions=snapshot.questions.slice(0,50).map(q=>({id:q.id,number:q.number,type:q.type,question:q.question.slice(0,2000),instructions:(q.instructions||'').slice(0,400),options:q.options.slice(0,30).map(o=>({key:o.key,text:o.text.slice(0,800)}))}));
                     // 已开始但未获结果的动作只等待，不因刷新或新运行重复确认。
                     if(records.some(r=>r.submissionStarted&&!r.outcomeConfirmed)){hooks.submitting(true);record.submissionStarted=true;record.outcomeConfirmed=false;manual('上次确认结果不明，请人工核对，禁止重复确认',courseVideoQuizError('CX-EXE-006','上次确认结果不明'));}
-                    else if(courseVideoQuizHasAnswers(snapshot))manual('弹题已有手工作答，等待人工处理');
+                    else if(courseVideoQuizHasAnswers(snapshot)) {
+                        // 已答对但停留在“继续学习”界面的弹题直接放行；未判对的仍等待人工核对。
+                        const answered=courseVideoQuizOutcome(candidate);
+                        if(answered==='passed'){record.phase='passed';record.outcomeConfirmed=true;record.gateResult='弹题已答对，等待继续学习';save();}
+                        else manual('弹题已有手工作答，等待人工处理');
+                    }
                     else if(courseVideoQuizReadOnlyControls(snapshot)||!courseVideoQuizButton(candidate))manual('弹题控件或确认入口尚未可靠适配');
                     else if(record.phase==='replay-wait')record.phase='reading';
                 }
@@ -236,7 +331,8 @@
                         else {hooks.status(`视频弹题等待人工处理：${record.reason}`);await hooks.wait();continue;}
                     }
                     if(record.phase==='passed'){
-                        const current=rebind();if(current){const button=courseVideoQuizButton(current,'continue');if(button&&!record.continueClicked){record.continueClicked=true;save();button.click();}}
+                        // 重渲染后题目快照可能解析失败，仍按候选弹层寻找“继续学习”入口。
+                        const current=rebind()||courseVideoQuizCandidate(video);if(current){const button=courseVideoQuizButton(current,'continue');if(button&&!record.continueClicked){record.continueClicked=true;save();button.click();}}
                         if(!courseVideoQuizCandidate(video)){save();return true;}
                         hooks.status('视频弹题已获平台确认，等待原生界面继续');await hooks.wait();continue;
                     }
@@ -245,7 +341,11 @@
                         if(!courseElementVisible(candidate.root)){hooks.rewatch(record);save();return true;}
                         hooks.status('平台要求回看，等待原生界面恢复播放');await hooks.wait();continue;
                     }
-                    if(record.attempts>=6){manual('已进行 6 次自动确认，仍未通过，请人工处理');continue;}
+                    if(!record.randomMode&&record.attempts>=attemptLimit) {
+                        if(!randomFallback) {manual(`已进行 ${attemptLimit} 次自动确认，仍未通过，请人工处理`);continue;}
+                        record.randomMode=true;record.phase='reading';save();
+                        hooks.status(`AI 已答错 ${attemptLimit} 次，改用随机答案继续尝试`,'course-video-quiz');
+                    }
                     candidate=rebind()||candidate;
                     if(!candidate.root.isConnected||!courseElementVisible(candidate.root)){manual('弹题在解答前发生变化，等待人工处理');continue;}
                     try {
@@ -259,16 +359,26 @@
                             if(!scriptWriting&&[...before].some(([id,value])=>JSON.stringify(value.keys||value.value)!==JSON.stringify(actual.get(id)?.keys||actual.get(id)?.value)))throw courseVideoQuizError('CX-EXE-004','弹题答案已被修改，等待人工处理');};
                         snapshot.checkCurrent=signatureGuard;
                         record.phase='analyzing';save();
-                        const feedback=snapshot.questions.map(q=>({questionId:q.id,previousAttempts:record.history.filter(h=>h.wrong).map(h=>({answer:h.answers.find(a=>a.id===q.id)?.answer||[],feedback:h.feedback}))})).filter(item=>item.previousAttempts.length);
                         let result;
-                        try {result=await hooks.solve(snapshot,{...hooks.settings,signal:child.signal,answerFeedback:feedback,onModelRequest:()=>{guard();record.modelRequests=(record.modelRequests||0)+1;save();},onModelRetry:()=>{guard();record.modelRetries=(record.modelRetries||0)+1;save();}},message=>{signatureGuard();hooks.status(`视频弹题 ${record.attempts?`重试 ${record.attempts}/5`:'首次解答'}：${message}`);});}
-                        finally {hooks.signal.removeEventListener('abort',cancel);child=null;}
+                        if(record.randomMode) {
+                            result=courseVideoQuizRandomAnswers(snapshot,record);
+                            if(!result){manual('随机尝试已覆盖所有可用选项组合，仍未通过，请人工处理');continue;}
+                            record.randomAttempts=(record.randomAttempts||0)+1;
+                            hooks.status(`视频弹题随机尝试第 ${record.randomAttempts} 次`,'course-video-quiz');
+                        } else {
+                            const feedback=snapshot.questions.map(q=>({questionId:q.id,previousAttempts:record.history.filter(h=>h.wrong).map(h=>({answer:h.answers.find(a=>a.id===q.id)?.answer||[],feedback:h.feedback}))})).filter(item=>item.previousAttempts.length);
+                            try {result=await hooks.solve(snapshot,{...hooks.settings,signal:child.signal,answerFeedback:feedback,onModelRequest:()=>{guard();record.modelRequests=(record.modelRequests||0)+1;save();},onModelRetry:()=>{guard();record.modelRetries=(record.modelRetries||0)+1;save();}},message=>{signatureGuard();hooks.status(`视频弹题 AI 第 ${record.attempts+1}/${attemptLimit} 次：${message}`);});}
+                            finally {hooks.signal.removeEventListener('abort',cancel);child=null;}
+                            if(result.analysisComplete===false){manual('部分题目未完成分析，已保留成功答案');continue;}
+                            // 整份判错不能证明每个子题都错；只拒绝重复的整组答案。
+                            const repeated=record.history.some(h=>h.wrong&&h.answers.length===result.answers.length&&result.answers.every(a=>h.answers.some(old=>old.id===a.id&&courseVideoQuizSameAnswer(old.answer,a.answer))));
+                            if(repeated){
+                                if(randomFallback){record.randomMode=true;record.phase='reading';save();hooks.status('AI 重复返回已判错答案，改用随机答案继续尝试','course-video-quiz');continue;}
+                                manual('AI 再次返回已经判错的答案，未重复确认');continue;
+                            }
+                        }
                         signatureGuard();
-                        if(result.analysisComplete===false){manual('部分题目未完成分析，已保留成功答案');continue;}
                         const unresolved=result.answers.filter(answer=>!answer.answer?.length||!questionCanAutoAnswer(snapshot.questions.find(q=>q.id===answer.id),answer.answerPolicy));
-                        // 整份判错不能证明每个子题都错；只拒绝重复的整组答案。
-                        const repeated=record.history.some(h=>h.wrong&&h.answers.length===result.answers.length&&result.answers.every(a=>h.answers.some(old=>old.id===a.id&&courseVideoQuizSameAnswer(old.answer,a.answer))));
-                        if(repeated){manual('AI 再次返回已经判错的答案，未重复确认');continue;}
                         record.phase='prefilling';save();scriptWriting=true;
                         const summary=await hooks.prefill(snapshot,result.answers,{ownedAnswers:owned,onWrite:value=>{nativeWrite=value;}});
                         // Validate the completed script-owned write before ending its authorization.
@@ -280,7 +390,7 @@
                         const button=courseVideoQuizButton(candidate);
                         if(!button){manual('确认按钮不可用，未确认');continue;}
                         record.phase='submitting';record.submissionStarted=true;record.outcomeConfirmed=false;record.attempts++;
-                        record.history.push({attempt:record.attempts,beforeSeconds:Number(video.currentTime),answers:result.answers.map(a=>({id:a.id,answer:[...a.answer]})),feedback:'',wrong:false});
+                        record.history.push({attempt:record.attempts,beforeSeconds:Number(video.currentTime),answers:result.answers.map(a=>({id:a.id,answer:[...a.answer]})),feedback:'',wrong:false,random:record.randomMode===true});
                         attemptState={playing:hooks.playingCount(),seconds:video.currentTime};
                         // 丢弃提交前已经排队的旧反馈变更；旧“错误”不能冒充新轮次结果。
                         observer.takeRecords();
@@ -295,12 +405,12 @@
                                 const history=record.history.at(-1);history.feedback=feedback;history.wrong=true;
                                 record.outcomeConfirmed=true;record.submissionStarted=false;hooks.submitting(false);
                                 if(outcome==='replay-required'){record.phase='replay-wait';save();hooks.rewatch(record);save();break;}
-                                const next=rebind();if(!next||!courseVideoQuizButton(next)||record.attempts>=6){manual(record.attempts>=6?'已进行 6 次自动确认，仍未通过':'平台已判错，但原生界面不允许重新作答');break;}
+                                const next=rebind();if(!next||!courseVideoQuizButton(next)){manual('平台已判错，但原生界面不允许重新作答');break;}
                                 candidate=next;record.phase='reading';save();break;
                             }
                             if(gateReleased(attemptState)){record.phase='passed';record.gateResult='平台解除门槛并恢复实际播放';record.outcomeConfirmed=true;record.submissionStarted=false;hooks.submitting(false);save();break;}
                             if(hooks.now()>=deadline){manual('确认结果不明，请人工核对，禁止重复确认',courseVideoQuizError('CX-EXE-003','确认结果不明'));break;}
-                            hooks.status(`视频弹题第 ${record.attempts}/6 次确认，等待平台结果`);await hooks.wait();
+                            hooks.status(record.randomMode?`视频弹题随机尝试第 ${record.randomAttempts||0} 次确认，等待平台结果`:`视频弹题第 ${record.attempts}/${attemptLimit} 次确认，等待平台结果`);await hooks.wait();
                         }
                     }catch(error){scriptWriting=false;guard();const failure=snapshotInvalidation||error;manual(failure.message,failure);}
                 }

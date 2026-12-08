@@ -223,9 +223,10 @@
         }
         if (!report) return '尚未开始自动学习';
         const pending=coursePendingChapters(report),protection=report.protection;
-        const hasManualTasks=report.chapters.some(chapter=>!chapter.directoryPending&&(chapter.remainingUnconfirmed===true||chapter.tasks.some(task=>task.status==='manual-pending'&&(task.userSkipped||task.type==='knowledge-graph'||task.reason?.startsWith('自动提交章节测验已关闭')))));
+        const hasManualTasks=report.chapters.some(chapter=>!chapter.directoryPending&&(chapter.remainingUnconfirmed===true||chapter.tasks.some(task=>task.status==='manual-pending'&&(task.userSkipped||task.type==='knowledge-graph'||task.reason?.startsWith('自动提交章节测验已关闭')||task.reason?.startsWith('自动做作业已关闭')||task.reason?.startsWith('自动提交作业已关闭')||task.reason==='作业已填写，请人工核对并提交'))));
         const finished = report.chapters.filter(item => ['done','already'].includes(item.status)).length;
         const completedQuizzes=report.chapters.flatMap(chapter=>chapter.tasks).filter(task=>task.type==='quiz'&&task.status==='already').length;
+        const completedHomeworks=report.chapters.flatMap(chapter=>chapter.tasks).filter(task=>task.type==='homework'&&task.status==='already').length;
         const taskFree = report.chapters.filter(item=>item.status==='no-tasks');
         const skipped = report.chapters.filter(item => item.status === 'skipped');
         const timedOut=report.chapters.filter(item=>item.status==='timed-out');
@@ -272,7 +273,7 @@
             const state=task.speedState;return `${chapter.number} ${chapter.title} · 视频 ${task.number||1}：${state.status}；原生档位 ${state.rates.join('/')||'未知'}；目标 ${state.selectedRate||'无'}；实际 ${Number.isFinite(state.actualRate)?state.actualRate+'x':'未知'}；方式 ${state.method||'未操作'}；${state.evidence} / ${state.outcome}${state.reason?' / '+state.reason:''}。`;
         }));
         const locatorMetric=name=>Number.isFinite(report.locator?.[name])?Math.max(0,Math.round(report.locator[name])):0;
-        return `${report.status === 'done' ? (pending.failed.length || skipped.length || pending.manual.length || pending.confirmation.length || pending.waiting.length || pending.navigation.length || pending.unvisited.length ? '遍历结束，仍有待处理章节' : taskFree.length ? '目录遍历结束' : '全部流程完成') : report.status === 'running' ? '自动学习进行中' : '自动学习已停止'}：${finished}/${report.chapters.length} 个章节；${report.videos} 个视频结束，${report.documents} 份资料完成，${report.quizzes} 个测验提交成功。`
+        return `${report.status === 'done' ? (pending.failed.length || skipped.length || pending.manual.length || pending.confirmation.length || pending.waiting.length || pending.navigation.length || pending.unvisited.length ? '遍历结束，仍有待处理章节' : taskFree.length ? '目录遍历结束' : '全部流程完成') : report.status === 'running' ? '自动学习进行中' : '自动学习已停止'}：${finished}/${report.chapters.length} 个章节；${report.videos} 个视频结束，${report.documents} 份资料完成，${report.quizzes} 个测验提交成功${report.homework?`，${report.homework} 份作业提交成功`:''}。`
             + (report.retryOf ? '\n本轮为未完成章节重试，完成计数仅统计本轮。' : '')
             + (protection ? `\n连续失败保护性停止：${protection.enabled===true?'开启':'关闭'}；连续超时 ${protection.consecutiveFailures}${protection.enabled===true?'/'+protection.limit:''}${protection.triggered?'，已保护性停止':''}。` : '')
             + (report.reason ? `\n${report.reason}` : '')
@@ -283,6 +284,7 @@
             + (pending.navigation.length ? `\n入口未确认 ${pending.navigation.length} 个章节：\n`+pending.navigation.map(chapter=>`${chapter.number} ${chapter.title}：${chapter.reason}`).join('\n') : '')
             + (pending.unvisited.length ? `\n尚未处理 ${pending.unvisited.length} 个章节：\n`+pending.unvisited.map(chapter=>`${chapter.number} ${chapter.title}${chapter.reason?'：'+chapter.reason:''}`).join('\n') : '')
             + (completedQuizzes ? `\n${completedQuizzes} 个章节测验已完成，已跳过作答。` : '')
+            + (completedHomeworks ? `\n${completedHomeworks} 份作业已完成，已跳过作答。` : '')
             + (taskFree.length ? `\n${taskFree.length} 个章节无任务点，已直接继续下一节。` : '')
             + (skipped.length ? `\n用户跳过 ${skipped.length} 个章节（不计为完成）：\n` + skipped.map(chapter => `${chapter.number} ${chapter.title}`).join('\n') : '')
             + (pending.manual.length ? `\n自动跳过 ${pending.manual.length} 个含${hasManualTasks?'待人工处理任务':'无法自动答题测验'}的章节（${hasManualTasks?'':'未提交，'}不计为完成）：\n` + pending.manual.map(chapter=>`${chapter.number} ${chapter.title}：${chapter.reason}`).join('\n') : '')
@@ -327,18 +329,20 @@
         };
         const api = { owner, get key() { refreshScope();return key; }, get busy() { return Boolean(current && !current.cancelled); },
             get autoSubmitEnabled() { return Boolean(current && !current.cancelled && current.submit === true); },
+            get homeworkAutoEnabled() { return Boolean(current && !current.cancelled && current.homeworkAuto === true); },
+            get homeworkSubmitEnabled() { return Boolean(current && !current.cancelled && current.homeworkSubmit === true); },
             get mode() { return current?.mode||null; },
             get canSkip() { return current ? Boolean(!current.cancelled && !current.waitingUnlock && !current.verification?.pending && current.chapter && !current.chapter.skipped && !current.chapter.submitting) : lastUnlockReport?.scope===scope?false:Boolean(courseSkipResume(owner)); },
             get canSkipStep() {return Boolean(current&&!current.cancelled&&!current.waitingUnlock&&!current.verification?.pending
                 &&current.chapter&&!current.chapter.skipped&&!current.chapter.submitting&&current.step&&!current.step.skipped
                 &&!current.step.task.submissionStarted&&!current.step.task.videoQuizUnconfirmed);},
             get canRetry() { refreshScope();return !current&&!ctl.state.busy&&courseRetryCandidate(owner,key?get(key,null):null).allowed; },
-            retryIncomplete(token, {submit=false} = {}) {
+            retryIncomplete(token, {submit=false,homeworkAuto=false,homeworkSubmit=false} = {}) {
                 if(current||ctl.state.busy)return;
                 refreshScope();
                 const candidate=courseRetryCandidate(owner,key?get(key,null):null);
                 if(!candidate.allowed || token!==undefined&&token!==candidate.token){ctl.report(candidate.allowed?'运行记录已变化，请重新确认重试':candidate.reason,'error');return;}
-                return api.start({retry:true,retryToken:candidate.token,submit:submit===true,...readCourseLearningSettings()});
+                return api.start({retry:true,retryToken:candidate.token,submit:submit===true,homeworkAuto:homeworkAuto===true,homeworkSubmit:homeworkAuto===true&&homeworkSubmit===true,...readCourseLearningSettings()});
             },
             get report() { refreshScope();return current?.report || (lastUnlockReport?.scope===scope?lastUnlockReport:null) || (key ? get(key,null)?.report : null); },
             stop(reason = '用户停止自动学习', diagnosticError = null) {
@@ -372,7 +376,7 @@
                 current.notify('正在跳过当前步骤…','course-skipping');
                 return true;
             },
-            async start({ mode='study',submit = false, skipLearned = true, fromCurrent = false, startChapterId = null, continueOnTimeout = true, muteVideo = true, skipUnanswerable = false, videoQuizAuto = true, speedEnabled = false, failureProtectionEnabled = get('cx_course_failure_protection_enabled',false)===true, resume = false, skipCurrent = false, retry = false, retryToken = null, restEnabled = false, studyMinutes = 50, restMinutes = 10, videoDelay = readCourseVideoDelaySettings(), queueContext = null, queuePacing = null } = {}) {
+            async start({ mode='study',submit = false, homeworkAuto = false, homeworkSubmit = false, skipLearned = true, fromCurrent = false, startChapterId = null, continueOnTimeout = true, muteVideo = true, skipUnanswerable = false, videoQuizAuto = true, videoQuizAttempts = courseVideoQuizAttemptLimit(get('cx_course_video_quiz_attempts',6)), videoQuizRandom = get('cx_course_video_quiz_random',true)!==false, speedEnabled = false, failureProtectionEnabled = get('cx_course_failure_protection_enabled',false)===true, resume = false, skipCurrent = false, retry = false, retryToken = null, restEnabled = false, studyMinutes = 50, restMinutes = 10, videoDelay = readCourseVideoDelaySettings(), queueContext = null, queuePacing = null } = {}) {
                 if (current || courseRunActive(owner)) return;
                 if(mode==='unlock') {
                     if(ctl.state.busy)return;
@@ -401,7 +405,7 @@
                 if(catalog.structure==='legacy-h4') {
                     const active=catalog.entries.filter(item=>!item.isGroup&&item.active===true),tree=courseFrameTree(owner);
                     if(active.length!==1||!identity.loadedCardsURL||!courseContentReady(owner)||tree.inaccessible.length
-                        ||!coursePageTasks(tree).some(task=>['video','document','quiz','knowledge-graph'].includes(task.type))) {
+                        ||!coursePageTasks(tree,homeworkAuto===true).some(task=>['video','document','quiz','homework','knowledge-graph'].includes(task.type))) {
                         ctl.report('已识别旧版课程目录，但当前章节或实际任务尚未就绪；请等待课程内容加载后再开始','error');return;
                     }
                 }
@@ -414,6 +418,7 @@
                     if(!retryCandidate.allowed||retryCandidate.token!==retryToken){ctl.report(retryCandidate.allowed?'运行记录已变化，请重新确认重试':retryCandidate.reason,'error');return;}
                     skipLearned=get('cx_course_skip_learned',true)===true;
                     skipUnanswerable=get('cx_course_skip_unanswerable',false)===true;videoQuizAuto=get('cx_course_video_quiz_auto',true)!==false;speedEnabled=get('cx_course_speed_enabled',false)===true;
+                    videoQuizAttempts=courseVideoQuizAttemptLimit(get('cx_course_video_quiz_attempts',6));videoQuizRandom=get('cx_course_video_quiz_random',true)!==false;
                     continueOnTimeout=get('cx_course_timeout_next',true)===true;muteVideo=get('cx_course_mute_video',true)===true;fromCurrent=false;
                 }
                 if(resume&&previous?.protection?.triggered){ctl.report('已保护性停止，请确认重试未完成章节','error');return;}
@@ -454,7 +459,7 @@
                 if (resume && JSON.stringify(previous.settings) !== JSON.stringify(modelConfigurationSignature(settings))) {
                     ctl.report('自动学习配置已变化，请重新开始','error'); return;
                 }
-                const report = resume ? previous.report : { status:'running', startedAt:now(), endedAt:null, reason:'', videos:0,documents:0,quizzes:0,
+                const report = resume ? previous.report : { status:'running', startedAt:now(), endedAt:null, reason:'', videos:0,documents:0,quizzes:0,homework:0,
                     chapters:queue.map(item => ({...item,status:'unvisited',issues:[],tasks:[]})) };
                 report.status = 'running'; report.reason = '';
                 report.runScope=queueContext?'courseQueue':'course';report.queueContext=queueContext;
@@ -472,6 +477,8 @@
                 const run = {id:crypto.randomUUID(),mode:'study',queue,report,settings,protection,queueContext,
                     retrying:retry||resume&&previous.retrying===true,originalQueue:retry?previous.originalQueue||previous.queue:resume?previous.originalQueue||previous.queue:queue,
                     previousReport:retry?previous.report:resume?previous.previousReport||null:null,submit:resume ? false : submit===true,
+                    homeworkAuto:resume ? previous.homeworkAuto===true : homeworkAuto===true,
+                    homeworkSubmit:resume ? previous.homeworkSubmit===true : homeworkAuto===true&&homeworkSubmit===true,
                     learning,videoDelay:delaySettings,videoDelayUntil:Number.isFinite(savedDelay)&&savedDelay>=0&&savedDelay<=now()+60000?savedDelay:null,
                     pacing:{activeMs:Number.isFinite(savedPacing?.activeMs)?Math.max(0,savedPacing.activeMs):0,activeStartedAt:now(),restUntil:learning.restEnabled&&Number.isFinite(savedPacing?.restUntil)?savedPacing.restUntil:null},
                     skipLearned:resume ? previous.skipLearned!==false : skipLearned!==false,
@@ -479,6 +486,8 @@
                     muteVideo:resume ? previous.muteVideo!==false : muteVideo!==false,
                     skipUnanswerable:resume ? previous.skipUnanswerable===true : skipUnanswerable===true,
                     videoQuizAuto:resume ? previous.videoQuizAuto===true : videoQuizAuto!==false,
+                    videoQuizAttempts:resume ? courseVideoQuizAttemptLimit(previous.videoQuizAttempts) : courseVideoQuizAttemptLimit(videoQuizAttempts),
+                    videoQuizRandom:resume ? previous.videoQuizRandom!==false : videoQuizRandom!==false,
                     speedEnabled:resume ? previous.speedEnabled===true : speedEnabled===true,
                     fromCurrent:resume ? previous.fromCurrent===true : fromCurrent===true,startChapterId:resume ? previous.startChapterId||queue[0].id : queue[0].id,
                     rangeStart,probeBlocked:(previous?.report?.chapters||[]).some(chapter=>chapter.tasks?.some(task=>(task.submissionStarted||task.videoQuizUnconfirmed)&&task.status!=='done')),
@@ -506,7 +515,7 @@
                     if(run.claimed && get(key,null)?.ownerId!==run.id)throw new Error('运行锁已失效');
                     if(run.pacing.activeStartedAt!==null){pausePacing();resumePacing();}
                     report.pacing={...run.pacing,restEnabled:run.learning.restEnabled};
-                    set(key,{status:report.status,session,ownerId:run.id,queueContext:run.queueContext,handoff:run.handoff===true,heartbeat:now(),settings:modelConfigurationSignature(settings),submit:run.submit,skipLearned:run.skipLearned,fromCurrent:run.fromCurrent,startChapterId:run.startChapterId,continueOnTimeout:run.continueOnTimeout,muteVideo:run.muteVideo,skipUnanswerable:run.skipUnanswerable,videoQuizAuto:run.videoQuizAuto,speedEnabled:run.speedEnabled,
+                    set(key,{status:report.status,session,ownerId:run.id,queueContext:run.queueContext,handoff:run.handoff===true,heartbeat:now(),settings:modelConfigurationSignature(settings),submit:run.submit,homeworkAuto:run.homeworkAuto,homeworkSubmit:run.homeworkSubmit,skipLearned:run.skipLearned,fromCurrent:run.fromCurrent,startChapterId:run.startChapterId,continueOnTimeout:run.continueOnTimeout,muteVideo:run.muteVideo,skipUnanswerable:run.skipUnanswerable,videoQuizAuto:run.videoQuizAuto,speedEnabled:run.speedEnabled,
                         scope,retrying:run.retrying,protection:{...run.protection},originalQueue:run.originalQueue,previousReport:run.previousReport,
                         learning:run.learning,videoDelay:run.videoDelay,videoDelayUntil:run.videoDelayUntil,pacing:{...run.pacing},rangeStart:run.rangeStart,queue,chapterIndex:run.chapterIndex,tabIndex:run.tabIndex,tabProgress:run.tabProgress,report});
                     run.claimed=true;
@@ -706,7 +715,7 @@
                         const catalog=readCourseCatalog(owner),range=queue.slice(run.chapterIndex).filter(item=>!resume||!['done','no-tasks','already','skipped','timed-out','manual-pending'].includes(report.chapters.find(ch=>ch.id===item.id)?.status))
                             .map(item=>{const found=catalog.entries.find(ch=>ch.id===item.id&&!ch.isGroup);if(!found?.node?.isConnected)throw new Error('课程目录发生变化或章节不存在');return found;});
                         let location;
-                        while(true) {try {location=run.probeBlocked?{entry,probe:{known:false,reason:'submission-unconfirmed'}}:await findNextCourseTask(range,{owner,submit:run.submit,skipLearned:run.skipLearned,retrying:run.retrying,
+                        while(true) {try {location=run.probeBlocked?{entry,probe:{known:false,reason:'submission-unconfirmed'}}:await findNextCourseTask(range,{owner,submit:run.submit,homeworkAuto:run.homeworkAuto,skipLearned:run.skipLearned,retrying:run.retrying,
                             startChapterId:entry.id,startTabId:boundary?.tabId==='current'?null:boundary?.tabId,startCardId:boundary?.cardId,
                             startTabIndex:Math.max(run.tabIndex,boundary?.tabIndex||0),check:()=>run.probeCheck(),now,timeoutMs:limits.loadMs,
                             onRequest:()=>report.locator.requests++,onCacheHit:()=>report.locator.cacheHits++,onDeduplicated:()=>report.locator.deduplicated++},context.abort.signal);break;}
@@ -754,6 +763,8 @@
                     };
                     const playVideo = async (video, task) => {
                         const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
+                        // 音频复用媒体播放流程；仅跳过视频画面识别、弹题和倍速菜单。
+                        const isAudio=video.tagName==='AUDIO',mediaLabel=isAudio?'音频':'视频';
                         let contextCapturedAt=-Infinity;
                         run.activeVideo=video;
                         if ((run.skipLearned||run.retrying) && courseTaskComplete(video) === true) {task.status='already';return;}
@@ -899,14 +910,15 @@
                             // 定位位移不计播放进展，不清零失败计时或恢复预算。
                             commitSample(current,false);
                         };
-                        const materialRecord=settings.videoInfoEnabled?chapterContextStore(owner):null;
-                        const videoInfo=createCourseVideoInfo(settings,{signal,now,guard:()=>{
+                        const materialRecord=settings.videoInfoEnabled&&!isAudio?chapterContextStore(owner):null;
+                        const videoInfo=isAudio?{observe(){},flush:async()=>{},close(){}}:createCourseVideoInfo(settings,{signal,now,guard:()=>{
                             guard();
                             if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频页面已切换');
                         },
                             onItems:items=>{guard();if(materialRecord)mergeCourseContext(materialRecord.store,materialRecord.identity.id,items);},
                             onStatus:message=>{task.infoStatus=String(message).slice(0,240);}});
                         const collectVideoInfo=(forceText=false)=>{
+                            if(isAudio)return;
                             if(verification.pending||!settings.videoInfoEnabled||quizWaitingStartedAt!==null||courseVideoQuizCandidate(video))return;
                             try {
                                 videoInfo.observe(video);
@@ -945,8 +957,8 @@
                         task.videoQuizzes=get(popupKey,[]);
                         if(!Array.isArray(task.videoQuizzes))task.videoQuizzes=[];
                         let rewatchGrant=null;
-                        const quizHandler=createCourseVideoQuizHandler(video,task.videoQuizzes,{
-                            settings:{...settings,diagnosticTaskId},signal,now,confirmMs:limits.videoQuizConfirmMs,
+                        const quizHandler=isAudio?{handle:async()=>false,close(){}}:createCourseVideoQuizHandler(video,task.videoQuizzes,{
+                            settings:{...settings,diagnosticTaskId,videoQuizAttempts:run.videoQuizAttempts,videoQuizRandom:run.videoQuizRandom},signal,now,confirmMs:limits.videoQuizConfirmMs,
                             guard:()=>{guard();if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');},
                             wake:()=>wakeMedia?.(),wait:waitForMedia,playingCount:()=>playingEventCount,
                             status:message=>emit(message,'course-video-quiz'),
@@ -1020,7 +1032,7 @@
                                     await handleVideoQuiz();guard();await waitForVideoForeground();
                                     if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
                                     if(video.error)throw new Error(`视频加载/播放失败（错误 ${video.error.code}）`);
-                                    emit(pauseControl.scriptPaused?'视频已暂停，点击脚本“继续”':'视频已暂停，等待你手动播放后继续','course-paused');await waitForMedia();
+                                    emit(pauseControl.scriptPaused?`${mediaLabel}已暂停，点击脚本“继续”`:`${mediaLabel}已暂停，等待你手动播放后继续`,'course-paused');await waitForMedia();
                                 }
                                 foregroundPausePending=false;pauseControl.manualPaused=false;pauseControl.manualIntentUntil=0;
                                 task.backgroundState.category='playing';task.backgroundState.reason=null;
@@ -1125,13 +1137,13 @@
                                             if(playingEventCount>playingAtStart||video.ended||!video.paused&&video.readyState>=2)continue;
                                         }
                                         await verificationReady();
-                                        emit(video.paused?'视频尚未开始播放，等待启动重试…':'已请求播放，正在等待视频加载…','course-video-start');
+                                        emit(video.paused?`${mediaLabel}尚未开始播放，等待启动重试…`:`已请求播放，正在等待${mediaLabel}加载…`,'course-video-start');
                                         await waitForMedia();
                                     }
                                     guard();
                                 } catch(error) {
                                     if(context.skipped || run.cancelled)throw error;
-                                    throw Object.assign(new Error(error.name==='NotAllowedError'?'浏览器阻止自动播放，请手动启用播放后重新开始':`视频无法启动：${error.message}`),{code:error.code});
+                                    throw Object.assign(new Error(error.name==='NotAllowedError'?'浏览器阻止自动播放，请手动启用播放后重新开始':`${mediaLabel}无法启动：${error.message}`),{code:error.code});
                                 }
                             };
                             if(releaseProtection.settled)await race(releaseProtection.settled);
@@ -1146,7 +1158,7 @@
                                         guard();await waitForVideoForeground();
                                         if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
                                         if(!video.paused){policyPauseExpected=true;video.pause();}
-                                        emit(`下一段视频将在 ${Math.ceil(Math.max(0,deadline-now())/1000)} 秒后播放`,'course-video-delay');
+                                        emit(`下一段${mediaLabel}将在 ${Math.ceil(Math.max(0,deadline-now())/1000)} 秒后播放`,'course-video-delay');
                                         await waitForMedia(Math.min(limits.pollMs,Math.max(1,deadline-now())));
                                     }
                                     run.videoDelayUntil=null;save();
@@ -1159,8 +1171,8 @@
                             pauseControl.resumeRequested=false;
                             if(video.paused)await startPlayback();
                             if(video.paused&&!video.ended&&pauseControl.manualPaused)await waitForManualPlayback();
-                            emit('已启动视频，正在读取时长…','course-video');
-                            await videoUntil(()=>Number.isFinite(video.duration)&&video.duration>0,'视频时长无法读取或仍在加载');
+                            emit(`已启动${mediaLabel}，正在读取时长…`,'course-video');
+                            await videoUntil(()=>Number.isFinite(video.duration)&&video.duration>0,`${mediaLabel}时长无法读取或仍在加载`);
                             task.durationSeconds=Number(video.duration);lastMotionAt=videoBudgetNow();
                             while(true) {
                                 guard();
@@ -1201,19 +1213,19 @@
                                     if(courseForcePlaybackEnabled()){
                                         if(pauseControl.recoveryBlocked)throw courseTimeoutError('视频连续恢复无效，已结束本次恢复');
                                     } else if(pauseControl.manualPaused||pauseControl.recoveryBlocked){await waitForManualPlayback();continue;}
-                                    if(videoBudgetNow()-lastMotionAt>=limits.stallMs)throw courseTimeoutError('视频进度长时间没有变化，可能正在缓冲或暂停');
+                                    if(videoBudgetNow()-lastMotionAt>=limits.stallMs)throw courseTimeoutError(`${mediaLabel}进度长时间没有变化，可能正在缓冲或暂停`);
                                     task.backgroundState.category='unknown';task.backgroundState.reason=courseForcePlaybackEnabled()?'强制连续播放：暂停后有限恢复':'暂停来源未确认，按旧版规则有限恢复';
                                     pauseControl.pausedAt??=now();
                                     const retryDelay=courseForcePlaybackEnabled()?500:limits.resumeMs;
                                     if(video.readyState>=2&&now()-pauseControl.pausedAt>=(courseForcePlaybackEnabled()?500:0)&&now()-pauseControl.lastAttemptAt>=retryDelay){
                                         pauseControl.resumeRequested=false;
-                                        emit('视频暂停，正在尝试恢复播放','course-video');await startPlayback(true);
+                                        emit(`${mediaLabel}暂停，正在尝试恢复播放`,'course-video');await startPlayback(true);
                                     }else await waitForMedia();
                                     continue;
                                 }
                                 foregroundPausePending=false;task.backgroundState.category='playing';task.backgroundState.reason=null;
                                 // 复用已通过弹题、前台、定位和媒体检查的播放入口；不在人工等待期间操作菜单。
-                                if(video.readyState>=2&&!courseVideoQuizCandidate(video))task.speedState=courseApplyVideoSpeed(video,speedAttempts,
+                                if(video.readyState>=2&&!isAudio&&!courseVideoQuizCandidate(video))task.speedState=courseApplyVideoSpeed(video,speedAttempts,
                                     {enabled:run.speedEnabled&&!settings.videoInfoEnabled,disabledReason:settings.videoInfoEnabled&&run.speedEnabled?'recognition-enabled':'switch-off',now,readyMs:limits.speedReadyMs,confirmMs:limits.speedConfirmMs,generation:speedGeneration});
                                 // 定位位移不刷新停滞时间。先给一次普通媒体采样机会，随后必检原停滞计时；
                                 // 连续定位也不能反复续期，只有等待期间的真实普通播放进展能避免超时。
@@ -1225,13 +1237,13 @@
                                     if(videoBudgetNow()-lastMotionAt>=limits.stallMs)throw courseTimeoutError('视频进度长时间没有变化，可能正在缓冲或暂停');
                                     continue;
                                 }
-                                if (videoBudgetNow()-lastMotionAt>=limits.stallMs) throw courseTimeoutError('视频进度长时间没有变化，可能正在缓冲或暂停');
+                                if (videoBudgetNow()-lastMotionAt>=limits.stallMs) throw courseTimeoutError(`${mediaLabel}进度长时间没有变化，可能正在缓冲或暂停`);
                                 const remaining=Math.max(0,video.duration-video.currentTime);
-                                emit(`第 ${run.chapterIndex+1}/${queue.length} 章：视频 ${Math.floor(video.currentTime)}/${Math.floor(video.duration)} 秒，剩余约 ${Math.ceil(remaining)} 秒`,'course-video');
+                                emit(`第 ${run.chapterIndex+1}/${queue.length} 章：${mediaLabel} ${Math.floor(video.currentTime)}/${Math.floor(video.duration)} 秒，剩余约 ${Math.ceil(remaining)} 秒`,'course-video');
                                 await waitForMedia();
                             }
                             await taskDone(video);
-                            if(settings.videoInfoEnabled){
+                            if(settings.videoInfoEnabled&&!isAudio){
                                 collectVideoInfo(true);videoInfo.observe(video,{force:true});
                                 emit('视频已结束，正在整理已采样的画面信息…','course-video');await race(videoInfo.flush());guard();
                             }
@@ -1251,6 +1263,101 @@
                             owner.defaultView.removeEventListener('blur',onForegroundChange);
                             owner.defaultView.removeEventListener('focus',onForegroundChange);
                             finishForegroundWait();if(task.status==='done'||task.status==='already')run.activeVideo=null;
+                        }
+                    };
+                    // 速课/微课：每页停放一段音频，播完当前页后点击原生下一页控件继续，直到最后一页。
+                    const playAudioSlides = async (container, task, scopeDoc = container.ownerDocument, audiosHint = null) => {
+                        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
+                        const slidesRoot=()=>(audiosHint&&audiosHint[0]&&audiosHint[0].closest('.swiper,.swiper-container'))||scopeDoc;
+                        const slides=()=>[...slidesRoot().querySelectorAll('.swiper-slide:not(.swiper-slide-duplicate)')];
+                        const activeIndex=()=>{
+                            const list=slides();
+                            const marked=list.findIndex(node=>node.classList.contains('swiper-slide-active'));
+                            if(marked>=0)return marked;
+                            // 部分版本不写 active 类，改为按幻灯片在容器内的可见位置判断；跨文档时坐标不可比，从第一页开始。
+                            if(scopeDoc!==container.ownerDocument)return 0;
+                            const box=container.getBoundingClientRect();
+                            const shown=list.findIndex(node=>{const rect=node.getBoundingClientRect();return rect.width>0&&rect.left>=box.left-2&&rect.left<box.right;});
+                            return Math.max(0,shown);
+                        };
+                        const audioAt=index=>slides()[index]?.querySelector('audio')||null;
+                        const nextControl=()=>{
+                            for(const selector of ['.swiper-button-next','a.next.graynext','a.next','.next']) {
+                                const node=scopeDoc.querySelector(selector);
+                                if(node&&courseElementVisible(node)&&node.matches('a,button,[role="button"],.swiper-button-next'))return node;
+                            }
+                            return null;
+                        };
+                        const total=slides().length;
+                        if((run.skipLearned||run.retrying)&&courseTaskComplete(container)===true){task.status='already';return;}
+                        task.startSeconds=0;task.resumes=0;task.pauseCount=0;task.progress=0;
+                        const playOne=async(audio,label)=>{
+                            if(audio.ended)return;
+                            let lastMotion=now(),ended=audio.ended;
+                            const onEnded=()=>{ended=true;};
+                            const onTime=()=>{lastMotion=now();};
+                            audio.addEventListener('ended',onEnded);audio.addEventListener('timeupdate',onTime);
+                            try {
+                                audio.muted=run.muteVideo;
+                                if(audio.paused) {
+                                    try {await race(requestCourseVideoPlayback(audio,signal,limits.videoLoadMs,now));}
+                                    catch(error){if(error.code!=='ABORTED'&&error.name!=='AbortError')throw error;}
+                                }
+                                const deadline=now()+Math.max(120000,(Number(audio.duration)||0)*1000+120000);
+                                while(!ended&&!audio.ended) {
+                                    guard();
+                                    if(!audio.paused)lastMotion=now();
+                                    if(now()-lastMotion>=limits.stallMs)throw courseTimeoutError(`${label}进度长时间没有变化`);
+                                    if(now()>=deadline)throw courseTimeoutError(`${label}播放超时`);
+                                    if(audio.paused&&!audio.ended) {
+                                        try {await race(requestCourseVideoPlayback(audio,signal,limits.videoLoadMs,now));}
+                                        catch(error){if(error.code==='ABORTED'||error.name==='AbortError')continue;throw error;}
+                                    }
+                                    emit(`第 ${run.chapterIndex+1}/${queue.length} 章：${label} ${Math.floor(audio.currentTime)}/${Math.floor(Number(audio.duration)||0)} 秒`,'course-video');
+                                    await race(wait(limits.pollMs));
+                                }
+                            } finally {audio.removeEventListener('ended',onEnded);audio.removeEventListener('timeupdate',onTime);}
+                        };
+                        const advance=async()=>{
+                            const before=activeIndex();
+                            for(let attempt=0;attempt<3;attempt++){
+                                const control=nextControl();
+                                if(!control)throw new Error('音频任务缺少下一页控件');
+                                control.click();
+                                await race(wait(700+attempt*600));guard();
+                                if(activeIndex()>before)return;
+                            }
+                            throw new Error('音频任务无法切换到下一页');
+                        };
+                        if(!total) {
+                            const audios=[...(audiosHint||[])];
+                            for(let index=0;index<audios.length;index++) {
+                                await verificationReady();guard();
+                                await playOne(audios[index],`音频 ${index+1}/${audios.length}`);
+                                task.progress=index+1;
+                            }
+                            await taskDone(container);
+                        } else {
+                            let index=Math.min(activeIndex(),total-1);
+                            while(index<total) {
+                                await verificationReady();guard();
+                                const audio=audioAt(index);
+                                if(!audio){if(index>=total-1)break;await advance();index=activeIndex();continue;}
+                                if(activeIndex()!==index)await advance();
+                                await playOne(audio,`音频 ${index+1}/${total} 页`);
+                                task.progress=index+1;
+                                if(index>=total-1)break;
+                                await advance();
+                                const moved=activeIndex();
+                                if(moved<=index)throw new Error('音频任务未能切换到下一页');
+                                index=moved;
+                            }
+                            await taskDone(container);
+                        }
+                        task.status='done';task.endedAt=now();report.videos++;
+                        if(run.videoDelay.enabled){
+                            const cfg=run.videoDelay,seconds=cfg.mode==='random'?cfg.minSeconds+Math.floor(Math.random()*(cfg.maxSeconds-cfg.minSeconds+1)):cfg.fixedSeconds;
+                            run.videoDelayUntil=now()+seconds*1000;save();
                         }
                     };
                     const readDocument = async (reader, task) => {
@@ -1371,9 +1478,16 @@
                         const review=courseQuizReviewError;
                         const manualAnswer=(message,deferQuiz=false)=>Object.assign(new Error(message),{code:'COURSE_MANUAL_ANSWER_REQUIRED',deferQuiz});
                         const verificationPasses=verification.passes;
-                        if (doc.querySelector('.fanyaMarking_left')) throw new Error('这是作业页面，无法在刷课流程自动处理');
-                        if (courseQuizComplete(doc) || courseTaskComplete(doc.querySelector('.CeYan,.singleQuesId,.TiMu,[data-quiz-status]')||doc.body)===true) {task.status='already';emit('章节测验已完成，跳过作答…','course-running');return;}
-                        if(!run.submit) {
+                        const isHomework=Boolean(doc.querySelector('.fanyaMarking_left'));
+                        const taskLabel=isHomework?'作业':'章节测验';
+                        const complete=isHomework?courseHomeworkComplete(doc):courseQuizComplete(doc);
+                        if (complete || courseTaskComplete(doc.querySelector('.CeYan,.singleQuesId,.TiMu,[data-quiz-status]')||doc.body)===true) {task.status='already';emit(`${taskLabel}已完成，跳过作答…`,'course-running');return;}
+                        if(isHomework&&!run.homeworkAuto) {
+                            task.status='manual-pending';task.reason='自动做作业已关闭，已跳过且未提交，需人工处理';
+                            chapter.issues.push({number:null,reason:task.reason});
+                            emit('自动做作业已关闭，跳过作业并继续…','course-running');return;
+                        }
+                        if(!isHomework&&!run.submit) {
                             task.status='manual-pending';task.reason='自动提交章节测验已关闭，已跳过且未提交，需人工处理';
                             chapter.issues.push({number:null,reason:task.reason});
                             emit('自动提交已关闭，跳过章节测验并继续…','course-running');
@@ -1429,7 +1543,7 @@
                         snapshot.courseContext=settings.videoInfoEnabled?captureCurrentCourseContext(owner):[];
                         const data={version:ASSISTANT_VERSION,schemaVersion:3,questions:snapshot.questions,media:snapshot.media,total:snapshot.questions.length};
                         ctl.output(data);
-                        if(!data.questions.length) throw new Error('测验没有可提取的题目');
+                        if(!data.questions.length) throw new Error(`${taskLabel}没有可提取的题目`);
                         const missingStems=data.questions.filter(q=>q.diagnostics.includes('缺少可读取题干'));
                         const missingStemReason=missingStems.length?`第 ${missingStems.map(q=>q.number).join('、')} 题缺少可读取题干` : '';
                         const known=data.questions.filter(q=>q.capabilities.analyze);
@@ -1438,8 +1552,8 @@
                             throw manualAnswer(missingStemReason?`${missingStemReason}，测验未提交`:'测验题型尚未适配，无法自动填写',Boolean(missingStemReason));
                         }
                         if(!settings.key || !settings.model) {
-                            chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:'章节测验需要先配置模型和 API Key'})));
-                            throw new Error('章节测验需要先配置模型和 API Key');
+                            chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:`${taskLabel}需要先配置模型和 API Key`})));
+                            throw new Error(`${taskLabel}需要先配置模型和 API Key`);
                         }
                         let answers;
                         try { answers=await race(solveQuestionBatches(snapshot,{...settings,diagnosticTaskId,courseContext:snapshot.courseContext,signal},message=>emit(message,'generating'),
@@ -1448,7 +1562,7 @@
                         checkPreparedQuiz();
                         const payload={...data,...answers,model:settings.model};ctl.output(payload);
                         const byId=new Map(answers.answers.map(a=>[a.id,a])),units=questionAnswerSnapshot(snapshot).questions;
-                        if(!units.length)throw review('章节测验缺少可核对的作答位置，未提交');
+                        if(!units.length)throw review(`${taskLabel}缺少可核对的作答位置，未提交`);
                         const rememberPrefillDetails=summary=>chapter.issues.push(...summary.details.map(reason=>({number:null,reason})));
                         context.stage='quiz-prefill';
                         let summary;
@@ -1465,13 +1579,13 @@
                         }
                         checkPreparedQuiz();ctl.output({...payload,prefill:summary});
                         const confirmedAnswers=summary.filled+summary.already;
-                        const invalid=units.filter(q=>!questionCanAutoAnswer(q,byId.get(q.id)?.answerPolicy) || !q.capabilities.prefill || !byId.get(q.id)?.answer?.length);
+                        const invalid=units.filter(q=>!questionCanAutoAnswer(q,byId.get(q.id)?.answerPolicy) || !questionPrefillAllowed(q) || !byId.get(q.id)?.answer?.length);
                         const writesNeedReview=summary.unverified||summary.requiresManualSave||!confirmedAnswers&&invalid.length<units.length;
                         if(!answers.analysisComplete) {
                             chapter.issues.push(...missingStems.map(q=>({number:q.number,reason:'缺少可读取题干'})));
                             chapter.issues.push(...answers.analysisFailures.map(item=>({number:units.find(q=>q.id===item.id)?.number || null,reason:`${item.reason}（${item.code}）`,code:item.code})));
                             rememberPrefillDetails(summary);
-                            const message=`${missingStemReason||'章节测验有题目未完成分析'}，已核对 ${confirmedAnswers}/${units.length} 个作答位置，未提交`;
+                            const message=`${missingStemReason||taskLabel+'有题目未完成分析'}，已核对 ${confirmedAnswers}/${units.length} 个作答位置，未提交`;
                             const questionFailures=answers.analysisFailures.length>0&&answers.analysisFailures.every(item=>
                                 ['CX-PAR-004','CX-RES-001','CX-RES-002','CX-RES-003','CX-RES-004','CX-RES-005','CX-RES-006'].includes(item.code));
                             if(questionFailures)throw manualAnswer(message,true);
@@ -1487,19 +1601,24 @@
                             chapter.issues.push(...invalid.map(q=>({number:q.number,reason:(byId.get(q.id)?.answerPolicy?.status!=='auto'?byId.get(q.id)?.answerPolicy?.reason:null) || byId.get(q.id)?.reason || q.diagnostics.join('；') || '无可靠答案或控件不可自动填写'})));
                             rememberPrefillDetails(summary);
                             if(missingStemReason)throw manualAnswer(`${missingStemReason}，已核对 ${confirmedAnswers}/${units.length} 个作答位置，未提交`,true);
-                            const message=confirmedAnswers?`章节测验已确认 ${confirmedAnswers}/${units.length} 个作答位置，仍需人工核对，未提交`:'章节测验未确认写入答案，请在当前页核对';
+                            const message=confirmedAnswers?`${taskLabel}已确认 ${confirmedAnswers}/${units.length} 个作答位置，仍需人工核对，未提交`:`${taskLabel}未确认写入答案，请在当前页核对`;
                             if(writesNeedReview)throw review(summary.unverified&&summary.details.length?`${message}。${summary.details[0]}`:message);
                             throw manualAnswer(message);
                         }
                         if(summary.requiresManualSave) {
                             chapter.issues.push({number:null,reason:'UEditor 答案已预填并同步到表单，请人工保存或提交'});
-                            throw review('富文本答案已预填，请在当前测验手动保存或提交');
+                            throw review(`富文本答案已预填，请在当前${taskLabel}手动保存或提交`);
                         }
-                        if(!run.submit) throw review('预填完成，请在当前测验手动提交');
+                        if(isHomework&&!run.homeworkSubmit) {
+                            task.status='manual-pending';task.reason='作业已填写，请人工核对并提交';
+                            chapter.issues.push({number:null,reason:task.reason});
+                            throw review(task.reason);
+                        }
+                        if(!isHomework&&!run.submit) throw review('预填完成，请在当前测验手动提交');
                         context.stage='quiz-submit';
                         checkPreparedQuiz();
                         const buttons=courseSubmitButton(doc);
-                        if(buttons.length!==1) throw review('无法唯一确认章节测验提交按钮，请在当前页核对已填答案');
+                        if(buttons.length!==1) throw review(`无法唯一确认${taskLabel}提交按钮，请在当前页核对已填答案`);
                         if(courseSubmitConfirmation(doc,owner).length) throw Object.assign(new Error('已有提交确认窗口，请人工核对后再开始'),{code:'COURSE_SUBMISSION_UNCONFIRMED'});
                         // 必须在第一次点击前保存原 frame/测验标识，点击可能同步触发文档导航。
                         const frame=doc.defaultView.frameElement;
@@ -1523,19 +1642,19 @@
                             catch { return false; }
                             const resultInTree=resultDoc?.body&&tree.documents.includes(resultDoc);
                             const resultQuizId=resultInTree?pageURL(resultDoc)?.searchParams.get('workId'):null;
-                            if(quizId && resultQuizId && resultQuizId!==quizId) throw new Error('提交后跳到了其他测验，无法确认结果');
+                            if(quizId && resultQuizId && resultQuizId!==quizId) throw new Error(`提交后跳到了其他${taskLabel}，无法确认结果`);
                             // 平台也会在原测验的外层附件上更新完成状态，答卷内页可能没有状态标签。
                             if(attachmentPending && tree.documents.includes(attachment.ownerDocument)
                                 && attachment.matches('.ans-attach-ct.ans-job-finished') && courseElementVisible(attachment)) return true;
                             if(!resultInTree || quizId && resultQuizId!==quizId) return false;
-                            if(courseQuizComplete(resultDoc)) return true;
+                            if(courseQuizComplete(resultDoc)||courseHomeworkComplete(resultDoc)) return true;
                             const dialogs=courseSubmitConfirmation(resultDoc,owner);
                             if(dialogs.length>1) throw new Error('出现多个提交确认入口，请人工确认');
                             if(dialogs.length===1 && !confirmationClicked){guard();confirmationClicked=true;dialogs[0].click();}
                             return false;
-                        },limits.submitMs,'测验提交后未收到成功状态，请人工核对；不会重试提交');
+                        },limits.submitMs,`${taskLabel}提交后未收到成功状态，请人工核对；不会重试提交`);
                         context.submitting=false;context.submissionFrames=null;
-                        if(task.status!=='done'){task.status='done';task.questionCount=data.total;report.quizzes++;}};
+                        if(task.status!=='done'){task.status='done';task.questionCount=data.total;if(isHomework)report.homework=(report.homework||0)+1;else report.quizzes++;}};
                         submissionReadbacks.set(task,readSubmission);
                         emit('正在提交并等待平台确认…','course-submitting');buttons[0].click();
                         await readSubmission();submissionReadbacks.delete(task);
@@ -1634,13 +1753,14 @@
                         }));
                     const onlyDirectoryUnconfirmed=()=>{
                         if(rangeTruncated||context.submitting
-                            ||!chapter.tasks.some(task=>['quiz','video','document'].includes(task.type)&&['done','already'].includes(task.status))
+                            ||!chapter.tasks.some(task=>['quiz','homework','video','document'].includes(task.type)&&['done','already'].includes(task.status))
                             ||chapter.tasks.some(task=>!['done','already','not-required','viewed'].includes(task.status)))return false;
                         const tree=courseFrameTree(owner);
                         return !tree.inaccessible.length&&tree.documents.length>1
                             &&tree.documents.slice(1).every(doc=>doc.body&&doc.readyState!=='loading'&&!doc.querySelector('[aria-busy="true"],.ans-loading,[data-loading]'))
-                            &&!pendingAttachment(tree,undefined,true)&&!coursePageTasks(tree).some(task=>courseTaskRequired(task.node)!==false
-                                &&courseTaskComplete(task.node)!==true&&!(task.type==='quiz'&&courseQuizComplete(task.doc)));
+                            &&!pendingAttachment(tree,undefined,true)&&!coursePageTasks(tree,run.homeworkAuto===true).some(task=>courseTaskRequired(task.node)!==false
+                                &&courseTaskComplete(task.node)!==true&&!(task.type==='quiz'&&courseQuizComplete(task.doc))
+                                &&!(task.type==='homework'&&courseHomeworkComplete(task.doc)));
                     };
                     let directoryWaitExpired=false;
                     const waitForTailConfirmation=async state=>{
@@ -1658,7 +1778,7 @@
                         const inspect=()=>{
                             const fingerprint=courseContentFingerprint(owner),tree=courseFrameTree(owner),docs=tree.documents.slice(1);
                             const pages=docs.map(doc=>({doc,body:doc.body,url:doc.URL}));
-                            if(docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
+                            if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
                             let ready=Boolean(fingerprint.root?.isConnected&&fingerprint.doc&&docs.length&&!tree.inaccessible.length
                                 &&docs.every(doc=>doc.body&&(doc.body.children.length||clean(doc.body.textContent))&&doc.readyState!=='loading'
                                     &&!doc.querySelector('[aria-busy="true"],.ans-loading,[data-loading]')));
@@ -1670,7 +1790,7 @@
                                 }catch{ready=false;}
                             }
                             if(!ready)return {fingerprint,pages,ready:false,hasTask:false,empty:false};
-                            const tasks=coursePageTasks(tree);
+                            const tasks=coursePageTasks(tree,run.homeworkAuto===true);
                             return {fingerprint,pages,ready:true,hasTask:tasks.some(task=>courseTaskRequired(task.node)!==false)||coursePageHasTaskPoints(tree),
                                 empty:coursePageWithoutTasks(tree,tasks)};
                         };
@@ -1764,18 +1884,18 @@
                         run.navigating=false;guard();
                         let tree=courseFrameTree(owner);
                         let docs=tree.documents.slice(1);
-                        if(docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                        let allTasks=coursePageTasks(tree);
-                        const expectsQuiz=run.submit&&(readyType==='quiz'||docs.some(coursePendingQuiz));
-                        const hasQuiz=()=>allTasks.some(task=>task.type==='quiz');
+                        if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
+                        let allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                        const expectsQuiz=(run.submit||run.homeworkAuto)&&(readyType==='quiz'||docs.some(coursePendingQuiz)||docs.some(doc=>doc.querySelector('.fanyaMarking_left')));
+                        const hasQuiz=()=>allTasks.some(task=>task.type==='quiz'||task.type==='homework');
                         if(expectsQuiz ? !hasQuiz() : !allTasks.length && coursePageHasTaskPoints(tree)) {
-                            emit(expectsQuiz?'正在等待章节测验加载…':'正在等待任务控件加载…','course-running');
+                            emit(expectsQuiz?'正在等待章节测验或作业加载…':'正在等待任务控件加载…','course-running');
                             try {
                                 await until(()=>{
-                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=coursePageTasks(tree);
-                                    if(docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
+                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                                    if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
                                     return expectsQuiz ? hasQuiz() : allTasks.length || coursePageWithoutTasks(tree,allTasks);
-                                },limits.loadMs,expectsQuiz?'章节测验的题目尚未加载，已停在当前栏目':'任务控件未适配或仍未加载，无法自动完成此页面');
+                                },limits.loadMs,expectsQuiz?'章节测验或作业的题目尚未加载，已停在当前栏目':'任务控件未适配或仍未加载，无法自动完成此页面');
                             } catch(error) {
                                 if(expectsQuiz&&error.code==='COURSE_TIMEOUT')throw courseQuizReviewError(error.message,error);
                                 throw error;
@@ -1803,8 +1923,8 @@
                             while(true) {
                             try {
                             await verificationReady();guard();
-                            if(courseTaskComplete(item.node)===true||item.type==='quiz'&&courseQuizComplete(item.doc))task.status='already';
-                            else if(item.type==='video')await playVideo(item.node,task);
+                            if(courseTaskComplete(item.node)===true||item.type==='quiz'&&courseQuizComplete(item.doc)||item.type==='homework'&&courseHomeworkComplete(item.doc))task.status='already';
+                            else if(item.type==='video'){if(item.media==='audio-slides')await playAudioSlides(item.node,task,item.doc,item.audios);else await playVideo(item.node,task);}
                             else if(item.type==='document') {emit('正在阅读资料…','course-document');await readDocument(item.reader,task);if(settings.videoInfoEnabled)captureCurrentCourseContext(owner,{reader:item.reader});}
                             else if(item.type==='knowledge-graph') {
                                 task.status=courseTaskComplete(item.node)===true?'already':'manual-pending';
@@ -1871,8 +1991,8 @@
                             // 控件可在上一任务播放/阅读时延迟加入；每次重新读取，不重复执行原节点。
                             const collectNext=()=>{
                                 const nextTree=courseFrameTree(owner);
-                                if(nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                                return coursePageTasks(nextTree).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
+                                if(!run.homeworkAuto&&nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
+                                return coursePageTasks(nextTree,run.homeworkAuto===true).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
                             };
                             tasks=collectNext();
                             const entryState=()=>readCourseCatalog(owner)?.entries.find(item=>item.id===entry.id);
@@ -1918,7 +2038,7 @@
                         const deferredQuiz=chapter.tasks.find(task=>task.deferredQuiz);
                         chapter.status='manual-pending';chapter.reason=deferredQuiz?deferredQuiz.reason:chapter.tasks.some(task=>task.userSkipped)?'包含用户跳过的步骤，保留未完成状态':failedTask?`部分任务执行失败，已继续后续任务：${failedTask.reason}`:chapter.tasks.some(task=>task.type==='knowledge-graph'&&task.status==='manual-pending')
                             ?'包含已跳过的知识图谱，未计为完成，需人工处理':chapter.tasks.some(task=>task.requiresManualSave)
-                            ?'富文本答案已预填并同步到表单，等待人工保存或提交':!run.submit?'自动提交章节测验已关闭，测验已跳过且未提交，需人工处理':'包含无法自动答题的测验，已跳过且未提交，需人工处理';save();return;
+                            ?'富文本答案已预填并同步到表单，等待人工保存或提交':chapter.tasks.some(task=>task.type==='homework'&&task.status==='manual-pending')?'包含未完成的作业，需人工处理':!run.submit?'自动提交章节测验已关闭，测验已跳过且未提交，需人工处理':'包含无法自动答题的测验，已跳过且未提交，需人工处理';save();return;
                     }
                     if(rangeTruncated&&!pending()?.completed&&pending()?.pending!==0) {
                         chapter.status='manual-pending';chapter.remainingUnconfirmed=true;

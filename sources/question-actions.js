@@ -226,7 +226,7 @@
             const policy=questionPrefillPolicy(current,entry);
             if(policy.status!=='auto'){failUnit(question,entry,`${policy.reason || '需人工处理'}，跳过`);continue;}
             if(!Array.isArray(entry.answer) || !entry.answer.length){failUnit(question,entry,`${entry.reason || '无有效答案，需人工核对'}`);continue;}
-            if(!binding.canPrefill || current.capabilities?.prefill===false){failUnit(question,entry,`${current.diagnostics?.join('；') || '控件映射不可靠'}，跳过`);continue;}
+            if(!binding.canPrefill || !questionPrefillAllowed(current)){failUnit(question,entry,`${current.diagnostics?.join('；') || '控件映射不可靠'}，跳过`);continue;}
             const responseUnit=graph.questions.flatMap(item=>item.responseUnits).find(item=>item.id===entry.id);
             if(!responseUnit || !graph.relations.some(relation=>relation.responseUnitId===entry.id&&relation.status==='confirmed')){failUnit(question,entry,'题目与控件缺少已确认的关联，跳过');continue;}
             let chapterInputs,chapterCheckbox,chapterRows;

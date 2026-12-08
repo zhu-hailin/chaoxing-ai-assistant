@@ -680,8 +680,16 @@
         return question.capabilities?.analyze!==false && questionLocalAnswerPolicy(question).status==='auto'
             && !(policy?.category==='images' && policy.status==='uncertain');
     }
+    function questionPrefillAllowed(question) {
+        if(question.capabilities?.prefill!==false)return true;
+        if(get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)!==true)return false;
+        const diagnostics=Array.isArray(question.diagnostics)?question.diagnostics:[];
+        if(!diagnostics.some(reason=>/^选项文本不完整/.test(reason)))return false;
+        // 只有选项文本缺失导致的阻断可以被该设置放行；其他控件或材料问题仍拒绝。
+        return !diagnostics.some(reason=>/(暂不预填|无法可靠对应|未可靠对应|选项键重复|多个或缺失文本框|文本控件不可编辑|控件不可用|控件组缺失|跨题共享|题型与选择控件不一致|提交后仅供查看|不可编辑|无法唯一对应|缺少可读取题干)/.test(reason));
+    }
     function questionPrefillPolicy(question, entry) {
-        if(question.capabilities?.prefill===false)
+        if(!questionPrefillAllowed(question))
             return {status:'manual',category:'controls',reason:question.diagnostics?.join('；') || '控件暂不支持自动填写，请手动填写',evidence:''};
         // 题干要求或模型返回的 manual/uncertain 不阻止可写控件预填。
         return questionLocalAnswerPolicy(question);
@@ -712,7 +720,11 @@
         const ownMedia = raw.media || [], sharedMedia = raw.sharedMedia || [];
         if (!raw.question && !ownMedia.length && !sharedMedia.length) { diagnostics.push('缺少可读取题干'); prefill = false; }
         if (!uniqueOptions) { diagnostics.push('选项键重复，无法可靠对应控件'); prefill = false; }
-        if (raw.options.some(option => !option.text && !ownMedia.some(item => item.location === 'option' && item.optionKey === option.key))) { diagnostics.push('选项文本不完整'); prefill = false; }
+        if (raw.options.some(option => !option.text && !ownMedia.some(item => item.location === 'option' && item.optionKey === option.key))) {
+            const allowIncomplete=get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true;
+            diagnostics.push(allowIncomplete?'选项文本不完整（已按设置允许预填，请核对）':'选项文本不完整');
+            if(!allowIncomplete)prefill = false;
+        }
         if (choice && native && !nativeCompatible) diagnostics.push('题型与选择控件不一致');
         if (native && type !== 'multiple' && !raw.controls.radioGroupIsolated) diagnostics.push('单选控件组缺失或跨题共享，暂不预填');
         const textAnswer = ['blank','essay','sort'].includes(type);
@@ -729,6 +741,8 @@
         const hint=questionRequirementHint({question:raw.question,instructions:raw.instructions||''});
         if(hint)diagnostics.push(`提示：${hint.reason}，已按可写控件分析并预填，请自行核对`);
         if (raw.unboundOptionImages) { diagnostics.push('选项图片无法可靠对应选项，暂不分析或预填'); prefill = false; }
+        if (!prefill && !diagnostics.some(reason => !/^提示：/.test(reason)))
+            diagnostics.push(choice && !raw.options.length ? '未读取到选项，可能使用了未适配的选项控件，暂不预填' : '未识别到可可靠对应的作答控件，暂不预填');
         const question = {
             id: raw.id, number: raw.number, type, question: raw.question, instructions:raw.instructions || '', options: raw.options,
             groupId:raw.groupId || `question-group-${raw.id}`, imageIds:ownMedia.map(item => item.id), contextImageIds:sharedMedia.map(item => item.id),

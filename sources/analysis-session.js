@@ -210,23 +210,38 @@
                 },
                 execute:async record=>{
                     const question=record.questions[0],model=resolveQuestionModel(settings.model,question);record.model=model;
-                    const config={...settings,model,signal:abort.signal};
+                    const config={...settings,model,signal:abort.signal,
+                        onStream:settings.streamAnalysis!==true || settings.streamOutput===false ? null
+                            : delta=>reportModelStream({taskId:settings.diagnosticTaskId,questionId:question.id,number:question.number},delta)};
                     record.phase='solve';record.restoredUsage=null;
                     assertConfiguredRequestSize(config,buildConfiguredAnswerPayload(config,record.questions,record.evidence,prepared));
-                    if(settings.search && !record.evidence[question.id]) {
+                    const searchMode=settings.search?configuredSearchMode(settings):'none';
+                    if(searchMode!=='none' && !record.evidence[question.id]) {
                         const previous=searchTail;let release;
                         searchTail=new Promise(resolve=>{release=resolve;});
                         try {
                             await previous;await waitAnalysisGate(gate,abort.signal,check);
                             report(`正在检索第 ${question.number} 题…`,'searching');
-                            const found=await getWebEvidence([question],settings.key,model,message=>{check();report(message,'searching');},prepared,abort.signal);
-                            check();record.evidence=Object.fromEntries(record.questions.map(q=>[q.id,found[question.id]]));
+                            try {
+                                const found=searchMode==='external'
+                                    ? await getExternalSearchEvidence([question],settings.externalSearch,message=>{check();report(message,'searching');},abort.signal)
+                                    : await getWebEvidence([question],settings.key,model,message=>{check();report(message,'searching');},prepared,abort.signal);
+                                check();record.evidence=Object.fromEntries(record.questions.map(q=>[q.id,found[question.id]]));
+                            } catch(error) {
+                                // 只按策略忽略搜索服务本身的网络/响应失败；取消、题目变化等控制错误继续上抛。
+                                const code=String(error?.code || '');
+                                const searchFailure=!code || /^CX-(?:NET|HTTP|RES)-/.test(code);
+                                if(searchMode!=='external' || settings.externalSearch?.failure!=='continue' || !searchFailure) throw error;
+                                report(`第 ${question.number} 题外部搜索失败，已按设置继续作答：${error.message}`,'searching');
+                            }
                         } finally {release();}
                     }
                     await waitAnalysisGate(gate,abort.signal,check);
                     report(`正在分析第 ${question.number} 题…`,'generating');
                     record.requestAttempts=(record.requestAttempts || 0)+1;
-                    const result=await askConfiguredModel(config,record.questions,record.evidence,prepared,abort.signal);
+                    let result;
+                    try {result=await askConfiguredModel(config,record.questions,record.evidence,prepared,abort.signal);}
+                    finally {finishQuestionStream(settings.diagnosticTaskId,question.id);}
                     check();
                     if(result.answers.length!==record.questions.length||new Set(result.answers.map(a=>a.id)).size!==record.questions.length
                         ||record.questions.some(q=>!result.answers.some(a=>a.id===q.id)))throw createCxError('CX-RES-006',{module:'analysis',operation:'answers'});
@@ -251,7 +266,7 @@
         const task=controller?.task;if(!task)return;
         clearTimeout(task.cacheTimer);
         task.abortController.abort();task.status='stale';task.error=reason;task.preparedMedia.clear();task.contentCache?.clear();task.resultsByQuestion.clear();task.batches=[];controller.last=null;
-        renderAnalysisProgress(task);
+        resetModelStream();renderAnalysisProgress(task);
     }
     function analysisSettingsChanged(reason='分析配置已变化') {
         const task=controller?.task;
@@ -293,6 +308,7 @@
     async function executeAnalysisTask(task,{questionIds}={}) {
         const ctl=controller;
         task.active=true;task.operation='analysis';
+        resetModelStream(task.diagnosticTaskId);
         ctl.last=null;ctl.report('正在还原题目字体…','decoding',true);switchPanelView('questions');
         try {
             checkAnalysisTask(task);await ensureFontDecoded(task.snapshot?.doc || document);checkAnalysisTask(task);
@@ -306,7 +322,7 @@
             if(!task.snapshot.questions.some(q=>q.capabilities.analyze)) {
                 task.status='complete';renderAnalysisProgress(task);ctl.report('已保留原始题目：当前题型尚未适配，请查看题目列表','done');return;
             }
-            const result=await solveQuestionBatches(task.snapshot,{...task.settings,diagnosticTaskId:task.diagnosticTaskId,courseContext:task.snapshot.courseContext || [],signal:task.abortController.signal},
+            const result=await solveQuestionBatches(task.snapshot,{...task.settings,diagnosticTaskId:task.diagnosticTaskId,streamAnalysis:true,courseContext:task.snapshot.courseContext || [],signal:task.abortController.signal},
                 (message,phase)=>{checkAnalysisTask(task);ctl.report(message,phase);if(ctl.result?.analysisProgress?.status!==task.status)renderAnalysisProgress(task);},
                 {progress:task,onBatchComplete:()=>renderAnalysisProgress(task),retryTransient:true,questionIds});
             checkSnapshot(task.snapshot);task.status=result.analysisComplete?'complete':'failed';renderAnalysisProgress(task,true);
@@ -342,6 +358,7 @@
                 task.status==='stopped'?'stopped':'error');
         } finally {
             task.active=false;task.operation=null;
+            finishModelStream(task.diagnosticTaskId);
             if(task.status==='complete')await saveAnalysisCache(task).catch(()=>{});
             if(task.status==='complete' || task.status==='stale'){task.preparedMedia.clear();task.contentCache?.clear();}
             if(ctl.task===task){ctl.state.busy=false;renderRunState(ctl.state);}
@@ -352,7 +369,7 @@
         const configuration=readModelConfiguration();
         if(!configuration.configured){ctl.openPanel('model');ctl.report('请先配置模型：保存 API Key 并选择模型','error');return;}
         if(ctl.task){clearTimeout(ctl.task.cacheTimer);ctl.task.abortController.abort();ctl.task.preparedMedia.clear();ctl.task.contentCache?.clear();}
-        ctl.last=null;ctl.clearOutput();
+        ctl.last=null;ctl.clearOutput();resetModelStream();
         const task=createAnalysisTask(null,currentAnalysisSettings(),autoPrefill);ctl.task=task;
         await executeAnalysisTask(task);
     }

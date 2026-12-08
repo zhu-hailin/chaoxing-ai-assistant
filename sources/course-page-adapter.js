@@ -61,7 +61,8 @@
                 if (courseElementVisible(node)) return '出现验证码，自动流程已停止';
             }
             for (const node of doc.querySelectorAll('#videoquiz-submit,.ans-videoquiz:not([hidden])')) {
-                if (courseElementVisible(node) && !(videoQuizContext?.root?.isConnected && videoQuizContext.root.ownerDocument === doc && (videoQuizContext.root === node || videoQuizContext.root.contains(node)))) return '视频中弹出交互题，需要人工处理';
+                if (courseElementVisible(node) && !(videoQuizContext?.root?.isConnected && videoQuizContext.root.ownerDocument === doc
+                    && (videoQuizContext.root === node || videoQuizContext.root.contains(node) || node.contains(videoQuizContext.root)))) return '视频中弹出交互题，需要人工处理';
             }
             for (const node of doc.querySelectorAll('form[action*="login"],.loginForm,[data-login-required]')) {
                 if (courseElementVisible(node)) return '登录状态已失效，请重新登录';
@@ -198,7 +199,7 @@
                 const plain=frames.every(frame=>{try{const data=JSON.parse(frame.getAttribute('data')||'{}');return !data.jobid&&!data._jobid&&!data.job;}catch{return false;}});
                 if(plain)return {type:'discussion',completed:null,required:false};
             }
-            const type=item.type==='video'?'video':item.type==='workid'?'quiz':['document','ppt'].includes(item.type)?'document':'unknown';
+            const type=item.type==='video'||item.type==='audio'?'video':item.type==='workid'?'quiz':['document','ppt'].includes(item.type)?'document':'unknown';
             const id=item.jobid||item.property?._jobid||item.property?.jobid;
             return {type,completed:typeof item.isPassed==='boolean'?item.isPassed:null,
                 required:item.job===false?false:item.job===true||typeof id==='string'&&id.length>0?true:null};
@@ -275,8 +276,9 @@
     function courseTaskEligibility(task, settings) {
         if(task.required===false)return {status:'excluded',reason:'not-required'};
         if((settings.skipLearned||settings.retrying)&&task.completed===true)return {status:'excluded',reason:'already'};
-        if(task.type==='quiz'&&!settings.submit)return {status:'excluded',reason:'quiz-disabled'};
+        if(task.type==='quiz'&&!settings.submit&&!settings.homeworkAuto)return {status:'excluded',reason:'quiz-disabled'};
         if(task.type==='knowledge-graph')return {status:'excluded',reason:'knowledge-graph'};
+        if(task.type==='homework')return settings.homeworkAuto===true?{status:'eligible',reason:'pending-task'}:{status:'excluded',reason:'homework-disabled'};
         if(!['video','document','quiz'].includes(task.type)||task.required!==true||task.completed===null)return {status:'unknown',reason:'inspect-page'};
         return {status:'eligible',reason:'pending-task'};
     }
@@ -664,6 +666,15 @@
         return [...doc.querySelectorAll('.testTit_status,[data-quiz-status],[data-quiz-completed="true"]')]
             .some(node => courseElementVisible(node) && (node.getAttribute('data-quiz-completed')==='true' || /^(已完成|已提交|提交成功)(?:[·|：:、,，]?(?:最终成绩|成绩|得分)?[（(]?\d+(?:\.\d+)?分[）)]?)?$/.test(clean(node.textContent).replace(/\s/g,''))));
     }
+    function courseHomeworkComplete(doc) {
+        if(!doc)return false;
+        try {if(/\/work\/view(?:\/|$)/.test(new URL(doc.URL).pathname))return true;} catch{}
+        const head=doc.querySelector('.fanyaMarking_left .detailsHead');
+        if(!head||!courseElementVisible(head))return false;
+        const status=[...head.querySelectorAll('.mark_status,.status,[data-status]')].filter(courseElementVisible);
+        if(status.some(node=>/(?:已完成|已提交|提交成功|待批阅|批阅中)/.test(clean(node.textContent))))return true;
+        return /(?:已完成|已提交|提交成功|待批阅|批阅中)/.test(clean(head.textContent));
+    }
     function coursePendingQuiz(doc) {
         return [...doc.querySelectorAll('.testTit_status,[data-quiz-status]')].some(node=>
             clean(node.textContent).replace(/\s/g,'')==='待完成'&&courseElementVisible(node)&&courseTaskRequired(node)===true);
@@ -682,7 +693,7 @@
         return !tree.inaccessible.length && tree.documents.length>1 && tree.documents.slice(1).every(doc=>doc.body && (doc.body.children.length || clean(doc.body.textContent)));
     }
     function courseTaskTargetReady(owner,target) {
-        if(!target||!['video','document','quiz'].includes(target.type))return false;
+        if(!target||!['video','document','quiz','homework'].includes(target.type))return false;
         if(readCourseCatalog(owner)?.entries.find(entry=>entry.active)?.id!==target.chapterId||courseTabs(owner).find(tab=>tab.active)?.id!==target.tabId)return false;
         const fingerprint=courseContentFingerprint(owner),tree=courseFrameTree(owner);
         if(!fingerprint.doc||tree.inaccessible.length||!courseContentReady(owner)||courseBlocker(tree.documents))return false;
@@ -771,6 +782,8 @@
         const readers=[];
         // 同一资料容器可以有多个 PPT；逐个枚举，不按全页固定 ID 找第一份。
         for(const scope of scopes.length?scopes:[doc]) {
+            // 含音频的任务容器由音频播放流程逐页推进，不再按幻灯片资料重复处理。
+            if(scope.querySelector('audio'))continue;
             const reader=courseDocumentReader(doc,scope);if(reader)readers.push(reader);
             for(const remote of scope.querySelectorAll('[id="img"].imglook iframe[id="panView"]')) {
                 if(courseRemoteReaderFrame(remote)&&courseElementVisible(remote))readers.push({doc,node:remote,kind:'remote-scroll',request:(op,signal,timeout)=>courseDocumentBridgeRequest(remote,op,signal,timeout)});
@@ -832,12 +845,33 @@
         }
         return [...graphs].map(node=>({type:'knowledge-graph',node}));
     }
-    function coursePageTasks(tree) {
+    function coursePageTasks(tree, includeHomework=false) {
         const tasks=[];
         for(const doc of tree.documents.slice(1)) {
-            for(const video of [...doc.querySelectorAll('video')].filter(courseElementVisible)) tasks.push({type:'video',node:video});
+            // 音频任务复用视频播放流程；只收集任务附件内的音频，避免把听力题干里的音频当成任务。
+            const videoContainers=new Set();
+            for(const video of [...doc.querySelectorAll('video')].filter(courseElementVisible)) {
+                tasks.push({type:'video',node:video,media:'video'});
+                const container=courseTaskContainer(video);if(container)videoContainers.add(container);
+            }
+            // 速课/微课把多段音频分散在幻灯片各页，按容器合并为一个任务，播完一页再切换下一页。
+            const audiosByContainer=new Map();
+            for(const audio of doc.querySelectorAll('audio')) {
+                const container=courseTaskContainer(audio);
+                if(!container||videoContainers.has(container)||!courseElementVisible(container))continue;
+                if(courseTaskRequired(audio)===false)continue;
+                const list=audiosByContainer.get(container)||[];list.push(audio);audiosByContainer.set(container,list);
+            }
+            for(const [container,audios] of audiosByContainer) {
+                const slides=doc.querySelectorAll('.swiper-slide').length;
+                if(audios.length>1||slides>1)tasks.push({type:'video',node:container,media:'audio-slides',doc,audios});
+                else tasks.push({type:'video',node:audios[0],media:'audio'});
+            }
             for(const reader of courseDocumentReaders(doc)) tasks.push({type:'document',node:reader.node,reader});
             if(!doc.querySelector('.fanyaMarking_left') && (hasQuestionNodes(doc)||courseQuizComplete(doc))) tasks.push({type:'quiz',doc,node:doc.querySelector('.singleQuesId,.TiMu,.CeYan,.testTit_status,[data-quiz-status]')||doc.body});
+            else if(includeHomework && doc.querySelector('.fanyaMarking_left') && courseTaskRequired(doc.querySelector('.fanyaMarking_left'))===true
+                && (hasQuestionNodes(doc)||courseHomeworkComplete(doc)))
+                tasks.push({type:'homework',doc,node:doc.querySelector('.fanyaMarking_left')});
         }
         tasks.push(...courseKnowledgeGraphTasks(tree,tasks));
         const path=node=>{
@@ -864,7 +898,7 @@
         const nodes = [...doc.querySelectorAll('#submitWork,#submitTest,#submit,#workSubmit,[data-quiz-submit],button,input[type="submit"],a[role="button"],a[onclick]')];
         return nodes.filter(node => !node.closest('.singleQuesId,.TiMu') && courseElementVisible(node)
             && !node.disabled && node.getAttribute('aria-disabled') !== 'true'
-            && /^(提交|提交答案|提交测验|交卷)$/.test(clean(node.value || node.textContent)));
+            && /^(提交|提交答案|提交测验|提交作业|保存并提交|交卷)$/.test(clean(node.value || node.textContent)));
     }
     function courseSubmitConfirmation(doc, owner = doc) {
         // 现场确认：内层测验调用主页面 #workpop，不能只在题目 iframe 找二次确认。
@@ -876,10 +910,10 @@
             try { current = current.defaultView?.frameElement?.ownerDocument; }
             catch { break; }
         }
-        const dialogs = documents.flatMap(current => [...current.querySelectorAll('[role="dialog"],.layui-layer,.popDiv,.alertDialog')]).filter(courseElementVisible);
+        const dialogs = documents.flatMap(current => [...current.querySelectorAll('[role="dialog"],.layui-layer,.popDiv,.alertDialog,.ui-dialog,.modal,.dialog')]).filter(courseElementVisible);
         const buttons = dialogs.filter(dialog => /提交|交卷/.test(clean(dialog.textContent)) && !/人脸|验证码/.test(clean(dialog.textContent)))
-            .flatMap(dialog => [...dialog.querySelectorAll('button,a[role="button"],.layui-layer-btn0')])
+            .flatMap(dialog => [...dialog.querySelectorAll('button,a[role="button"],.layui-layer-btn0,.ui-dialog-buttonpane button,a.jb_btn,a[id^="pop"]')])
             .filter(node => courseElementVisible(node) && !node.disabled && node.getAttribute('aria-disabled') !== 'true'
-                && /^(确定|确认|确认提交|提交|交卷)$/.test(clean(node.value || node.textContent)));
+                && /^(确定|确认|确认提交|确认提交作业|提交|提交作业|提交答案|交卷|立即提交|继续提交|保存并提交)$/.test(clean(node.value || node.textContent)));
         return [...new Set(buttons)];
     }

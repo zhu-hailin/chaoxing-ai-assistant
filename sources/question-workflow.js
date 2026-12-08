@@ -21,7 +21,7 @@
         const questions=new Map(projection.questions.map(question=>[question.id,question]));
         return (answers || []).filter(entry=>{
             const question=questions.get(entry.id);
-            return question && entry.answer?.length && question.capabilities.prefill===true
+            return question && entry.answer?.length && questionPrefillAllowed(question)
                 && projection.bindings.get(entry.id)?.canPrefill===true
                 && questionPrefillPolicy(question,entry).status==='auto';
         });
@@ -34,7 +34,7 @@
             const recognition=question.recognition || {},kinds=[...new Set((question.blocks || []).map(block=>block.type).filter(type=>['image','math','table','code'].includes(type)))];
             const facts={adapterId:question.source?.adapter,questionType:question.type,writer:graph.bindings.get(question.id)?.writer,
                 recognitionType:recognition.type,materialState:recognition.materials,sharing:recognition.sharing,slotState:recognition.slots,
-                materialKind:kinds.length>1?'mixed':kinds[0] || 'text',recognized:question.type!=='unknown',writable:question.capabilities.prefill===true};
+                materialKind:kinds.length>1?'mixed':kinds[0] || 'text',recognized:question.type!=='unknown',writable:questionPrefillAllowed(question)};
             const key=JSON.stringify(facts),entry=observations.get(key);
             if(entry)entry.questionCount++;else observations.set(key,{...facts,questionCount:1});
         }
