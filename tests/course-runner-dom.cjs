@@ -1307,7 +1307,7 @@ const probeSettings=f=>({owner:f.d,submit:false,skipLearned:true});
   const f=fixture([{tabs:[quiz({count,essay:true})]},{tabs:[video()]}]);
   try{
    const questions=f.doc.querySelectorAll('.singleQuesId');
-   questions[0].querySelector('.fontLabel').textContent='【计算题】';
+   questions[0].querySelector('.fontLabel').textContent='1 【计算题】';
    const fields=[...questions].map(node=>node.querySelector('textarea'));
    const r=await f.runner.start({skipUnanswerable:false,failureProtectionEnabled:true});
    assert.equal(r.status,'done',r.reason);assert.equal(r.chapters[0].status,'manual-pending');

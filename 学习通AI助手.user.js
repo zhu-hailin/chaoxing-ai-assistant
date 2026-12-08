@@ -5302,7 +5302,7 @@ Typr["U"] = {
     function readQuestionTypeLabel(node, stem, group) {
         const explicit = clean(node.getAttribute('data-question-type') || node.getAttribute('data-type-name'));
         if (explicit) return explicit;
-        const prefix = clean(stem?.textContent).replace(/^\d+\s*[.．、](?!\d)\s*/, '');
+        const prefix = clean(stem?.textContent).replace(/^\d+(?:\s*[.．、](?!\d)\s*|\s*(?=[【\[（(]))/, '');
         const match = prefix.match(/^(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)/);
         const label = clean(match?.slice(1).find(Boolean));
         // 括号内的公式不算题型；保留教师明确声明但尚未适配的类型。
@@ -5312,7 +5312,7 @@ Typr["U"] = {
     }
     function stripQuestionPrefix(text, typeLabel) {
         let result = clean(text).replace(/^\d+\s*[.．、](?!\d)\s*/, '');
-        const match = result.match(/^(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)\s*/);
+        const match = result.match(/^(?:\d+\s*)?(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)\s*/);
         if (match && clean(match.slice(1).find(Boolean)) === typeLabel) result = result.slice(match[0].length);
         return result.trim();
     }
@@ -7273,10 +7273,10 @@ Typr["U"] = {
                     if(verified())result(unit,'filled');else{result(unit,'unverified');summary.details.push(`第${unit.question.number}题：已触发点击，请手动检查是否选中`);break;}
                 }
             }
-            if(options.recheckWrites&&!summary.unverified) {
+            if(options.recheckWrites&&(!summary.unverified||options.allowPartialSubmission)) {
                 // 后续控件的原生事件也可能清空前一题，整份测验写完后再读一遍。
                 const byUnit=new Map(summary.perUnit.map(item=>[item.responseUnitId,item]));
-                let formValues;
+                const forms=new Map();
                 for(const unit of live.units) {
                     const item=byUnit.get(unit.id);
                     if(!item||!['filled','already'].includes(item.status))continue;
@@ -7286,8 +7286,8 @@ Typr["U"] = {
                         ?questionUEVerified(unit):unit.text?unit.input.value===unit.value:choiceVerified(unit);
                     if(verified&&editor&&options.submitSyncedEditors) {
                         const {form,input,name}=editor;
-                        formValues??=new (form.ownerDocument.defaultView.FormData)(form);
-                        const values=formValues.getAll(name);
+                        if(!forms.has(form))forms.set(form,new (form.ownerDocument.defaultView.FormData)(form));
+                        const values=forms.get(form).getAll(name);
                         verified=values.length===1&&values[0]===input.value;
                     }
                     if(verified)continue;
@@ -7295,7 +7295,7 @@ Typr["U"] = {
                     item.status='unverified';item.reason=editor?'富文本答案与原生表单未能核对一致，请人工检查':'提交前复核发现原生答案已变化，需人工核对';
                     summary.details.push(`${questionActionLabel(unit.question)}：${item.reason}`);
                 }
-                if(formValues&&!summary.skipped&&!summary.unverified)delete summary.requiresManualSave;
+                if(forms.size&&(options.allowPartialSubmission||!summary.skipped&&!summary.unverified))delete summary.requiresManualSave;
             }
             return finishSummary();
         } catch(error) {
@@ -16661,7 +16661,7 @@ Typr["U"] = {
                 </div>
               </section>
               <section id="view-questions" class="view-page" role="tabpanel" aria-labelledby="nav-questions">
-                <div class="view-heading question-view-heading"><h2>题目与答案</h2><div class="actions question-toolbar"><div id="question-primary-actions"><button type="button" id="extract">提取题目</button><button type="button" id="solve">AI 分析</button><button type="button" id="prefill" class="secondary" disabled>预填答案</button><button type="button" id="analysis-stop" class="secondary" hidden>停止分析</button><button type="button" id="analysis-resume" hidden>重试未完成</button></div><details id="question-more" class="question-more"><summary aria-label="更多题目操作" title="更多操作" aria-expanded="false" aria-controls="question-more-menu"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="16" cy="10" r="1.3"/></svg></summary><div id="question-more-menu" role="group" aria-label="更多题目操作"><button type="button" id="copy" class="secondary">复制列表</button></div></details></div></div>
+                <div class="view-heading question-view-heading"><h2>题目与答案</h2><div class="actions question-toolbar"><div id="question-primary-actions"><button type="button" id="extract">提取题目</button><button type="button" id="solve">AI 分析</button><button type="button" id="prefill" class="secondary" disabled>预填答案</button><button type="button" id="submit-partial-quiz" class="secondary" hidden>提交已填写答案</button><button type="button" id="analysis-stop" class="secondary" hidden>停止分析</button><button type="button" id="analysis-resume" hidden>重试未完成</button></div><details id="question-more" class="question-more"><summary aria-label="更多题目操作" title="更多操作" aria-expanded="false" aria-controls="question-more-menu"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="16" cy="10" r="1.3"/></svg></summary><div id="question-more-menu" role="group" aria-label="更多题目操作"><button type="button" id="copy" class="secondary">复制列表</button></div></details></div></div>
                 <div id="model-setup-notice" class="model-setup-notice" role="status" hidden><span id="model-setup-message">请先配置模型</span><button type="button" id="model-setup-open">配置模型</button></div>
                 <div class="result-tools-row"><div id="result-tools" class="result-tools" hidden><label>显示 <select id="result-filter" aria-label="题目筛选"><option value="all">全部</option><option value="incomplete">未完成</option></select></label><label>题号 <input id="result-jump-number" type="number" min="1" step="1" inputmode="numeric" aria-label="跳转题号" /></label><button type="button" id="result-jump" class="secondary">跳转</button><span id="result-visible-count" class="note"></span></div>
                 <details class="result-cache-controls"><summary>结果暂存</summary><div class="result-cache-actions"><label class="check-label"><input type="checkbox" id="analysis-cache-enabled" /> 暂存结果</label><button type="button" id="analysis-cache-restore" class="secondary">读取暂存</button><button type="button" id="analysis-cache-clear" class="secondary">清除暂存</button></div></details></div>
@@ -17037,6 +17037,7 @@ Typr["U"] = {
         el('extract').onclick = () => ctl.extractOnly();
         el('solve').onclick = event => { if (trustedAssistantActivation(event, el('solve'))) ctl.runAnswerFlow({ autoPrefill: false }); };
         el('prefill').onclick = event => { if (trustedAssistantActivation(event, el('prefill'))) ctl.prefillLast(); };
+        el('submit-partial-quiz').onclick = event => { if (trustedAssistantActivation(event, el('submit-partial-quiz'))) submitPartialChapterQuiz(ctl); };
         el('analysis-stop').onclick = event => { if (trustedAssistantActivation(event, el('analysis-stop'))) stopAnalysisTask(); };
         el('analysis-resume').onclick = event => { if (trustedAssistantActivation(event, el('analysis-resume'))) resumeAnalysisTask(); };
         el('copy').onclick = async () => {
@@ -17426,6 +17427,7 @@ Typr["U"] = {
             const hasPrefill = !busy && controller?.result?.analysisComplete!==false && questionPrefillCandidates(prefillSource,prefillSource?.answers).length > 0;
             const prefillReason = busy ? busyReason : controller?.result?.analysisComplete===false ? '仍有题目未完成，请先重试未完成题目' : !prefillSource?.answers?.length ? '请先完成 AI 分析，再预填答案' : '当前答案暂无符合预填条件的控件，可查看各题预填状态';
             setAssistantControlDisabled(s.getElementById('prefill'),busy || controller?.result?.analysisComplete===false || !hasPrefill,prefillReason);
+            s.getElementById('submit-partial-quiz').hidden=busy||!controller||!canSubmitPartialChapterQuiz(controller);
             setAssistantControlDisabled(s.getElementById('analysis-cache-restore'),busy,busyReason);
             setAssistantControlDisabled(s.getElementById('analysis-cache-clear'),busy,busyReason);
             const task=controller?.task;
@@ -17773,7 +17775,8 @@ Typr["U"] = {
                 (message,phase)=>{checkAnalysisTask(task);ctl.report(message,phase);if(ctl.result?.analysisProgress?.status!==task.status)renderAnalysisProgress(task);},
                 {progress:task,onBatchComplete:()=>renderAnalysisProgress(task),retryTransient:true,questionIds});
             checkSnapshot(task.snapshot);task.status=result.analysisComplete?'complete':'failed';renderAnalysisProgress(task,true);
-            if(!result.analysisComplete) {
+            const partialQuiz=!result.analysisComplete&&Boolean(partialChapterQuizOwner(task.snapshot.doc));
+            if(!result.analysisComplete&&!partialQuiz) {
                 ctl.report(`已完成 ${result.analyzedCount}/${result.analysisProgress.total} 题，${result.analysisFailures.length} 道未完成，可重试未完成题目`,'done');return;
             }
             if(!result.analyzedCount){if(!result.manualCount && !result.uncertainCount)throw new Error('模型未返回有效答案，请核对题目与模型结果');ctl.report(`本次未生成有效答案；${result.manualCount} 道需人工处理，${result.uncertainCount} 道需人工确认。`+(result.skippedQuestions.some(q=>q.answerPolicy?.category==='images')?'所选模型不支持图片或图片材料未能读取，请核对。':''),'done');return;}
@@ -17787,8 +17790,8 @@ Typr["U"] = {
                 ctl.report('正在校验并预填…','prefilling');
                 const summary=await prefillChecked(ctl.last,result.answers);checkAnalysisTask(task);
                 ctl.output({...ctl.result,prefill:summary});
-                ctl.report(summaryText(summary)+(result.skippedQuestions.length?`\n${result.skippedQuestions.length} 道题需人工处理或确认，已跳过。`:''),'done');
-            } else ctl.report(`AI 已分析 ${result.analyzedCount} 道题${result.skippedQuestions.length?`，${result.skippedQuestions.length} 道题已跳过`:''}，点击预填。`,'done');
+                ctl.report(summaryText(summary)+(result.skippedQuestions.length?`\n${result.skippedQuestions.length} 道题需人工处理或确认，已跳过。`:'')+(partialQuiz?'。可重试未完成题目，或提交已填写答案。':''),'done');
+            } else ctl.report(`AI 已分析 ${result.analyzedCount} 道题${result.skippedQuestions.length?`，${result.skippedQuestions.length} 道题已跳过`:''}${partialQuiz?'。可重试未完成题目，或提交已填写答案。':'，点击预填。'}`,'done');
         } catch(error) {
             if(ctl.task!==task)return;
             ctl.last=null;task.error=error.message;
@@ -17809,6 +17812,66 @@ Typr["U"] = {
             if(task.status==='complete')await saveAnalysisCache(task).catch(()=>{});
             if(task.status==='complete' || task.status==='stale'){task.preparedMedia.clear();task.contentCache?.clear();}
             if(ctl.task===task){ctl.state.busy=false;renderRunState(ctl.state);}
+        }
+    }
+    const partialQuizSubmissionStarted=new WeakMap();
+    function partialChapterQuizOwner(doc) {
+        const owner=studyOwnerDocument(doc);
+        if(!owner||doc===owner||doc.querySelector('.fanyaMarking_left')||/\/exam(?:\/|$)/i.test(pageURL(doc)?.pathname||''))return null;
+        const tree=courseFrameTree(owner);
+        if(!tree.documents.includes(doc)||tree.inaccessible.length||courseQuizComplete(doc))return null;
+        if(coursePendingQuiz(doc))return owner;
+        const task=coursePageTasks(tree).find(item=>item.type==='quiz'&&item.doc===doc);
+        return task&&courseTaskRequired(task.node)===true&&courseTaskComplete(task.node)===false?owner:null;
+    }
+    function canSubmitPartialChapterQuiz(ctl) {
+        const {last,result,task}=ctl;
+        if(last?.doc!==document||!task?.snapshot||task.snapshot!==last.rootSnapshot||task.restoredReadOnly
+            || !(result?.analysisComplete===false||result?.skippedQuestions?.length||result?.prefill?.skipped||result?.prefill?.unverified)
+            || !questionPrefillCandidates(last,last.answers).length)return false;
+        const owner=partialChapterQuizOwner(document);
+        return Boolean(owner&&!partialQuizSubmissionStarted.get(document)?.has(partialQuizPageIdentity(owner)));
+    }
+    function partialQuizPageIdentity(owner) {
+        return JSON.stringify([courseStudyContext(owner).chapterId,courseTabSnapshot(owner).activeId,pageURL(document)?.href]);
+    }
+    async function submitPartialChapterQuiz(ctl) {
+        if(ctl.state.busy||courseRunActive()||courseQueueActive()||!canSubmitPartialChapterQuiz(ctl))return;
+        const snapshot=ctl.last,owner=partialChapterQuizOwner(document);
+        const startIdentity=partialQuizPageIdentity(owner);
+        const check=()=>{
+            if(ctl.last!==snapshot||partialChapterQuizOwner(document)!==owner||partialQuizPageIdentity(owner)!==startIdentity||courseRunActive()||courseQueueActive())
+                throw new Error('当前测验或课程状态已变化，请返回本测验核对');
+            checkSnapshot(snapshot);
+            const blocker=courseBlocker(courseFrameTree(owner).documents);
+            if(blocker)throw new Error(blocker);
+            const buttons=courseSubmitButton(document);
+            if(buttons.length!==1||courseSubmitConfirmation(document,owner).length)throw new Error('无法唯一确认原生提交入口，请在平台页面核对');
+            return buttons[0];
+        };
+        ctl.report('正在复核本测验已填写的答案…','prefilling',true);
+        try {
+            check();
+            const summary=await prefillChecked(snapshot,snapshot.answers,{recheckWrites:true,submitSyncedEditors:true,allowPartialSubmission:true});
+            const button=check();
+            ctl.output({...ctl.result,prefill:summary});
+            const verified=new Set(summary.perUnit.filter(item=>['filled','already'].includes(item.status)).map(item=>item.responseUnitId));
+            if(!verified.size)throw new Error('至少需要一个已核对的作答位置才能提交');
+            const units=questionAnswerSnapshot(snapshot);
+            const incomplete=snapshot.questions.filter(question=>!(units.requestUnits.unitsByQuestion.get(question.id)||[question.id]).every(id=>verified.has(id)));
+            const notice=incomplete.length?`第 ${incomplete.map(question=>question.number).join('、')} 题仍有未确认的答案。\n`:'';
+            if(assistantConfirm(`${notice}已核对 ${verified.size}/${units.questions.length} 个作答位置。是否提交当前章节测验？`)!==true){
+                ctl.report('已取消提交，预填内容已保留','done');return;
+            }
+            if(check()!==button)throw new Error('原生提交按钮已变化，请重新核对');
+            if(!partialQuizSubmissionStarted.has(document))partialQuizSubmissionStarted.set(document,new Set());
+            partialQuizSubmissionStarted.get(document).add(startIdentity);
+            button.click();
+            ctl.report('已发起提交，请按平台提示确认并查看结果','done');
+        } catch(error) {
+            ctl.report(error.message,'error');
+        } finally {
+            ctl.state.busy=false;renderRunState(ctl.state);
         }
     }
     async function runAnswerFlow({autoPrefill=true}={}) {

@@ -77,7 +77,7 @@
     function readQuestionTypeLabel(node, stem, group) {
         const explicit = clean(node.getAttribute('data-question-type') || node.getAttribute('data-type-name'));
         if (explicit) return explicit;
-        const prefix = clean(stem?.textContent).replace(/^\d+\s*[.．、](?!\d)\s*/, '');
+        const prefix = clean(stem?.textContent).replace(/^\d+(?:\s*[.．、](?!\d)\s*|\s*(?=[【\[（(]))/, '');
         const match = prefix.match(/^(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)/);
         const label = clean(match?.slice(1).find(Boolean));
         // 括号内的公式不算题型；保留教师明确声明但尚未适配的类型。
@@ -87,7 +87,7 @@
     }
     function stripQuestionPrefix(text, typeLabel) {
         let result = clean(text).replace(/^\d+\s*[.．、](?!\d)\s*/, '');
-        const match = result.match(/^(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)\s*/);
+        const match = result.match(/^(?:\d+\s*)?(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)\s*/);
         if (match && clean(match.slice(1).find(Boolean)) === typeLabel) result = result.slice(match[0].length);
         return result.trim();
     }

@@ -62,6 +62,7 @@
             const hasPrefill = !busy && controller?.result?.analysisComplete!==false && questionPrefillCandidates(prefillSource,prefillSource?.answers).length > 0;
             const prefillReason = busy ? busyReason : controller?.result?.analysisComplete===false ? '仍有题目未完成，请先重试未完成题目' : !prefillSource?.answers?.length ? '请先完成 AI 分析，再预填答案' : '当前答案暂无符合预填条件的控件，可查看各题预填状态';
             setAssistantControlDisabled(s.getElementById('prefill'),busy || controller?.result?.analysisComplete===false || !hasPrefill,prefillReason);
+            s.getElementById('submit-partial-quiz').hidden=busy||!controller||!canSubmitPartialChapterQuiz(controller);
             setAssistantControlDisabled(s.getElementById('analysis-cache-restore'),busy,busyReason);
             setAssistantControlDisabled(s.getElementById('analysis-cache-clear'),busy,busyReason);
             const task=controller?.task;
