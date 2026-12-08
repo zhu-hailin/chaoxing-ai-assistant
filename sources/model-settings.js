@@ -1,24 +1,55 @@
     // 模型配置读取、能力展示与设置值回显。
+    const THINKING_PROTOCOL_LABELS={auto:'自动识别',openai:'OpenAI reasoning_effort',deepseek:'DeepSeek thinking',qwen:'通义 enable_thinking',kimi:'Kimi reasoning_effort',glm:'GLM thinking',openrouter:'OpenRouter reasoning',volcengine:'火山方舟 thinking',tokenhub:'腾讯 TokenHub thinking',none:'不发送'};
+    const SEARCH_PROTOCOL_LABELS={none:'不发送',deepseek:'DeepSeek 原生检索',qwen:'通义 enable_search',glm:'GLM web_search','openrouter':'OpenRouter web 插件',xai:'xAI search_parameters','custom-json':'自定义 JSON',external:'外部搜索 API'};
+    function renderProtocolOptions(select,options,labels,doc) {
+        select.replaceChildren();
+        for(const value of options) {
+            const option=doc.createElement('option');
+            option.value=value;option.textContent=labels[value] || value;select.append(option);
+        }
+    }
     function readModelConfiguration() {
         const cfg=readProviderConfiguration();
-        return {...cfg,videoInfoEnabled:get(KEY_AUTO_CONTEXT,true)!==false,analysisConcurrency:analysisConcurrency(get(KEY_ANALYSIS_CONCURRENCY,3))};
+        return {...cfg,videoInfoEnabled:get(KEY_AUTO_CONTEXT,true)!==false,analysisConcurrency:analysisConcurrency(get(KEY_ANALYSIS_CONCURRENCY,3)),
+            streamOutput:get(KEY_STREAM_OUTPUT,false)===true,allowIncompleteOptions:get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true,
+            forceBestOption:get(KEY_FORCE_BEST_OPTION,false)===true,requestTimeout:Math.round(configuredRequestTimeout(180000)/1000),
+            externalSearch:readExternalSearchConfiguration()};
     }
     function refreshModelCapabilities(shadow, busy = false) {
         const cfg = readModelConfiguration();
         const caps = providerModelCapabilities(cfg.provider, cfg.model);
         const busyReason = '任务运行中，请结束后再修改模型设置';
         shadow.getElementById('thinking').checked = cfg.thinking;
-        setAssistantControlDisabled(shadow.getElementById('thinking'),busy || !caps.thinking || caps.thinkingRequired,busy ? busyReason : caps.thinkingRequired ? '当前模型始终开启深度思考' : '当前模型不提供深度思考开关');
-        setAssistantControlDisabled(shadow.getElementById('effort'),busy || !caps.effort || !cfg.thinking,busy ? busyReason : !caps.effort ? '当前模型不支持调整推理强度' : '请先开启深度思考');
+        setAssistantControlDisabled(shadow.getElementById('thinking'),busy || !caps.thinking || caps.thinkingRequired,busy ? busyReason : caps.thinkingRequired ? '当前模型始终开启深度思考' : '当前平台未配置思考参数，请选择参数格式');
+        setAssistantControlDisabled(shadow.getElementById('effort'),busy || !caps.effort || !cfg.thinking,busy ? busyReason : !caps.effort ? '当前协议不支持调整推理强度' : '请先开启深度思考');
         shadow.getElementById('search').checked = cfg.search;
-        setAssistantControlDisabled(shadow.getElementById('search'),busy || !caps.search,busy ? busyReason : '当前模型不支持此网络检索选项');
+        const externalSelected=caps.searchProtocol==='external';
+        // 检索参数为“不发送”但外部搜索已就绪时也允许勾选，勾选后自动切换到外部搜索。
+        const externalFallback=cfg.externalSearch.ready && caps.searchProtocol==='none';
+        const searchAvailable=caps.search || externalFallback;
+        setAssistantControlDisabled(shadow.getElementById('search'),busy || !searchAvailable,busy ? busyReason
+            : externalSelected ? '请先在“外部搜索”中完成搜索配置' : '当前平台未配置内置网络检索参数');
+        const externalStatus=shadow.getElementById('external-search-status');
+        if(externalStatus) {
+            const external=cfg.externalSearch;
+            const externalState=external.credentialNeedsApproval?'请为当前 HTTPS 地址重新输入并保存 Key'
+                :!external.ready?'配置不完整：请填写地址和所需的 Key 后保存'
+                :externalFallback?'已配置：勾选“网络检索”即可使用'
+                :!externalSelected?'已配置：检索参数未选“外部搜索 API”'
+                :!cfg.search?'已配置：未勾选“网络检索”':'已启用';
+            externalStatus.textContent=`${external.providerName} · ${externalState}`;
+        }
         const tested=cfg.provider==='custom' ? typeof verifiedModelImages==='function' && verifiedModelImages(cfg.provider,cfg.model,cfg.baseURL) : caps.imageEvidence==='image-test';
         const label = tested ? '视觉（已通过图片识别测试）' : cfg.provider === 'custom' ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
             : caps.known ? (cfg.images ? '视觉：可分析题干和选项中的图片' : '文本：图片题将保留待核对') : '图片能力未确认：图片题将保留待核对';
         shadow.getElementById('auto-context').checked = cfg.videoInfoEnabled;
         setAssistantControlDisabled(shadow.getElementById('info-model'),busy || !cfg.videoInfoEnabled || cfg.provider === 'custom',busy ? busyReason : !cfg.videoInfoEnabled ? '请先开启自动识别信息' : '自定义接口沿用当前模型');
         setAssistantControlDisabled(shadow.getElementById('info-interval'),busy || !cfg.videoInfoEnabled,busy ? busyReason : '请先开启自动识别信息');
-        shadow.getElementById('model-capability').textContent = label + (caps.thinkingRequired ? '；此模型始终开启深度思考。' : '。');
+        const notes=[];
+        if(caps.thinkingProtocol && caps.thinkingProtocol!=='none')notes.push(`思考：${THINKING_PROTOCOL_LABELS[caps.thinkingProtocol] || caps.thinkingProtocol}`);
+        if(externalSelected||externalFallback)notes.push('外部搜索会向所选服务发送题干和选项文字');
+        else if(caps.searchProtocol && caps.searchProtocol!=='none')notes.push(`检索：${SEARCH_PROTOCOL_LABELS[caps.searchProtocol] || caps.searchProtocol}`);
+        shadow.getElementById('model-capability').textContent = label + (caps.thinkingRequired ? '；此模型始终开启深度思考' : '') + (notes.length ? '。'+notes.join('；') : '') + '。';
         refreshBrandedModelPickers(shadow);
     }
     function renderModelSettings(ctl, fetchedModels) {
@@ -53,6 +84,31 @@
         el('info-model').value=cfg.infoModel;
         el('info-interval').value=cfg.videoInfoIntervalSeconds;
         el('effort').value = cfg.effort;
+        el('stream-output').checked = cfg.streamOutput;
+        el('allow-incomplete-options').checked = cfg.allowIncompleteOptions;
+        el('force-best-option').checked = cfg.forceBestOption;
+        el('request-timeout').value = cfg.requestTimeout;
+        const thinkingOptions=providerProtocolOptions(cfg.provider,'thinking');
+        const savedThinking=readProviderSetting(cfg.provider,'thinkingProtocol',defaultThinkingProtocol(cfg.provider));
+        renderProtocolOptions(el('thinking-protocol'),thinkingOptions,THINKING_PROTOCOL_LABELS,doc);
+        el('thinking-protocol').value=thinkingOptions.includes(savedThinking)?savedThinking:defaultThinkingProtocol(cfg.provider);
+        const searchOptions=providerProtocolOptions(cfg.provider,'search');
+        const savedSearch=readProviderSetting(cfg.provider,'searchProtocol',defaultSearchProtocol(cfg.provider));
+        renderProtocolOptions(el('search-protocol'),searchOptions,SEARCH_PROTOCOL_LABELS,doc);
+        el('search-protocol').value=searchOptions.length&&searchOptions.includes(savedSearch)?savedSearch:searchOptions[0]||'none';
+        el('search-protocol-row').hidden=!searchOptions.length;
+        el('search-params-row').hidden=el('search-protocol').value!=='custom-json';
+        el('search-params').value=readProviderSetting(cfg.provider,'searchParams','');
+        const external=cfg.externalSearch;
+        renderProtocolOptions(el('external-search-provider'),EXTERNAL_SEARCH_PROVIDERS.map(item=>item.id),Object.fromEntries(EXTERNAL_SEARCH_PROVIDERS.map(item=>[item.id,item.name])),doc);
+        el('external-search-provider').value=external.provider;
+        el('external-search-url').value=external.url;
+        el('external-search-url').placeholder=(EXTERNAL_SEARCH_PROVIDERS.find(item=>item.id===external.provider)||{}).baseURL || 'https://your-searxng.example.com';
+        el('external-search-key').value='';
+        el('external-search-key').placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
+            :external.keySaved?'Key 已保存，输入新 Key 可替换':'输入 API Key（SearXNG 可留空）';
+        el('external-search-count').value=external.count;
+        el('external-search-continue').checked=external.failure==='continue';
         el('analysis-concurrency').value = cfg.analysisConcurrency;
         refreshModelCapabilities(shadow, ctl.state.busy || courseRunActive());
     }

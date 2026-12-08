@@ -68,20 +68,21 @@
         };
         const about = el('about');
         initProjectIntroDragging();
+        const aboutToggle = el('about-toggle');
         const showProjectIntro = () => {
             if (!about.open) about.showModal();
             panelView.repositionProjectIntro();
-            el('about-toggle').setAttribute('aria-expanded', 'true');
+            aboutToggle?.setAttribute('aria-expanded', 'true');
             el('about-close').focus();
         };
-        el('about-toggle').onclick = showProjectIntro;
+        if (aboutToggle) aboutToggle.onclick = showProjectIntro;
         el('about-close').onclick = closeProjectIntro;
         about.addEventListener('click', event => { if (event.target === about) closeProjectIntro(); });
         about.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
         about.addEventListener('close', () => {
             panelView.cancelProjectIntroDrag();
-            el('about-toggle').setAttribute('aria-expanded', String(about.open));
-            if (!about.open && panelView.windowMode === 'open') el('about-toggle').focus();
+            aboutToggle?.setAttribute('aria-expanded', String(about.open));
+            if (!about.open && panelView.windowMode === 'open' && aboutToggle) aboutToggle.focus();
         });
         el('github').onclick = () => {
             if (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(PROJECT_GITHUB_URL)) {
@@ -137,12 +138,149 @@
             } catch (error) { ctl.report(error.message, 'error'); }
         };
         for (const [id, checkbox] of [['model', false], ['thinking', true], ['effort', false], ['search', true]]) {
-            el(id).onchange = () => {
+            el(id).onchange = event => {
                 if (ctl.state.busy || courseRunActive()) return;
+                if(id==='search'&&!trustedAssistantActivation(event,el(id),'change')){refreshModelCapabilities(shadow);return;}
                 saveProviderSetting(id, checkbox ? el(id).checked : el(id).value);
+                if(id==='search' && el(id).checked) {
+                    const current=readModelConfiguration();
+                    // 未选择检索参数但外部搜索已就绪时，勾选网络检索即启用外部搜索。
+                    if(current.searchProtocol==='none' && current.externalSearch.ready) {
+                        saveProviderSetting('searchProtocol','external');
+                        renderModelSettings(ctl); changedModelSettings();
+                        ctl.report(`网络检索已开启：${current.externalSearch.providerName}`,'done');
+                        return;
+                    }
+                }
                 refreshModelCapabilities(shadow); changedModelSettings();
             };
         }
+        for (const [id, field] of [['thinking-protocol', 'thinkingProtocol'], ['search-protocol', 'searchProtocol']]) {
+            el(id).onchange = event => {
+                if (ctl.state.busy || courseRunActive()) return;
+                if(id==='search-protocol'&&!trustedAssistantActivation(event,el(id),'change')){renderModelSettings(ctl);return;}
+                try {
+                    const protocol=el(id).value;
+                    if(id==='search-protocol'&&protocol==='external'&&readModelConfiguration().searchProtocol!=='external')saveProviderSetting('search',false);
+                    saveProviderSetting(field,protocol);renderModelSettings(ctl);changedModelSettings();
+                }
+                catch (error) { ctl.report(error.message, 'error'); }
+            };
+        }
+        el('search-params').onchange = () => {
+            if (ctl.state.busy || courseRunActive()) return;
+            try { saveProviderSetting('searchParams', el('search-params').value); renderModelSettings(ctl); changedModelSettings(); }
+            catch (error) { ctl.report(error.message, 'error'); }
+        };
+        el('external-search-provider').onchange = event => {
+            if (ctl.state.busy || courseRunActive()) return;
+            if (!trustedAssistantActivation(event,el('external-search-provider'),'change')){renderModelSettings(ctl);return;}
+            set(KEY_EXTERNAL_SEARCH_PROVIDER, getExternalSearchProvider(el('external-search-provider').value).id);
+            renderModelSettings(ctl); changedModelSettings();
+            const testStatus=el('external-search-test-status');testStatus.textContent='尚未测试';testStatus.dataset.state='idle';
+        };
+        const readSearchForm=()=>{
+            const definition=getExternalSearchProvider(el('external-search-provider').value);
+            const url=normalizeExternalSearchURL(el('external-search-url').value);
+            const saved=readExternalSearchConfiguration(definition.id);
+            const newKey=el('external-search-key').value.trim();
+            if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('外部搜索 API Key 过长或包含空白字符');
+            const key=newKey||(saved.url===url?saved.key:'');
+            if(!key&&(definition.keyRequired||saved.keySaved))throw new Error('请为当前搜索接口地址填写 API Key');
+            const count=Math.min(5,Math.max(1,Math.floor(Number(el('external-search-count').value)||3)));
+            return {provider:definition.id,url,key,newKey,count};
+        };
+        el('external-search-save').onclick = event => {
+            if (!trustedAssistantActivation(event, el('external-search-save'))) return;
+            if (ctl.state.busy || courseRunActive()) return;
+            try {
+                const {provider,url,newKey,count}=readSearchForm();
+                set(KEY_EXTERNAL_SEARCH_PROVIDER,provider);
+                saveExternalSearchSetting(provider,'url',url);
+                if(newKey){
+                    saveExternalSearchSetting(provider,'key',newKey);
+                    saveExternalSearchSetting(provider,'keyBaseURL',url);
+                }
+                set(KEY_EXTERNAL_SEARCH_COUNT,count);
+                set(KEY_EXTERNAL_SEARCH_FAILURE,el('external-search-continue').checked?'continue':'stop');
+                const ready=readExternalSearchConfiguration().ready;
+                renderModelSettings(ctl); changedModelSettings();
+                ctl.report(ready?'外部搜索配置已保存':'外部搜索配置未就绪：请检查接口地址和 Key',ready?'done':'error');
+            } catch (error) { ctl.report(error.message, 'error'); }
+        };
+        el('external-search-clear').onclick = event => {
+            if (!trustedAssistantActivation(event, el('external-search-clear'))) return;
+            if (ctl.state.busy || courseRunActive()) return;
+            const provider=readExternalSearchConfiguration().provider;
+            if (!credentialConfirm('清除当前外部搜索服务已保存的 API Key？')) return;
+            saveExternalSearchSetting(provider,'key','');
+            saveExternalSearchSetting(provider,'keyBaseURL','');
+            renderModelSettings(ctl); changedModelSettings(); ctl.report('外部搜索 Key 已清除');
+        };
+        el('external-search-test').onclick = async event => {
+            if (!trustedAssistantActivation(event, el('external-search-test'))) return;
+            if (ctl.state.busy || courseRunActive() || ctl.searchTest) return;
+            const status=el('external-search-test-status');
+            let configuration;
+            try {configuration=readSearchForm();}
+            catch (error) {
+                status.textContent=`无法测试：${error.message}`;status.dataset.state='error';ctl.report(status.textContent,'error');return;
+            }
+            const abort=new AbortController();ctl.searchTest=abort;
+            const cancel=()=>abort.abort();window.addEventListener('pagehide',cancel,{once:true});
+            status.textContent='正在测试搜索接口…';status.dataset.state='checking';
+            ctl.report('正在测试外部搜索接口…','searching',true);
+            try {
+                const result=await testExternalSearchConnection(configuration,{signal:abort.signal,guard:()=>{
+                    if(!host.isConnected)throw new Error('搜索测试已取消');
+                }});
+                if(abort.signal.aborted) {
+                    status.textContent='测试已取消';status.dataset.state='idle';
+                    ctl.report('搜索测试已取消','idle',true);
+                    return;
+                }
+                const message=result.count?`连接成功 · 返回 ${result.count} 条结果${result.first?.title?` · 示例：${clean(result.first.title).slice(0,60)}`:''}`:'连接成功 · 未返回结果（可检查搜索服务或更换关键词）';
+                status.textContent=message;status.dataset.state='ok';
+                ctl.report(message,'searching',true);
+            } catch (error) {
+                if(abort.signal.aborted) {
+                    status.textContent='测试已取消';status.dataset.state='idle';
+                    ctl.report('搜索测试已取消','idle',true);
+                } else {
+                    const message=`测试失败：${error.message}`;
+                    status.textContent=message;status.dataset.state='error';
+                    ctl.report(message,'error',true);
+                }
+            } finally {
+                window.removeEventListener('pagehide',cancel);
+                if(ctl.searchTest===abort){ctl.searchTest=null;ctl.state.busy=false;renderRunState(ctl.state);}
+            }
+        };
+        el('external-search-cancel').onclick = event => {
+            if (trustedAssistantActivation(event, el('external-search-cancel'))) ctl.searchTest?.abort();
+        };
+        el('stream-output').onchange = () => {
+            if (ctl.state.busy || courseRunActive()) return;
+            set(KEY_STREAM_OUTPUT, el('stream-output').checked);
+            setModelStreamEnabled(el('stream-output').checked);
+        };
+        el('allow-incomplete-options').onchange = () => {
+            if (ctl.state.busy || courseRunActive()) return;
+            set(KEY_ALLOW_INCOMPLETE_OPTIONS, el('allow-incomplete-options').checked);
+            analysisSettingsChanged('选项预填设置已变化，请重新提取题目');
+        };
+        el('force-best-option').onchange = () => {
+            if (ctl.state.busy || courseRunActive()) return;
+            set(KEY_FORCE_BEST_OPTION, el('force-best-option').checked);
+            analysisSettingsChanged('无匹配答案策略已变化，请重新分析');
+        };
+        el('request-timeout').onchange = () => {
+            if (ctl.state.busy || courseRunActive()) return;
+            const raw=el('request-timeout').value.trim();
+            const seconds=raw===''?180:Math.min(3600,Math.max(0,Math.floor(Number(raw)||0)));
+            set(KEY_REQUEST_TIMEOUT_SECONDS,seconds);
+            el('request-timeout').value=seconds;
+        };
         el('analysis-concurrency').onchange = () => {
             const value = el('analysis-concurrency').value;
             if (!/^[1-7]$/.test(value)) { el('analysis-concurrency').value = readModelConfiguration().analysisConcurrency; return; }
@@ -189,6 +327,7 @@
         el('extract').onclick = () => ctl.extractOnly();
         el('solve').onclick = event => { if (trustedAssistantActivation(event, el('solve'))) ctl.runAnswerFlow({ autoPrefill: false }); };
         el('prefill').onclick = event => { if (trustedAssistantActivation(event, el('prefill'))) ctl.prefillLast(); };
+        el('submit-partial-quiz').onclick = event => { if (trustedAssistantActivation(event, el('submit-partial-quiz'))) submitPartialChapterQuiz(ctl); };
         el('analysis-stop').onclick = event => { if (trustedAssistantActivation(event, el('analysis-stop'))) stopAnalysisTask(); };
         el('analysis-resume').onclick = event => { if (trustedAssistantActivation(event, el('analysis-resume'))) resumeAnalysisTask(); };
         el('copy').onclick = async () => {
@@ -285,7 +424,7 @@
         panelView?.cancelProjectIntroDrag?.();
         const dialog = panelView?.shadow.getElementById('about');
         if (dialog?.open) dialog.close();
-        panelView?.shadow.getElementById('about-toggle').setAttribute('aria-expanded', 'false');
+        panelView?.shadow.getElementById('about-toggle')?.setAttribute('aria-expanded', 'false');
     }
 
     function setAssistantWindowMode(mode) {

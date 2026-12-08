@@ -45,9 +45,11 @@
             launcher.dataset.phase = state.phase;
             launcher.setAttribute('aria-busy', String(busy));
             launcher.title = busy ? '任务运行中，点击恢复助手；拖动调整位置' : '恢复学习通AI助手；拖动调整位置';
-            for (const id of ['extract', 'solve', 'models', 'detect-model', 'detect-images', 'provider', 'model', 'thinking', 'effort', 'search', 'custom-base', 'custom-model', 'custom-images', 'save-custom', 'auto-context', 'info-model', 'info-interval']) setAssistantControlDisabled(s.getElementById(id),busy,busyReason);
+            for (const id of ['extract', 'solve', 'models', 'detect-model', 'detect-images', 'provider', 'model', 'thinking', 'effort', 'search', 'stream-output', 'allow-incomplete-options', 'force-best-option', 'request-timeout', 'thinking-protocol', 'search-protocol', 'search-params', 'external-search-provider', 'external-search-url', 'external-search-key', 'external-search-count', 'external-search-continue', 'external-search-save', 'external-search-clear', 'external-search-test', 'custom-base', 'custom-model', 'custom-images', 'save-custom', 'auto-context', 'info-model', 'info-interval']) setAssistantControlDisabled(s.getElementById(id),busy,busyReason);
             s.getElementById('cancel-images').hidden=!controller?.capabilityTest;
             setAssistantControlDisabled(s.getElementById('cancel-images'),controller?.capabilityTest?.signal.aborted===true,'正在取消图片检测');
+            s.getElementById('external-search-cancel').hidden=!controller?.searchTest;
+            setAssistantControlDisabled(s.getElementById('external-search-cancel'),controller?.searchTest?.signal.aborted===true,'正在取消搜索测试');
             s.getElementById('cancel-model-test').hidden=!controller?.connectionTest;
             setAssistantControlDisabled(s.getElementById('cancel-model-test'),controller?.connectionTest?.signal.aborted===true,'正在取消连接检测');
             const connection=controller?.connectionResult;
@@ -60,6 +62,7 @@
             const hasPrefill = !busy && controller?.result?.analysisComplete!==false && questionPrefillCandidates(prefillSource,prefillSource?.answers).length > 0;
             const prefillReason = busy ? busyReason : controller?.result?.analysisComplete===false ? '仍有题目未完成，请先重试未完成题目' : !prefillSource?.answers?.length ? '请先完成 AI 分析，再预填答案' : '当前答案暂无符合预填条件的控件，可查看各题预填状态';
             setAssistantControlDisabled(s.getElementById('prefill'),busy || controller?.result?.analysisComplete===false || !hasPrefill,prefillReason);
+            s.getElementById('submit-partial-quiz').hidden=busy||!controller||!canSubmitPartialChapterQuiz(controller);
             setAssistantControlDisabled(s.getElementById('analysis-cache-restore'),busy,busyReason);
             setAssistantControlDisabled(s.getElementById('analysis-cache-clear'),busy,busyReason);
             const task=controller?.task;

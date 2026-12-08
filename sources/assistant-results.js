@@ -1,6 +1,93 @@
     // 题目结果、原图、逐题操作与复制展示。
     const QUESTION_TYPE_LABELS = { single: '单选题', multiple: '多选题', judge: '判断题', blank: '填空题', essay: '简答题', matching:'连线题', sort:'排序题', unknown: '未识别题型' };
 
+    // AI 流式输出：按题目缓存思考与原始输出，在对应题目卡片下方展开显示。
+    const modelStreamState={taskId:'',items:new Map(),timer:0,pending:new Set(),enabled:true};
+    function resetModelStream(taskId='') {
+        modelStreamState.taskId=taskId;
+        modelStreamState.items.clear();
+        modelStreamState.enabled=get(KEY_STREAM_OUTPUT,true)!==false;
+        modelStreamState.pending.clear();
+        clearTimeout(modelStreamState.timer);modelStreamState.timer=0;
+        renderAllQuestionStreams();
+    }
+    function setModelStreamEnabled(enabled) {
+        modelStreamState.enabled=enabled!==false;
+        renderAllQuestionStreams();
+    }
+    function finishModelStream(taskId='') {
+        if(taskId && modelStreamState.taskId && taskId!==modelStreamState.taskId)return;
+        const ids=[];
+        for(const item of modelStreamState.items.values()){item.done=true;ids.push(item.id);}
+        scheduleQuestionStreamRender(ids);
+    }
+    function finishQuestionStream(taskId,questionId) {
+        if(taskId && modelStreamState.taskId && taskId!==modelStreamState.taskId)return;
+        const item=modelStreamState.items.get(String(questionId || ''));
+        if(!item)return;
+        item.done=true;
+        renderQuestionStream(item.id);
+    }
+    function appendStreamText(current,delta) {
+        const next=current+delta;
+        return next.length>120000 ? next.slice(-120000) : next;
+    }
+    function scheduleQuestionStreamRender(ids) {
+        for(const id of ids)modelStreamState.pending.add(id);
+        if(modelStreamState.timer)return;
+        modelStreamState.timer=setTimeout(()=>{
+            modelStreamState.timer=0;
+            const pending=[...modelStreamState.pending];modelStreamState.pending.clear();
+            for(const id of pending)renderQuestionStream(id);
+        },80);
+    }
+    function reportModelStream(info,delta) {
+        if(!delta || typeof delta!=='object')return;
+        const id=String(info?.questionId || '');
+        if(!id)return;
+        if(info?.taskId) {
+            if(!modelStreamState.taskId)modelStreamState.taskId=info.taskId;
+            else if(info.taskId!==modelStreamState.taskId)return;
+        }
+        let item=modelStreamState.items.get(id);
+        if(!item){item={id,number:Number(info?.number)||0,reasoning:'',content:'',notice:'',done:false};modelStreamState.items.set(id,item);}
+        if(typeof delta.notice==='string' && delta.notice)item.notice=delta.notice;
+        if(typeof delta.reasoning==='string' && delta.reasoning){item.reasoning=appendStreamText(item.reasoning,delta.reasoning);item.done=false;item.notice='';}
+        if(typeof delta.content==='string' && delta.content){item.content=appendStreamText(item.content,delta.content);item.done=false;item.notice='';}
+        if(delta.notice || delta.reasoning || delta.content)scheduleQuestionStreamRender([id]);
+    }
+    function renderAllQuestionStreams() {
+        const cards=panelView?.resultView?.cards;
+        if(!cards)return;
+        for(const id of cards.keys())renderQuestionStream(id);
+    }
+    function renderQuestionStream(id) {
+        const card=panelView?.resultView?.cards.get(id);
+        if(!card?.stream)return;
+        const item=modelStreamState.items.get(id),details=card.stream;
+        if(!modelStreamState.enabled || !item) {
+            details.hidden=true;card.streamStatus.textContent='';
+            card.streamReasoning.textContent='';card.streamContent.textContent='';
+            card.streamNotice.hidden=true;card.streamNotice.textContent='';
+            return;
+        }
+        details.hidden=false;
+        const status=item.done?'思考完成':'思考中…';
+        if(card.streamStatus.textContent!==status)card.streamStatus.textContent=status;
+        card.streamNotice.hidden=!item.notice;
+        if(item.notice && card.streamNotice.textContent!==item.notice)card.streamNotice.textContent=item.notice;
+        const reasoningText=item.reasoning || (item.done || item.content ? '当前模型未返回思考内容（未开启深度思考或接口不返回 reasoning_content）' : '等待模型返回…');
+        const contentText=item.content || (item.done ? (item.notice ? '已按非流式请求完成，答案见题目解析' : '未收到输出内容') : '等待模型输出…');
+        const update=(pre,text)=>{
+            if(pre.textContent===text)return;
+            const stick=!details.open || pre.scrollTop+pre.clientHeight>=pre.scrollHeight-12;
+            pre.textContent=text;
+            if(stick)pre.scrollTop=pre.scrollHeight;
+        };
+        update(card.streamReasoning,reasoningText);
+        update(card.streamContent,contentText);
+    }
+
     function readableAnswer(question, entry) {
         if (!entry?.answer?.length) return '暂无有效答案，请人工核对';
         if(question.type==='matching')return entry.answer.map((key,index)=>`${index+1} → ${key}`).join('；');
@@ -36,10 +123,10 @@
         const ueditorReason=ueditorIssue?[...new Set([restriction?.reason,ueditorIssue].filter(Boolean))].join('；'):'';
         const prefill=written ? ({filled:'已填写',already:'已有相同答案',unverified:'写入状态待核对',skipped:written.reason || prefillPolicy.reason || '已跳过，请手动填写'}[written.status] || '请核对写入状态')
             : !entry?.answer?.length&&!['manual','uncertain'].includes(policy.status) ? ''
-            : question.capabilities?.prefill===false ? ueditorReason
+            : !questionPrefillAllowed(question) ? ueditorReason
             : ['manual','uncertain'].includes(prefillPolicy.status) ? prefillPolicy.reason
             : question.supportLevel==='Partial Support' ? '仅支持已确认的作答区域' : entry?.answer?.length ? '可预填，等待操作' : '等待分析结果';
-        const prefillWarning=question.capabilities?.prefill===false||['manual','uncertain'].includes(prefillPolicy.status)
+        const prefillWarning=!questionPrefillAllowed(question)||['manual','uncertain'].includes(prefillPolicy.status)
             ||['skipped','unverified'].includes(written?.status)
             ? ueditorReason||written?.reason||(written?.status==='unverified'?'写入状态待核对，请手动检查答案':written?.status==='skipped'?'本题已跳过，请手动填写':prefillPolicy.reason)||'当前作答区域暂不支持自动填写，请手动填写' : '';
         return {analysis,prefill,prefillWarning,requirementHint};
@@ -241,8 +328,19 @@
             let item = view.cards.get(question.id);
             if (!item) {
                 const card = node('li', 'question-card'); card.dataset.questionId = question.id; card.tabIndex = -1;
-                item = { card, body: node('div','question-body'), statuses: node('div','question-statuses'), actions: node('div','question-card-actions'), materials: node('div','question-materials'), answer: node('div','question-result'), mediaNodes: [] };
-                card.append(item.body, item.materials, item.answer, item.statuses, item.actions); view.cards.set(question.id, item);
+                const stream = node('details','question-stream'); stream.hidden = true;
+                const streamSummary = node('summary',''), streamStatus = node('span','question-stream-status');
+                streamSummary.append(streamStatus);
+                const streamBody = node('div','question-stream-body'), streamNotice = node('p','note question-stream-notice');
+                streamNotice.hidden = true;
+                const reasoningBlock = node('section','question-stream-block'), streamReasoning = node('pre','question-stream-pre');
+                reasoningBlock.append(node('h4','','思考过程'), streamReasoning);
+                const contentBlock = node('section','question-stream-block'), streamContent = node('pre','question-stream-pre');
+                contentBlock.append(node('h4','','实时输出'), streamContent);
+                streamBody.append(streamNotice, reasoningBlock, contentBlock);
+                stream.append(streamSummary, streamBody);
+                item = { card, body: node('div','question-body'), statuses: node('div','question-statuses'), actions: node('div','question-card-actions'), materials: node('div','question-materials'), answer: node('div','question-result'), stream, streamStatus, streamNotice, streamReasoning, streamContent, mediaNodes: [] };
+                card.append(item.body, item.materials, item.stream, item.answer, item.statuses, item.actions); view.cards.set(question.id, item);
             }
             const images = questionImageIds(question).map(id => {
                 const image = data.media?.find(media => media.id === id);
@@ -327,6 +425,7 @@
             if (!item.card.hidden) visible++;
             if (view.list.children[index] !== item.card) view.list.insertBefore(item.card,view.list.children[index] || null);
         });
+        renderAllQuestionStreams();
         shadow.getElementById('result-filter').value = view.filter;
         setText(shadow.getElementById('result-visible-count'), `显示 ${visible}/${data.questions.length} 题`);
         shadow.getElementById('result-jump-number').max = Math.max(...data.questions.map(question => Number(question.number) || 0));

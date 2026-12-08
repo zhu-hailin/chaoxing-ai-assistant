@@ -226,7 +226,7 @@
             const policy=questionPrefillPolicy(current,entry);
             if(policy.status!=='auto'){failUnit(question,entry,`${policy.reason || '需人工处理'}，跳过`);continue;}
             if(!Array.isArray(entry.answer) || !entry.answer.length){failUnit(question,entry,`${entry.reason || '无有效答案，需人工核对'}`);continue;}
-            if(!binding.canPrefill || current.capabilities?.prefill===false){failUnit(question,entry,`${current.diagnostics?.join('；') || '控件映射不可靠'}，跳过`);continue;}
+            if(!binding.canPrefill || !questionPrefillAllowed(current)){failUnit(question,entry,`${current.diagnostics?.join('；') || '控件映射不可靠'}，跳过`);continue;}
             const responseUnit=graph.questions.flatMap(item=>item.responseUnits).find(item=>item.id===entry.id);
             if(!responseUnit || !graph.relations.some(relation=>relation.responseUnitId===entry.id&&relation.status==='confirmed')){failUnit(question,entry,'题目与控件缺少已确认的关联，跳过');continue;}
             let chapterInputs,chapterCheckbox,chapterRows;
@@ -498,10 +498,10 @@
                     if(verified())result(unit,'filled');else{result(unit,'unverified');summary.details.push(`第${unit.question.number}题：已触发点击，请手动检查是否选中`);break;}
                 }
             }
-            if(options.recheckWrites&&!summary.unverified) {
+            if(options.recheckWrites&&(!summary.unverified||options.allowPartialSubmission)) {
                 // 后续控件的原生事件也可能清空前一题，整份测验写完后再读一遍。
                 const byUnit=new Map(summary.perUnit.map(item=>[item.responseUnitId,item]));
-                let formValues;
+                const forms=new Map();
                 for(const unit of live.units) {
                     const item=byUnit.get(unit.id);
                     if(!item||!['filled','already'].includes(item.status))continue;
@@ -511,8 +511,8 @@
                         ?questionUEVerified(unit):unit.text?unit.input.value===unit.value:choiceVerified(unit);
                     if(verified&&editor&&options.submitSyncedEditors) {
                         const {form,input,name}=editor;
-                        formValues??=new (form.ownerDocument.defaultView.FormData)(form);
-                        const values=formValues.getAll(name);
+                        if(!forms.has(form))forms.set(form,new (form.ownerDocument.defaultView.FormData)(form));
+                        const values=forms.get(form).getAll(name);
                         verified=values.length===1&&values[0]===input.value;
                     }
                     if(verified)continue;
@@ -520,7 +520,7 @@
                     item.status='unverified';item.reason=editor?'富文本答案与原生表单未能核对一致，请人工检查':'提交前复核发现原生答案已变化，需人工核对';
                     summary.details.push(`${questionActionLabel(unit.question)}：${item.reason}`);
                 }
-                if(formValues&&!summary.skipped&&!summary.unverified)delete summary.requiresManualSave;
+                if(forms.size&&(options.allowPartialSubmission||!summary.skipped&&!summary.unverified))delete summary.requiresManualSave;
             }
             return finishSummary();
         } catch(error) {

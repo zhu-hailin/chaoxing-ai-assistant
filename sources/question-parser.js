@@ -77,7 +77,7 @@
     function readQuestionTypeLabel(node, stem, group) {
         const explicit = clean(node.getAttribute('data-question-type') || node.getAttribute('data-type-name'));
         if (explicit) return explicit;
-        const prefix = clean(stem?.textContent).replace(/^\d+\s*[.．、](?!\d)\s*/, '');
+        const prefix = clean(stem?.textContent).replace(/^\d+(?:\s*[.．、](?!\d)\s*|\s*(?=[【\[（(]))/, '');
         const match = prefix.match(/^(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)/);
         const label = clean(match?.slice(1).find(Boolean));
         // 括号内的公式不算题型；保留教师明确声明但尚未适配的类型。
@@ -87,7 +87,7 @@
     }
     function stripQuestionPrefix(text, typeLabel) {
         let result = clean(text).replace(/^\d+\s*[.．、](?!\d)\s*/, '');
-        const match = result.match(/^(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)\s*/);
+        const match = result.match(/^(?:\d+\s*)?(?:【([^】]+)】|\[([^\]]+)\]|\(([^)]+)\)|（([^）]+)）)\s*/);
         if (match && clean(match.slice(1).find(Boolean)) === typeLabel) result = result.slice(match[0].length);
         return result.trim();
     }
@@ -680,8 +680,15 @@
         return question.capabilities?.analyze!==false && questionLocalAnswerPolicy(question).status==='auto'
             && !(policy?.category==='images' && policy.status==='uncertain');
     }
+    function questionPrefillAllowed(question) {
+        return question.capabilities?.prefill!==false
+            && (!questionSubmissionNeedsReview(question)||get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true);
+    }
+    function questionSubmissionNeedsReview(question,answer) {
+        return answer?.requiresReview===true||question.diagnostics?.some(reason=>reason.startsWith('选项文本不完整'))===true;
+    }
     function questionPrefillPolicy(question, entry) {
-        if(question.capabilities?.prefill===false)
+        if(!questionPrefillAllowed(question))
             return {status:'manual',category:'controls',reason:question.diagnostics?.join('；') || '控件暂不支持自动填写，请手动填写',evidence:''};
         // 题干要求或模型返回的 manual/uncertain 不阻止可写控件预填。
         return questionLocalAnswerPolicy(question);
@@ -712,7 +719,12 @@
         const ownMedia = raw.media || [], sharedMedia = raw.sharedMedia || [];
         if (!raw.question && !ownMedia.length && !sharedMedia.length) { diagnostics.push('缺少可读取题干'); prefill = false; }
         if (!uniqueOptions) { diagnostics.push('选项键重复，无法可靠对应控件'); prefill = false; }
-        if (raw.options.some(option => !option.text && !ownMedia.some(item => item.location === 'option' && item.optionKey === option.key))) { diagnostics.push('选项文本不完整'); prefill = false; }
+        const incompleteOptions=raw.options.some(option=>!option.text&&!ownMedia.some(item=>item.location==='option'&&item.optionKey===option.key));
+        const allowIncomplete=incompleteOptions&&get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true;
+        if (incompleteOptions) {
+            diagnostics.push(allowIncomplete?'选项文本不完整（已按设置允许预填，请核对）':'选项文本不完整');
+            if(!allowIncomplete)prefill = false;
+        }
         if (choice && native && !nativeCompatible) diagnostics.push('题型与选择控件不一致');
         if (native && type !== 'multiple' && !raw.controls.radioGroupIsolated) diagnostics.push('单选控件组缺失或跨题共享，暂不预填');
         const textAnswer = ['blank','essay','sort'].includes(type);
@@ -729,6 +741,8 @@
         const hint=questionRequirementHint({question:raw.question,instructions:raw.instructions||''});
         if(hint)diagnostics.push(`提示：${hint.reason}，已按可写控件分析并预填，请自行核对`);
         if (raw.unboundOptionImages) { diagnostics.push('选项图片无法可靠对应选项，暂不分析或预填'); prefill = false; }
+        if (!prefill && !diagnostics.some(reason => !/^提示：/.test(reason)))
+            diagnostics.push(choice && !raw.options.length ? '未读取到选项，可能使用了未适配的选项控件，暂不预填' : '未识别到可可靠对应的作答控件，暂不预填');
         const question = {
             id: raw.id, number: raw.number, type, question: raw.question, instructions:raw.instructions || '', options: raw.options,
             groupId:raw.groupId || `question-group-${raw.id}`, imageIds:ownMedia.map(item => item.id), contextImageIds:sharedMedia.map(item => item.id),
@@ -740,7 +754,7 @@
             controls: raw.controls,
             capabilities: { analyze: Boolean(raw.question || ownMedia.length || sharedMedia.length) && uniqueOptions
                 &&(!raw.binding.chapterRows||raw.binding.chapterRows.contentValid)
-                && !raw.options.some(option=>!option.text&&!ownMedia.some(item=>item.location==='option'&&item.optionKey===option.key))
+                && (!incompleteOptions||allowIncomplete)
                 && !raw.unboundOptionImages && (!raw.binding.mooc2||raw.binding.mooc2.contentValid), prefill }, diagnostics
         };
         question.answerPolicy=questionLocalAnswerPolicy(question);

@@ -46,7 +46,7 @@
     }
     function courseQueueStop(message='已停止课程队列') {
         const record=courseQueueRecord();if(!courseQueueActive(record))return;
-        courseQueueWrite(record,{phase:'stopped',message,submitAuthorized:false,endedAt:Date.now()});
+        courseQueueWrite(record,{phase:'stopped',message,submitAuthorized:false,options:{...record.options,homeworkSubmit:false},endedAt:Date.now()});
         if(record.launchId)courseHomeFail(record.launchId,message,'cancelled');
         courseQueueRuntime.home?.cancel();
         courseQueueRuntime.ctl?.report(message,'idle',false);courseQueueNotify();
@@ -70,7 +70,10 @@
     }
     function courseQueueRunLeaving(run) {
         if(!run.queueContext||!courseQueueTokenMatches(run.queueContext))return;
-        if(run.handoff)courseQueueWrite(courseQueueRecord(),{pacing:courseQueuePacing(run.pacing),deadline:Date.now()+COURSE_HOME_TTL});
+        if(run.handoff) {
+            const record=courseQueueRecord();
+            courseQueueWrite(record,{pacing:courseQueuePacing(run.pacing),deadline:Date.now()+COURSE_HOME_TTL,options:{...record.options,homeworkSubmit:false}});
+        }
         else courseQueueStop('页面已离开或刷新，课程队列已停止');
     }
     function courseQueueUnsafeReport(report) {
@@ -182,9 +185,10 @@
                     }
                     const id=crypto.randomUUID(),items=retry?previous.items.map(item=>['completed','no-tasks'].includes(item.status)?item:{...item,status:'waiting',reason:'',report:null})
                         :chosen.map(({href,...item})=>({...item,status:'waiting',reason:'',report:null}));
+                    const matchesSelection=JSON.stringify(options.submitScope)===JSON.stringify(chosen.map(item=>item.key).sort());
                     const record={id,ownerTab:runtime.tab.cxCourseTabId,turn:crypto.randomUUID(),index:0,items,
-                        phase:'returning',returnURL:pageURL(doc).href,options:courseHomeOptions({...options,submit:false}),model:courseHomeModelSignature(),
-                        submitAuthorized:options.submit===true&&JSON.stringify(options.submitScope)===JSON.stringify(chosen.map(item=>item.key).sort()),
+                        phase:'returning',returnURL:pageURL(doc).href,options:courseHomeOptions({...options,submit:false,homeworkSubmit:options.homeworkSubmit===true&&matchesSelection}),model:courseHomeModelSignature(),
+                        submitAuthorized:options.submit===true&&matchesSelection,
                         pacing:courseQueuePacing(null),createdAt:Date.now(),updatedAt:Date.now(),deadline:Date.now()+COURSE_HOME_TTL,message:'正在准备课程队列'};
                     const tab=await courseHomeTabRead();tab.cxCourseQueueId=id;await courseHomeSaveTab(tab);
                     if(runtime.closed)return;
@@ -221,7 +225,7 @@
                     let index=record.index;
                     while(index<record.items.length&&['completed','no-tasks'].includes(record.items[index].status))index++;
                     if(index!==record.index){courseQueueWrite(record,{index});return;}
-                    if(!item){courseQueueWrite(record,{phase:'done',message:'课程队列已结束',submitAuthorized:false,endedAt:Date.now()});ctl.openPanel('chapters');view.shadow.getElementById('course-queue-selection').open=false;ctl.report('课程队列已结束','done',false);return;}
+                    if(!item){courseQueueWrite(record,{phase:'done',message:'课程队列已结束',submitAuthorized:false,options:{...record.options,homeworkSubmit:false},endedAt:Date.now()});ctl.openPanel('chapters');view.shadow.getElementById('course-queue-selection').open=false;ctl.report('课程队列已结束','done',false);return;}
                     const fresh=await resolveCourseListEntry(item);
                     if(!courseQueueTokenMatches(courseQueueToken(record))||!api.active)return;
                     if(record.options.skipLearned&&fresh.total>0&&fresh.completed===fresh.total){

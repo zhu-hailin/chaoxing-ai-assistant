@@ -7,7 +7,7 @@ const {JSDOM,VirtualConsole}=require('jsdom');
 const source=fs.readFileSync(path.join(__dirname,'../学习通AI助手.user.js'),'utf8');
 const entry="    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startQuizObserver, { once: true });\n    else startQuizObserver();";
 assert(source.includes(entry));
-const code=source.replace(entry,'globalThis.courseAPI={isCourseStudyURL,isCourseStudyOrigin,studyOwnerDocument,mediaAddressAllowed,courseTaskTargetReady,courseContentReady,coursePageWithoutTasks,courseInvalidateTaskProbe,createManualVideoProtection,initOtherFeatures,readCourseCatalog,courseURLContext,courseStudyContext,courseScoreKey,catalogStatus,refreshCourseSidebar,navigateCourseChapter,courseProbeMarkup,courseProbeArguments,courseProbeSummary,courseTaskProbe,courseTaskEligibility,findNextCourseTask,courseVideoSpeedCapability,courseApplyVideoSpeed,exportCxDiagnostics,backgroundPlaybackGuard,initBackgroundPlayback,courseVideoPauseInput,courseVideoQuizCandidate,courseVideoQuizSnapshot,courseRunProtection,courseRecordChapterOutcome,coursePendingChapters,courseRetryCandidate,courseLearningSettings,courseVideoForegroundPolicy,courseOwnerForegroundState,courseVideoPlayedRanges,courseVideoPositionDecision,initCourseDocumentBridge,courseDocumentBridgeRequest,courseRemoteReaderFrame,initStudyAssistant,initQuizAssistant,runAnswerFlow,createCourseRunner,courseTabs,courseFrameTree,courseTaskContainer,courseTaskContains,coursePageTasks,courseTaskRequired,courseDocumentReader,courseScrollToBottom,courseDocumentScrollState,courseTaskComplete,courseSubmitButton,courseSubmitConfirmation,courseQuizComplete,courseReportText,courseRunActive,get controller(){return controller},replaceRunner(r){courseRunner=r}};');
+const code=source.replace(entry,'globalThis.courseAPI={isCourseStudyURL,isCourseStudyOrigin,studyOwnerDocument,mediaAddressAllowed,courseTaskTargetReady,courseContentReady,coursePageWithoutTasks,courseInvalidateTaskProbe,createManualVideoProtection,initOtherFeatures,readCourseCatalog,courseURLContext,courseStudyContext,courseScoreKey,catalogStatus,refreshCourseSidebar,navigateCourseChapter,courseProbeMarkup,courseProbeArguments,courseProbeSummary,courseTaskProbe,courseTaskEligibility,findNextCourseTask,courseVideoSpeedCapability,courseApplyVideoSpeed,exportCxDiagnostics,backgroundPlaybackGuard,initBackgroundPlayback,courseVideoPauseInput,courseVideoQuizCandidate,courseVideoQuizSnapshot,courseRunProtection,courseRecordChapterOutcome,coursePendingChapters,courseRetryCandidate,courseLearningSettings,courseVideoForegroundPolicy,courseOwnerForegroundState,courseVideoPlayedRanges,courseVideoPositionDecision,initCourseDocumentBridge,courseDocumentBridgeRequest,courseRemoteReaderFrame,initStudyAssistant,initQuizAssistant,runAnswerFlow,createCourseRunner,courseTabs,courseFrameTree,courseTaskContainer,courseTaskContains,coursePageTasks,courseTaskRequired,courseDocumentReader,courseScrollToBottom,courseDocumentScrollState,courseTaskComplete,courseSubmitButton,courseSubmitConfirmation,courseQuizComplete,courseHomeworkComplete,courseReportText,courseRunActive,get controller(){return controller},replaceRunner(r){courseRunner=r}};');
 // DOM 模拟环境不能生成浏览器可信输入；只在测试代码替换激活检查。安全用例使用原始检查。
 const activationCheck='/* TRUSTED_ASSISTANT_ACTIVATION */';
 assert(code.includes(activationCheck));
@@ -474,6 +474,38 @@ const probeSettings=f=>({owner:f.d,submit:false,skipLearned:true});
    const replacement=middle.contentDocument.createElement('iframe');inner.replaceWith(replacement);tree=f.api.courseFrameTree(f.d);assert(!tree.documents.includes(video.ownerDocument));assert(!f.api.coursePageTasks(tree).some(t=>t.node===video));assert.equal(f.api.courseContentReady(f.d),false);
    const next=replacement.contentDocument.createElement('video');replacement.contentDocument.body.append(next);assert.equal(f.api.coursePageTasks(f.api.courseFrameTree(f.d)).find(t=>t.type==='video').node,next);
    Object.defineProperty(replacement,'contentDocument',{configurable:true,get(){throw new f.w.DOMException('blocked','SecurityError');}});tree=f.api.courseFrameTree(f.d);assert(tree.inaccessible.includes(replacement));assert.equal(f.api.courseContentReady(f.d),false);assert.equal(f.api.coursePageWithoutTasks(tree,[]),false);
+  }finally{f.close();}
+ });
+ await test('微课音频仅按当前附件分组，跨 iframe 的听力题音频不会成为任务',()=>{
+  const f=fixture([{tabs:[{title:'资料',tasks:[]}]}]);
+  try{
+   f.doc.body.innerHTML='<div data-course-task id="exercise"><div class="singleQuesId"><p class="stem">听力题</p><iframe></iframe></div></div>'
+    +'<div data-course-task id="micro"><iframe></iframe></div>'
+    +'<div data-course-task id="other"><div class="swiper"><div class="swiper-slide swiper-slide-active"></div></div><span class="swiper-pagination-bullet"></span></div>';
+   f.doc.querySelector('#exercise iframe').contentDocument.body.innerHTML='<audio controls></audio>';
+   const micro=f.doc.querySelector('#micro iframe').contentDocument;
+   micro.body.innerHTML='<div class="swiper"><div class="swiper-slide swiper-slide-active"><audio></audio></div>'
+    +'<div class="swiper-slide"><audio></audio></div><div class="swiper-slide swiper-slide-duplicate"><audio></audio></div></div>';
+   const tasks=f.api.coursePageTasks(f.api.courseFrameTree(f.d));
+   const audio=tasks.filter(task=>task.media?.startsWith('audio'));
+   assert.equal(audio.length,1);
+   assert.equal(audio[0].node.id,'micro');
+   assert.equal(audio[0].audios.length,2);
+   assert(tasks.some(task=>task.type==='document'&&task.node.closest('#other')));
+  }finally{f.close();}
+ });
+ await test('作业标题和查看路由不能替代明确的已提交状态',()=>{
+  const f=fixture([{tabs:[{title:'作业',tasks:[]}]}]);
+  try{
+   const doc=f.doc;
+   Object.defineProperty(doc,'URL',{value:'https://mooc1.chaoxing.com/work/view?workId=mock',configurable:true});
+   doc.body.innerHTML='<div class="fanyaMarking_left"><div class="detailsHead"><h2>已提交作业的示例与说明</h2><span class="status">未提交</span></div></div>';
+   assert.equal(f.api.courseHomeworkComplete(doc),false);
+   const status=doc.querySelector('.status');
+   status.textContent='';
+   assert.equal(f.api.courseHomeworkComplete(doc),false);
+   status.textContent='待批阅';
+   assert.equal(f.api.courseHomeworkComplete(doc),true);
   }finally{f.close();}
  });
  await test('无任务图书：阅读器框架不阻断，新增任务与未知来源仍检查',()=>{
@@ -1275,7 +1307,7 @@ const probeSettings=f=>({owner:f.d,submit:false,skipLearned:true});
   const f=fixture([{tabs:[quiz({count,essay:true})]},{tabs:[video()]}]);
   try{
    const questions=f.doc.querySelectorAll('.singleQuesId');
-   questions[0].querySelector('.fontLabel').textContent='【计算题】';
+   questions[0].querySelector('.fontLabel').textContent='1 【计算题】';
    const fields=[...questions].map(node=>node.querySelector('textarea'));
    const r=await f.runner.start({skipUnanswerable:false,failureProtectionEnabled:true});
    assert.equal(r.status,'done',r.reason);assert.equal(r.chapters[0].status,'manual-pending');

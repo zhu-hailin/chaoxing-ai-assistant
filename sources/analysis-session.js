@@ -210,23 +210,38 @@
                 },
                 execute:async record=>{
                     const question=record.questions[0],model=resolveQuestionModel(settings.model,question);record.model=model;
-                    const config={...settings,model,signal:abort.signal};
+                    const config={...settings,model,signal:abort.signal,
+                        onStream:settings.streamAnalysis!==true || settings.streamOutput!==true ? null
+                            : delta=>reportModelStream({taskId:settings.diagnosticTaskId,questionId:question.id,number:question.number},delta)};
                     record.phase='solve';record.restoredUsage=null;
                     assertConfiguredRequestSize(config,buildConfiguredAnswerPayload(config,record.questions,record.evidence,prepared));
-                    if(settings.search && !record.evidence[question.id]) {
+                    const searchMode=settings.search?configuredSearchMode(settings):'none';
+                    if((searchMode==='external'||searchMode==='deepseek')&&!record.evidence[question.id]) {
                         const previous=searchTail;let release;
                         searchTail=new Promise(resolve=>{release=resolve;});
                         try {
                             await previous;await waitAnalysisGate(gate,abort.signal,check);
                             report(`正在检索第 ${question.number} 题…`,'searching');
-                            const found=await getWebEvidence([question],settings.key,model,message=>{check();report(message,'searching');},prepared,abort.signal);
-                            check();record.evidence=Object.fromEntries(record.questions.map(q=>[q.id,found[question.id]]));
+                            try {
+                                const found=searchMode==='external'
+                                    ? await getExternalSearchEvidence([question],settings.externalSearch,message=>{check();report(message,'searching');},abort.signal)
+                                    : await getWebEvidence([question],settings.key,model,message=>{check();report(message,'searching');},prepared,abort.signal);
+                                check();record.evidence=Object.fromEntries(record.questions.map(q=>[q.id,found[question.id]]));
+                            } catch(error) {
+                                // 只按策略忽略搜索服务本身的网络/响应失败；取消、题目变化等控制错误继续上抛。
+                                const code=String(error?.cxCode||error?.code||'');
+                                const searchFailure=/^CX-(?:NET|HTTP|RES)-/.test(code);
+                                if(searchMode!=='external' || settings.externalSearch?.failure!=='continue' || !searchFailure) throw error;
+                                report(`第 ${question.number} 题外部搜索失败，已按设置继续作答：${error.message}`,'searching');
+                            }
                         } finally {release();}
                     }
                     await waitAnalysisGate(gate,abort.signal,check);
                     report(`正在分析第 ${question.number} 题…`,'generating');
                     record.requestAttempts=(record.requestAttempts || 0)+1;
-                    const result=await askConfiguredModel(config,record.questions,record.evidence,prepared,abort.signal);
+                    let result;
+                    try {result=await askConfiguredModel(config,record.questions,record.evidence,prepared,abort.signal);}
+                    finally {finishQuestionStream(settings.diagnosticTaskId,question.id);}
                     check();
                     if(result.answers.length!==record.questions.length||new Set(result.answers.map(a=>a.id)).size!==record.questions.length
                         ||record.questions.some(q=>!result.answers.some(a=>a.id===q.id)))throw createCxError('CX-RES-006',{module:'analysis',operation:'answers'});
@@ -251,7 +266,7 @@
         const task=controller?.task;if(!task)return;
         clearTimeout(task.cacheTimer);
         task.abortController.abort();task.status='stale';task.error=reason;task.preparedMedia.clear();task.contentCache?.clear();task.resultsByQuestion.clear();task.batches=[];controller.last=null;
-        renderAnalysisProgress(task);
+        resetModelStream();renderAnalysisProgress(task);
     }
     function analysisSettingsChanged(reason='分析配置已变化') {
         const task=controller?.task;
@@ -293,6 +308,7 @@
     async function executeAnalysisTask(task,{questionIds}={}) {
         const ctl=controller;
         task.active=true;task.operation='analysis';
+        resetModelStream(task.diagnosticTaskId);
         ctl.last=null;ctl.report('正在还原题目字体…','decoding',true);switchPanelView('questions');
         try {
             checkAnalysisTask(task);await ensureFontDecoded(task.snapshot?.doc || document);checkAnalysisTask(task);
@@ -306,11 +322,12 @@
             if(!task.snapshot.questions.some(q=>q.capabilities.analyze)) {
                 task.status='complete';renderAnalysisProgress(task);ctl.report('已保留原始题目：当前题型尚未适配，请查看题目列表','done');return;
             }
-            const result=await solveQuestionBatches(task.snapshot,{...task.settings,diagnosticTaskId:task.diagnosticTaskId,courseContext:task.snapshot.courseContext || [],signal:task.abortController.signal},
+            const result=await solveQuestionBatches(task.snapshot,{...task.settings,diagnosticTaskId:task.diagnosticTaskId,streamAnalysis:true,courseContext:task.snapshot.courseContext || [],signal:task.abortController.signal},
                 (message,phase)=>{checkAnalysisTask(task);ctl.report(message,phase);if(ctl.result?.analysisProgress?.status!==task.status)renderAnalysisProgress(task);},
                 {progress:task,onBatchComplete:()=>renderAnalysisProgress(task),retryTransient:true,questionIds});
             checkSnapshot(task.snapshot);task.status=result.analysisComplete?'complete':'failed';renderAnalysisProgress(task,true);
-            if(!result.analysisComplete) {
+            const partialQuiz=!result.analysisComplete&&Boolean(partialChapterQuizOwner(task.snapshot.doc));
+            if(!result.analysisComplete&&!partialQuiz) {
                 ctl.report(`已完成 ${result.analyzedCount}/${result.analysisProgress.total} 题，${result.analysisFailures.length} 道未完成，可重试未完成题目`,'done');return;
             }
             if(!result.analyzedCount){if(!result.manualCount && !result.uncertainCount)throw new Error('模型未返回有效答案，请核对题目与模型结果');ctl.report(`本次未生成有效答案；${result.manualCount} 道需人工处理，${result.uncertainCount} 道需人工确认。`+(result.skippedQuestions.some(q=>q.answerPolicy?.category==='images')?'所选模型不支持图片或图片材料未能读取，请核对。':''),'done');return;}
@@ -324,8 +341,8 @@
                 ctl.report('正在校验并预填…','prefilling');
                 const summary=await prefillChecked(ctl.last,result.answers);checkAnalysisTask(task);
                 ctl.output({...ctl.result,prefill:summary});
-                ctl.report(summaryText(summary)+(result.skippedQuestions.length?`\n${result.skippedQuestions.length} 道题需人工处理或确认，已跳过。`:''),'done');
-            } else ctl.report(`AI 已分析 ${result.analyzedCount} 道题${result.skippedQuestions.length?`，${result.skippedQuestions.length} 道题已跳过`:''}，点击预填。`,'done');
+                ctl.report(summaryText(summary)+(result.skippedQuestions.length?`\n${result.skippedQuestions.length} 道题需人工处理或确认，已跳过。`:'')+(partialQuiz?'。可重试未完成题目，或提交已填写答案。':''),'done');
+            } else ctl.report(`AI 已分析 ${result.analyzedCount} 道题${result.skippedQuestions.length?`，${result.skippedQuestions.length} 道题已跳过`:''}${partialQuiz?'。可重试未完成题目，或提交已填写答案。':'，点击预填。'}`,'done');
         } catch(error) {
             if(ctl.task!==task)return;
             ctl.last=null;task.error=error.message;
@@ -342,9 +359,70 @@
                 task.status==='stopped'?'stopped':'error');
         } finally {
             task.active=false;task.operation=null;
+            finishModelStream(task.diagnosticTaskId);
             if(task.status==='complete')await saveAnalysisCache(task).catch(()=>{});
             if(task.status==='complete' || task.status==='stale'){task.preparedMedia.clear();task.contentCache?.clear();}
             if(ctl.task===task){ctl.state.busy=false;renderRunState(ctl.state);}
+        }
+    }
+    const partialQuizSubmissionStarted=new WeakMap();
+    function partialChapterQuizOwner(doc) {
+        const owner=studyOwnerDocument(doc);
+        if(!owner||doc===owner||doc.querySelector('.fanyaMarking_left')||/\/exam(?:\/|$)/i.test(pageURL(doc)?.pathname||''))return null;
+        const tree=courseFrameTree(owner);
+        if(!tree.documents.includes(doc)||tree.inaccessible.length||courseQuizComplete(doc))return null;
+        if(coursePendingQuiz(doc))return owner;
+        const task=coursePageTasks(tree).find(item=>item.type==='quiz'&&item.doc===doc);
+        return task&&courseTaskRequired(task.node)===true&&courseTaskComplete(task.node)===false?owner:null;
+    }
+    function canSubmitPartialChapterQuiz(ctl) {
+        const {last,result,task}=ctl;
+        if(last?.doc!==document||!task?.snapshot||task.snapshot!==last.rootSnapshot||task.restoredReadOnly
+            || !(result?.analysisComplete===false||result?.skippedQuestions?.length||result?.prefill?.skipped||result?.prefill?.unverified)
+            || !questionPrefillCandidates(last,last.answers).length)return false;
+        const owner=partialChapterQuizOwner(document);
+        return Boolean(owner&&!partialQuizSubmissionStarted.get(document)?.has(partialQuizPageIdentity(owner)));
+    }
+    function partialQuizPageIdentity(owner) {
+        return JSON.stringify([courseStudyContext(owner).chapterId,courseTabSnapshot(owner).activeId,pageURL(document)?.href]);
+    }
+    async function submitPartialChapterQuiz(ctl) {
+        if(ctl.state.busy||courseRunActive()||courseQueueActive()||!canSubmitPartialChapterQuiz(ctl))return;
+        const snapshot=ctl.last,owner=partialChapterQuizOwner(document);
+        const startIdentity=partialQuizPageIdentity(owner);
+        const check=()=>{
+            if(ctl.last!==snapshot||partialChapterQuizOwner(document)!==owner||partialQuizPageIdentity(owner)!==startIdentity||courseRunActive()||courseQueueActive())
+                throw new Error('当前测验或课程状态已变化，请返回本测验核对');
+            checkSnapshot(snapshot);
+            const blocker=courseBlocker(courseFrameTree(owner).documents);
+            if(blocker)throw new Error(blocker);
+            const buttons=courseSubmitButton(document);
+            if(buttons.length!==1||courseSubmitConfirmation(document,owner).length)throw new Error('无法唯一确认原生提交入口，请在平台页面核对');
+            return buttons[0];
+        };
+        ctl.report('正在复核本测验已填写的答案…','prefilling',true);
+        try {
+            check();
+            const summary=await prefillChecked(snapshot,snapshot.answers,{recheckWrites:true,submitSyncedEditors:true,allowPartialSubmission:true});
+            const button=check();
+            ctl.output({...ctl.result,prefill:summary});
+            const verified=new Set(summary.perUnit.filter(item=>['filled','already'].includes(item.status)).map(item=>item.responseUnitId));
+            if(!verified.size)throw new Error('至少需要一个已核对的作答位置才能提交');
+            const units=questionAnswerSnapshot(snapshot);
+            const incomplete=snapshot.questions.filter(question=>!(units.requestUnits.unitsByQuestion.get(question.id)||[question.id]).every(id=>verified.has(id)));
+            const notice=incomplete.length?`第 ${incomplete.map(question=>question.number).join('、')} 题仍有未确认的答案。\n`:'';
+            if(assistantConfirm(`${notice}已核对 ${verified.size}/${units.questions.length} 个作答位置。是否提交当前章节测验？`)!==true){
+                ctl.report('已取消提交，预填内容已保留','done');return;
+            }
+            if(check()!==button)throw new Error('原生提交按钮已变化，请重新核对');
+            if(!partialQuizSubmissionStarted.has(document))partialQuizSubmissionStarted.set(document,new Set());
+            partialQuizSubmissionStarted.get(document).add(startIdentity);
+            button.click();
+            ctl.report('已发起提交，请按平台提示确认并查看结果','done');
+        } catch(error) {
+            ctl.report(error.message,'error');
+        } finally {
+            ctl.state.busy=false;renderRunState(ctl.state);
         }
     }
     async function runAnswerFlow({autoPrefill=true}={}) {
@@ -352,7 +430,7 @@
         const configuration=readModelConfiguration();
         if(!configuration.configured){ctl.openPanel('model');ctl.report('请先配置模型：保存 API Key 并选择模型','error');return;}
         if(ctl.task){clearTimeout(ctl.task.cacheTimer);ctl.task.abortController.abort();ctl.task.preparedMedia.clear();ctl.task.contentCache?.clear();}
-        ctl.last=null;ctl.clearOutput();
+        ctl.last=null;ctl.clearOutput();resetModelStream();
         const task=createAnalysisTask(null,currentAnalysisSettings(),autoPrefill);ctl.task=task;
         await executeAnalysisTask(task);
     }

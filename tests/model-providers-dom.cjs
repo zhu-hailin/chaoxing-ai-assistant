@@ -158,6 +158,68 @@ async function main() {
       assert.equal(config(f,'glm','glm-5.3',{thinking:false}).thinking,false);
     } finally {f.close();}
   });
+  await test('通义接口检索参数只发送给通义端点，不侧调其他模型服务',async()=>{
+    const f=fixture(essay('q1'));
+    try {
+      const cfg=config(f,'qwen','qwen-plus',{searchProtocol:'qwen',search:true});
+      f.api.initQuizAssistant();
+      const flow=f.api.runAnswerFlow({autoPrefill:false}),request=await requestAt(f,0);
+      assert.equal(request.url,'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions');
+      assert.equal(request.headers.Authorization,`Bearer ${cfg.key}`);
+      assert.equal(respondAnswers(request).payload.enable_search,true);
+      await flow;
+      assert.equal(f.requests.length,1);
+    }finally{f.close();}
+  });
+  await test('外部搜索 Key 绑定 HTTPS 地址，请求不带 Cookie 且拒绝重定向',async()=>{
+    const f=fixture(essay('q1'));
+    try {
+      const settings={
+        cx_external_search_provider:'custom',cx_external_search_custom_key:'search-key',
+        cx_external_search_custom_url:'http://search.example/query',cx_external_search_custom_keyBaseURL:'https://search.example/query',
+      };
+      for(const [key,value] of Object.entries(settings))f.storage.set(key,value);
+      config(f,'custom','my-model',{baseURL:'https://model.example/v1',searchProtocol:'external',search:true});
+      assert.equal(f.api.readModelConfiguration().externalSearch.ready,false);
+      f.storage.set('cx_external_search_custom_url','https://other.example/query');
+      assert.equal(f.api.readModelConfiguration().externalSearch.key,'');
+      f.storage.set('cx_external_search_custom_url','https://search.example/query');
+      assert.equal(f.api.readModelConfiguration().externalSearch.ready,true);
+      f.api.initQuizAssistant();
+      const flow=f.api.runAnswerFlow({autoPrefill:false}),request=await requestAt(f,0);
+      assert.equal(request.url,'https://search.example/query');
+      assert.equal(request.headers.Authorization,'Bearer search-key');
+      assert.equal(request.anonymous,true);
+      assert.equal(request.redirect,'error');
+      request.onload({status:200,finalUrl:'https://other.example/query',responseText:'{"results":[{"url":"https://result.example","title":"模拟搜索结果"}]}'});
+      await flow;
+      assert.equal(f.requests.length,1);
+    }finally{f.close();}
+  });
+  await test('流式输出拒绝没有结束原因的结果，对 415 可回退一次',async()=>{
+    for(const rejected of [false,true]){
+      const f=fixture(essay('q1'));
+      try {
+        const cfg=config(f,'deepseek','deepseek-flash');
+        const flow=f.api.askConfiguredModel({...cfg,streamOutput:true,onStream(){}},questions(f),{});
+        const request=await requestAt(f,0);
+        assert.equal(JSON.parse(request.data).stream,true);
+        if(rejected){
+          request.onload({status:415,responseText:''});
+          const retry=await requestAt(f,1);
+          assert.equal(respondAnswers(retry).payload.stream,false);
+          assert.equal((await flow).answers[0].answer[0],'模拟答案');
+          assert.equal(f.requests.length,2);
+        }else{
+          const invalid=assert.rejects(flow,error=>error.cxCode==='CX-RES-002');
+          const partial={choices:[{delta:{content:'{"answers":[{"id":"q1","answer":["部分答案"]}]}'}}]};
+          request.onload({status:200,responseText:`data: ${JSON.stringify(partial)}\n\n`});
+          await invalid;
+          assert.equal(f.requests.length,1);
+        }
+      }finally{f.close();}
+    }
+  });
   await test('自定义只保存一个配置，图片能力默认关闭并需明确开启',async()=>{
     const f=fixture();
     try {
