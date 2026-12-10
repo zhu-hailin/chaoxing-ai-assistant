@@ -13,7 +13,7 @@
             setAssistantControlDisabled(s.getElementById('generate'),busy,busyReason);
             s.querySelector('.spinner').hidden = !answerBusy;
             s.getElementById('generate').setAttribute('aria-busy', String(answerBusy));
-            const labels = { decoding: '解密中…', extracting: '提取中…', 'preparing-images':'读取图片…', classifying:'判断作答要求…', searching: '检索中…', generating: '生成中…', prefilling: '预填中…' };
+            const labels = { decoding: '解密中…', extracting: '提取中…', 'preparing-images':'读取图片…', 'preparing-audio':'读取音频…', 'transcribing-audio':'识别音频…', classifying:'判断作答要求…', searching: '检索中…', generating: '生成中…', prefilling: '预填中…' };
             s.getElementById('label').textContent = state.busy&&!unlocking ? (labels[state.phase] || '处理中…') : '一键生成答案';
             s.getElementById('status').textContent = '';
             s.getElementById('status').hidden = true;
@@ -50,6 +50,11 @@
             setAssistantControlDisabled(s.getElementById('cancel-images'),controller?.capabilityTest?.signal.aborted===true,'正在取消图片检测');
             s.getElementById('external-search-cancel').hidden=!controller?.searchTest;
             setAssistantControlDisabled(s.getElementById('external-search-cancel'),controller?.searchTest?.signal.aborted===true,'正在取消搜索测试');
+            const asrCancel=s.getElementById('asr-test-cancel');
+            if(asrCancel) {
+                asrCancel.hidden=!controller?.asrTest;
+                setAssistantControlDisabled(asrCancel,controller?.asrTest?.signal.aborted===true,'正在取消识别测试');
+            }
             s.getElementById('cancel-model-test').hidden=!controller?.connectionTest;
             setAssistantControlDisabled(s.getElementById('cancel-model-test'),controller?.connectionTest?.signal.aborted===true,'正在取消连接检测');
             const connection=controller?.connectionResult;

@@ -259,6 +259,85 @@
         el('external-search-cancel').onclick = event => {
             if (trustedAssistantActivation(event, el('external-search-cancel'))) ctl.searchTest?.abort();
         };
+        const readASRForm=()=>{
+            const format=el('asr-format').value==='transcriptions'?'transcriptions':'chat';
+            const baseURL=normalizeAudioBaseURL(el('asr-base').value);
+            const model=clean(el('asr-model').value);
+            if(!model||model.length>200)throw new Error('请输入有效的识别模型 ID');
+            const newKey=el('asr-key').value.trim();
+            if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('识别服务 API Key 过长或包含空白字符');
+            const saved=readModelConfiguration().audioTranscription;
+            const key=newKey||(saved.baseURL===baseURL?saved.key:'');
+            return {format,baseURL,model,key,newKey,language:el('asr-language').value,auth:el('asr-auth').value};
+        };
+        el('asr-save').onclick = event => {
+            if (!trustedAssistantActivation(event, el('asr-save'))) return;
+            if (ctl.state.busy || courseRunActive()) return;
+            try {
+                const {format,baseURL,model,key,newKey,language,auth}=readASRForm();
+                set(KEY_ASR_FORMAT,format);set(KEY_ASR_BASE_URL,baseURL);set(KEY_ASR_MODEL,model);
+                set(KEY_ASR_LANGUAGE,language);set(KEY_ASR_AUTH,auth);set(KEY_AUDIO_DIRECT,el('audio-direct').checked);
+                if(newKey)set(KEY_ASR_KEY,newKey);
+                else if(!key)set(KEY_ASR_KEY,'');
+                renderModelSettings(ctl);changedModelSettings();
+                const ready=readModelConfiguration().audioTranscription.ready;
+                ctl.report(ready?'语音识别配置已保存':'语音识别配置未就绪：请检查接口地址和模型',ready?'done':'error');
+            } catch (error) { ctl.report(error.message, 'error'); }
+        };
+        el('asr-clear').onclick = event => {
+            if (!trustedAssistantActivation(event, el('asr-clear'))) return;
+            if (ctl.state.busy || courseRunActive()) return;
+            if (!credentialConfirm('清除已保存的语音识别 API Key？')) return;
+            set(KEY_ASR_KEY,'');renderModelSettings(ctl);changedModelSettings();ctl.report('语音识别 Key 已清除');
+        };
+        el('asr-test').onclick = async event => {
+            if (!trustedAssistantActivation(event, el('asr-test'))) return;
+            if (ctl.state.busy || courseRunActive() || ctl.asrTest) return;
+            const status=el('asr-test-status');
+            let configuration;
+            try {configuration={...readASRForm(),ready:true};}
+            catch (error) {
+                status.textContent=`无法测试：${error.message}`;status.dataset.state='error';ctl.report(status.textContent,'error');return;
+            }
+            const abort=new AbortController();ctl.asrTest=abort;
+            const cancel=()=>abort.abort();window.addEventListener('pagehide',cancel,{once:true});
+            status.textContent='正在测试识别接口…';status.dataset.state='checking';
+            ctl.state.busy=true;renderRunState(ctl.state);
+            ctl.report('正在测试语音识别接口…','searching',true);
+            try {
+                const result=await testAudioTranscriptionConnection(configuration,{signal:abort.signal,guard:()=>{
+                    if(!host.isConnected)throw new Error('识别测试已取消');
+                }});
+                if(abort.signal.aborted) {
+                    status.textContent='测试已取消';status.dataset.state='idle';
+                    ctl.report('识别测试已取消','idle',true);
+                    return;
+                }
+                const message=result.text?`连接成功 · 返回：${clean(result.text).slice(0,80)}`:'连接成功 · 接口返回空文字（静音测试正常）';
+                status.textContent=message;status.dataset.state='ok';
+                ctl.report(message,'searching',true);
+            } catch (error) {
+                if(abort.signal.aborted) {
+                    status.textContent='测试已取消';status.dataset.state='idle';
+                    ctl.report('识别测试已取消','idle',true);
+                } else {
+                    const message=`测试失败：${error.message}`;
+                    status.textContent=message;status.dataset.state='error';
+                    ctl.report(message,'error',true);
+                }
+            } finally {
+                window.removeEventListener('pagehide',cancel);
+                if(ctl.asrTest===abort){ctl.asrTest=null;ctl.state.busy=false;renderRunState(ctl.state);}
+            }
+        };
+        el('asr-test-cancel').onclick = event => {
+            if (trustedAssistantActivation(event, el('asr-test-cancel'))) ctl.asrTest?.abort();
+        };
+        el('audio-direct').onchange = () => {
+            if (ctl.state.busy || courseRunActive()) return;
+            set(KEY_AUDIO_DIRECT, el('audio-direct').checked);
+            changedModelSettings();
+        };
         el('stream-output').onchange = () => {
             if (ctl.state.busy || courseRunActive()) return;
             set(KEY_STREAM_OUTPUT, el('stream-output').checked);

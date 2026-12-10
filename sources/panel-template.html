@@ -167,6 +167,19 @@
                     <div class="row"><button type="button" id="external-search-test" class="secondary">测试搜索</button><button type="button" id="external-search-cancel" class="secondary" hidden>取消测试</button><span id="external-search-test-status" class="note settings-inline-status" role="status" aria-live="polite">尚未测试</span></div>
                     <p class="note">需同时满足：在“检索参数”中选择“外部搜索 API”、在“分析选项”中勾选“网络检索”、保存下方搜索配置。Tavily、博查填 Key 即可；SearXNG 填实例地址并开启 JSON 输出；自定义接口请填完整请求地址。未预先授权的主机名请加入篡改猴用户域名白名单。测试搜索会消耗一次搜索调用。</p>
                   </div>
+                  <div class="settings-block">
+                    <h3 class="settings-section-title">语音识别<span class="settings-experimental">听力题</span></h3>
+                    <p class="note">听力题会读取题干中的音频，优先转写为文字后交给当前模型；超长音频会在静音点附近自动切成约 2 分钟的小段，逐段识别后拼接。未配置识别时会按下方开关尝试把音频直接发给支持音频输入的模型。音频与转写内容会发送到对应服务。</p>
+                    <div class="row settings-field"><label for="asr-format">请求格式</label><select id="asr-format"></select></div>
+                    <div class="row"><input id="asr-base" type="url" placeholder="https://api.xiaomimimo.com/v1" autocomplete="off" /></div>
+                    <div class="row"><input id="asr-model" type="text" placeholder="mimo-v2.5-asr / whisper-1" autocomplete="off" /></div>
+                    <div class="row"><input id="asr-key" type="password" maxlength="4096" placeholder="输入识别服务 API Key（无需鉴权可留空）" autocomplete="new-password" spellcheck="false" /></div>
+                    <div class="row settings-field"><label for="asr-auth">鉴权</label><select id="asr-auth"></select><label for="asr-language" class="setting-label">语言</label><select id="asr-language"></select></div>
+                    <div class="row"><button type="button" id="asr-save" class="secondary">保存识别配置</button><button type="button" id="asr-clear" class="secondary">清除 Key</button><span id="asr-status" class="note settings-inline-status" role="status"></span></div>
+                    <div class="row"><button type="button" id="asr-test" class="secondary">测试识别</button><button type="button" id="asr-test-cancel" class="secondary" hidden>取消测试</button><span id="asr-test-status" class="note settings-inline-status" role="status" aria-live="polite">尚未测试</span></div>
+                    <div class="row"><label class="check-label"><input id="audio-direct" type="checkbox" /> 当前聊天模型支持音频输入（未配置识别时直传）</label></div>
+                    <p class="note">小米 MiMo：选择 Chat Completions，地址 https://api.xiaomimimo.com/v1，模型 mimo-v2.5-asr，鉴权可用 api-key；OpenAI Whisper、SiliconFlow、Groq 选择音频转写格式。未预先授权的主机名请加入篡改猴用户域名白名单。测试识别会发送一段静音测试音频。</p>
+                  </div>
                 </section>
                 <section id="settings-learning-page" class="settings-page" role="tabpanel" aria-labelledby="settings-tab-learning">
                   <div class="settings-block">

@@ -1,6 +1,9 @@
     // 模型配置读取、能力展示与设置值回显。
     const THINKING_PROTOCOL_LABELS={auto:'自动识别',openai:'OpenAI reasoning_effort',deepseek:'DeepSeek thinking',qwen:'通义 enable_thinking',kimi:'Kimi reasoning_effort',glm:'GLM thinking',openrouter:'OpenRouter reasoning',volcengine:'火山方舟 thinking',tokenhub:'腾讯 TokenHub thinking',none:'不发送'};
     const SEARCH_PROTOCOL_LABELS={none:'不发送',deepseek:'DeepSeek 原生检索',qwen:'通义 enable_search',glm:'GLM web_search','openrouter':'OpenRouter web 插件',xai:'xAI search_parameters','custom-json':'自定义 JSON',external:'外部搜索 API'};
+    const AUDIO_FORMAT_LABELS={chat:'Chat Completions（input_audio）',transcriptions:'音频转写（/audio/transcriptions）'};
+    const AUDIO_AUTH_LABELS={bearer:'Bearer', 'api-key':'api-key 请求头'};
+    const AUDIO_LANGUAGE_LABELS={auto:'自动识别',en:'英文',zh:'中文'};
     function renderProtocolOptions(select,options,labels,doc) {
         select.replaceChildren();
         for(const value of options) {
@@ -13,7 +16,8 @@
         return {...cfg,videoInfoEnabled:get(KEY_AUTO_CONTEXT,true)!==false,analysisConcurrency:analysisConcurrency(get(KEY_ANALYSIS_CONCURRENCY,3)),
             streamOutput:get(KEY_STREAM_OUTPUT,false)===true,allowIncompleteOptions:get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true,
             forceBestOption:get(KEY_FORCE_BEST_OPTION,false)===true,requestTimeout:Math.round(configuredRequestTimeout(180000)/1000),
-            externalSearch:readExternalSearchConfiguration()};
+            externalSearch:readExternalSearchConfiguration(),audioTranscription:readAudioTranscriptionConfiguration(),
+            audioDirect:get(KEY_AUDIO_DIRECT,false)===true};
     }
     function refreshModelCapabilities(shadow, busy = false) {
         const cfg = readModelConfiguration();
@@ -109,6 +113,21 @@
             :external.keySaved?'Key 已保存，输入新 Key 可替换':'输入 API Key（SearXNG 可留空）';
         el('external-search-count').value=external.count;
         el('external-search-continue').checked=external.failure==='continue';
+        const audio=cfg.audioTranscription;
+        renderProtocolOptions(el('asr-format'),['chat','transcriptions'],AUDIO_FORMAT_LABELS,doc);
+        el('asr-format').value=audio.format;
+        el('asr-base').value=audio.baseURL;
+        el('asr-model').value=audio.model;
+        el('asr-key').value='';
+        el('asr-key').placeholder=audio.key?'Key 已保存，输入新 Key 可替换':'输入识别服务 API Key（无需鉴权可留空）';
+        renderProtocolOptions(el('asr-auth'),['bearer','api-key'],AUDIO_AUTH_LABELS,doc);
+        el('asr-auth').value=audio.auth;
+        renderProtocolOptions(el('asr-language'),['auto','en','zh'],AUDIO_LANGUAGE_LABELS,doc);
+        el('asr-language').value=audio.language;
+        el('audio-direct').checked=cfg.audioDirect;
+        const asrStatus=el('asr-status');
+        if(asrStatus)asrStatus.textContent=audio.ready?`已配置：${AUDIO_FORMAT_LABELS[audio.format]}${audio.key?'':'（未设置 Key）'}`
+            :audio.baseURL||audio.model?'配置不完整：请填写接口地址和模型后保存':'未配置：听力题将跳过或尝试音频直传';
         el('analysis-concurrency').value = cfg.analysisConcurrency;
         refreshModelCapabilities(shadow, ctl.state.busy || courseRunActive());
     }

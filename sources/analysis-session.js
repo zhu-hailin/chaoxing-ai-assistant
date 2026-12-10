@@ -28,7 +28,7 @@
         return {id:Symbol('analysis'),diagnosticTaskId:newAssistantDiagnosticTaskId(),snapshot,configuration:analysisConfiguration(settings),settings:Object.freeze({...settings}),
             originCourseIdentity:analysisTaskCourseIdentity(snapshot?.doc || document),
             concurrency:analysisConcurrency(settings.analysisConcurrency),execution:0,resultsByQuestion:new Map(),retryGate:{notBefore:0,failures:0,paused:false},
-            autoPrefill,status:'preparing',operation:null,configurationChanged:false,abortController:new AbortController(),preparedMedia:new Map(),contentCache:new Map(),imageDigests:new Map(),answerPolicies:new Map(),batches:[],skippedQuestions:[]};
+            autoPrefill,status:'preparing',operation:null,configurationChanged:false,abortController:new AbortController(),preparedMedia:new Map(),contentCache:new Map(),imageDigests:new Map(),preparedAudio:new Map(),audioTranscripts:new Map(),answerPolicies:new Map(),batches:[],skippedQuestions:[]};
     }
     function checkAnalysisTask(task) {
         throwIfAborted(task.abortController.signal);
@@ -48,6 +48,10 @@
         return snapshot.questions.flatMap(q=>{
             const policy=policies.get(q.id) || questionLocalAnswerPolicy(q);
             if(policy.status==='manual' || policy.status==='uncertain')return [{id:q.id,reason:policy.reason,answerPolicy:policy}];
+            if(q.audioIds?.length && !audioQuestionAnalysisReady(settings)) {
+                const reason='听力题需要音频内容：请先在设置中配置语音识别，或开启音频直传';
+                return [{id:q.id,reason,answerPolicy:{status:'uncertain',category:'audio',reason,evidence:''}}];
+            }
             if(questionImageIds(q).length && !modelSupportsImages(settings.model,settings))
                 return [{id:q.id,reason:'所选模型不支持图片，此题需人工确认；请选择支持图片的模型',answerPolicy:{status:'uncertain',category:'images',reason:'所选模型不支持图片，此题需人工确认',evidence:''}}];
             return [];
@@ -57,7 +61,9 @@
         const policies=progress?.answerPolicies || new Map();
         for(const q of snapshot.questions) {
             const local=questionLocalAnswerPolicy(q);
-            if(local.status==='auto' && questionImageIds(q).length && !modelSupportsImages(settings.model,settings))
+            if(local.status==='auto' && q.audioIds?.length && !audioQuestionAnalysisReady(settings))
+                policies.set(q.id,{status:'uncertain',category:'audio',reason:'听力题需要音频内容：请先配置语音识别，或开启音频直传',evidence:''});
+            else if(local.status==='auto' && questionImageIds(q).length && !modelSupportsImages(settings.model,settings))
                 policies.set(q.id,{status:'uncertain',category:'images',reason:'所选模型不支持图片，此题需人工确认',evidence:''});
             else policies.set(q.id,local);
         }
@@ -161,6 +167,8 @@
         const retry=(action,phase)=>withAnalysisRetry(action,{signal:abort.signal,enabled:retryTransient,onRetry:()=>settings.onModelRetry?.(),report:message=>{check();report(message,phase);}});
         const prepared=progress?.preparedMedia || new Map();
         const contentCache=progress?.contentCache || new Map();
+        const preparedAudio=progress?.preparedAudio || new Map();
+        const audioTranscripts=progress?.audioTranscripts || new Map();
         const imageNodes=new Map([...(snapshot.bindings?.values() || [])].flatMap(binding=>[...(binding.imageNodes || [])]));
         const records=progress?.batches.length?progress.batches:splitQuestionBatches(snapshot.questions)
             .map(questions=>({questions,status:'pending',evidence:{},result:null,error:null}));
@@ -181,9 +189,12 @@
                 for(const q of record.questions)if(!skipped.has(q.id)){const item={...blocked,id:q.id};skipped.set(q.id,item);skippedQuestions.push(item);}
             }
             if(progress){progress.skippedQuestions=skippedQuestions;progress.status='running';}
-            for(const record of selected)record.materialReady=record.questions.flatMap(questionImageIds).every(id=>prepared.has(id));
+            // 音频读取和转写也在 prepare 中完成；带音频的题目不能仅凭图片已准备好就跳过 prepare。
+            for(const record of selected)record.materialReady=!record.questions.some(q=>q.audioIds?.length)
+                && record.questions.flatMap(questionImageIds).every(id=>prepared.has(id));
+            const concurrency=progress?.concurrency ?? settings.analysisConcurrency;
             await runAnalysisQueue(selected.filter(record=>!record.questions.some(q=>skipped.has(q.id))),{
-                concurrency:progress?.concurrency ?? settings.analysisConcurrency,signal:abort.signal,check,gate,retryTransient,
+                concurrency,signal:abort.signal,check,gate,retryTransient,
                 preparationConcurrency:2,prepare:async record=>{
                     const ids=new Set(record.questions.flatMap(questionImageIds));
                     if([...ids].some(id=>snapshot.media.filter(item=>item.id===id).length!==1))throw createCxError('CX-PAR-004',{module:'media',operation:'prepare-media'});
@@ -191,8 +202,46 @@
                         {signal:abort.signal,prepared,contentCache,imageNodes,concurrency:1}),'preparing-images');
                     check();
                     if([...ids].some(id=>!prepared.get(id)?.dataUrl))throw createCxError('CX-PAR-004',{module:'media',operation:'prepare-media'});
+                    const audioIds=new Set(record.questions.flatMap(q=>q.audioIds || []));
+                    if(audioIds.size) {
+                        const descriptors=(snapshot.media || []).filter(item=>audioIds.has(item.id) && item.kind==='audio');
+                        if(descriptors.length!==audioIds.size) {
+                            const kinds=(snapshot.media || []).filter(item=>audioIds.has(item.id)).map(item=>item.kind || '?');
+                            throw questionMediaError(`听力音频引用不一致（${descriptors.length}/${audioIds.size}，媒体类型：${kinds.join('、') || '未找到'}）`,'prepare-audio');
+                        }
+                        await retry(()=>prepareQuestionAudio(descriptors,report,check,snapshot.doc || document,
+                            {signal:abort.signal,prepared:preparedAudio}),'preparing-audio');
+                        check();
+                        const asr=settings.audioTranscription?.ready ? settings.audioTranscription : readAudioTranscriptionConfiguration();
+                        const audioDirect=settings.audioDirect===true || get(KEY_AUDIO_DIRECT,false)===true;
+                        if(asr?.ready) {
+                            for(const descriptor of descriptors) {
+                                if(audioTranscripts.get(descriptor.id))continue;
+                                const asset=preparedAudio.get(descriptor.id);
+                                if(!asset)throw questionMediaError('听力音频读取不完整，请重新分析','prepare-audio');
+                                report(concurrency>1?'正在识别听力音频…':`正在识别第 ${record.questions[0].number} 题听力音频…`,'transcribing-audio');
+                                try {audioTranscripts.set(descriptor.id,await retry(()=>transcribeAudioAsset(asr,asset,{signal:abort.signal,
+                                    doc:snapshot.doc || document,report:(message,phase)=>report(message,phase)}),'transcribing-audio'));}
+                                catch(error) {
+                                    check();
+                                    // 用户同时启用了直传时，转写失败仍可把音频交给支持音频的聊天模型。
+                                    if(!audioDirect)throw error;
+                                    report(`音频转写失败，已改为随题目直传音频：${error.message}`,'preparing-audio');
+                                    break;
+                                }
+                            }
+                        } else if(!audioDirect) throw questionMediaError('听力题需要配置语音识别或开启音频直传','prepare-audio');
+                        else for(const descriptor of descriptors) {
+                            const asset=preparedAudio.get(descriptor.id);
+                            if(asset && asset.base64.length>20*1024*1024)
+                                throw questionMediaError('音频过长，直传可能失败；请配置语音识别以自动分段','prepare-audio');
+                        }
+                    }
                 },
-                onFatal:cancel,onRetry:()=>settings.onModelRetry?.(),onError:error=>recordCxDiagnostic(error,{module:'analysis',operation:'solve',taskId:settings.diagnosticTaskId}),onChange:()=>{
+                onFatal:cancel,onRetry:()=>settings.onModelRetry?.(),onError:(error,record)=>{
+                    recordCxDiagnostic(error,{module:'analysis',operation:'solve',taskId:settings.diagnosticTaskId});
+                    report(`第 ${record?.questions?.[0]?.number ?? '?'} 题准备失败：${error.message}`,'error');
+                },onChange:()=>{
                     check();onBatchComplete();
                     if(!progress)onProgress(questionResultProjection(snapshot,collectBatchResults(snapshot,records,skippedQuestions,false,policies,resultsByQuestion)));
                 },
@@ -210,7 +259,7 @@
                 },
                 execute:async record=>{
                     const question=record.questions[0],model=resolveQuestionModel(settings.model,question);record.model=model;
-                    const config={...settings,model,signal:abort.signal,
+                    const config={...settings,model,signal:abort.signal,audioAssets:preparedAudio,audioTranscripts:audioTranscripts,
                         onStream:settings.streamAnalysis!==true || settings.streamOutput!==true ? null
                             : delta=>reportModelStream({taskId:settings.diagnosticTaskId,questionId:question.id,number:question.number},delta)};
                     record.phase='solve';record.restoredUsage=null;
@@ -237,7 +286,7 @@
                         } finally {release();}
                     }
                     await waitAnalysisGate(gate,abort.signal,check);
-                    report(`正在分析第 ${question.number} 题…`,'generating');
+                    report(concurrency>1?'正在分析题目…':`正在分析第 ${question.number} 题…`,'generating');
                     record.requestAttempts=(record.requestAttempts || 0)+1;
                     let result;
                     try {result=await askConfiguredModel(config,record.questions,record.evidence,prepared,abort.signal);}
@@ -259,13 +308,13 @@
         finally {
             clearInterval(guardTimer);parentSignal?.removeEventListener('abort',parentAbort);
             for(const view of views)view.removeEventListener('pagehide',leaving);
-            if(!progress){prepared.clear();contentCache.clear();}
+            if(!progress){prepared.clear();contentCache.clear();preparedAudio.clear();audioTranscripts.clear();}
         }
     }
     function invalidateAnalysisTask(reason) {
         const task=controller?.task;if(!task)return;
         clearTimeout(task.cacheTimer);
-        task.abortController.abort();task.status='stale';task.error=reason;task.preparedMedia.clear();task.contentCache?.clear();task.resultsByQuestion.clear();task.batches=[];controller.last=null;
+        task.abortController.abort();task.status='stale';task.error=reason;task.preparedMedia.clear();task.contentCache?.clear();task.preparedAudio?.clear();task.audioTranscripts?.clear();task.resultsByQuestion.clear();task.batches=[];controller.last=null;
         resetModelStream();renderAnalysisProgress(task);
     }
     function analysisSettingsChanged(reason='分析配置已变化') {
@@ -350,7 +399,7 @@
             task.status=changed?'stale':task.abortController.signal.aborted?'stopped':'failed';
             for(const record of task.batches)if(['pending','ready','preparing','running','retry-wait'].includes(record.status))
                 Object.assign(record,{status:'cancelled',error:error.message,errorCode:normalizeCxError(error).code});
-            if(changed){task.preparedMedia.clear();task.resultsByQuestion.clear();task.batches=[];}
+            if(changed){task.preparedMedia.clear();task.preparedAudio?.clear();task.audioTranscripts?.clear();task.resultsByQuestion.clear();task.batches=[];}
             renderAnalysisProgress(task);
             if(error.prefillSummary)ctl.output({...ctl.result,prefill:error.prefillSummary});
             const completed=task.batches.filter(item=>item.status==='success').reduce((n,item)=>n+item.questions.length,0);
@@ -361,7 +410,7 @@
             task.active=false;task.operation=null;
             finishModelStream(task.diagnosticTaskId);
             if(task.status==='complete')await saveAnalysisCache(task).catch(()=>{});
-            if(task.status==='complete' || task.status==='stale'){task.preparedMedia.clear();task.contentCache?.clear();}
+            if(task.status==='complete' || task.status==='stale'){task.preparedMedia.clear();task.contentCache?.clear();task.preparedAudio?.clear();task.audioTranscripts?.clear();}
             if(ctl.task===task){ctl.state.busy=false;renderRunState(ctl.state);}
         }
     }
@@ -429,7 +478,7 @@
         const ctl=controller;if(ctl.state.busy || courseRunActive())return;
         const configuration=readModelConfiguration();
         if(!configuration.configured){ctl.openPanel('model');ctl.report('请先配置模型：保存 API Key 并选择模型','error');return;}
-        if(ctl.task){clearTimeout(ctl.task.cacheTimer);ctl.task.abortController.abort();ctl.task.preparedMedia.clear();ctl.task.contentCache?.clear();}
+        if(ctl.task){clearTimeout(ctl.task.cacheTimer);ctl.task.abortController.abort();ctl.task.preparedMedia.clear();ctl.task.contentCache?.clear();ctl.task.preparedAudio?.clear();ctl.task.audioTranscripts?.clear();}
         ctl.last=null;ctl.clearOutput();resetModelStream();
         const task=createAnalysisTask(null,currentAnalysisSettings(),autoPrefill);ctl.task=task;
         await executeAnalysisTask(task);

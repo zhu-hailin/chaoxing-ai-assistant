@@ -69,7 +69,7 @@
         if (!root) return '';
         if (root.nodeType === 3) return root.textContent || '';
         if(root.nodeType===1&&root.matches('.chosen-container')&&root.closest('.matching'))return '';
-        if (root.nodeType !== 1 || root.matches('input,textarea,select,button,script,style,[contenteditable="true"],.mark_answer,.answer-content,.correct-answer,.teacher-comment,.editor-toolbar,.cx-ai-ignore')) return '';
+        if (root.nodeType !== 1 || root.matches('input,textarea,select,button,script,style,audio,video,iframe.ans-insertaudio-module,[contenteditable="true"],.mark_answer,.answer-content,.correct-answer,.teacher-comment,.editor-toolbar,.cx-ai-ignore')) return '';
         const expression = questionNativeMathExpression(root);
         if (expression) return expression;
         return [...root.childNodes].map(questionContentText).join('');
@@ -95,6 +95,52 @@
         const value = ['data-original','data-src'].map(key => img.getAttribute(key)).find(value => value?.trim()) || img.currentSrc || img.getAttribute('src') || '';
         if (!value) return '';
         try { return new URL(value, img.ownerDocument.baseURI).href; } catch { return ''; }
+    }
+    const AUDIO_FRAME_SELECTOR = 'iframe.ans-insertaudio-module';
+    function audioFrameObjectId(frame) {
+        try {
+            const url = new URL(frame.getAttribute('src') || '', frame.ownerDocument.baseURI);
+            if (!/\/ananas\/common-modules\/audioplay\/audioplay\.html$/.test(url.pathname)) return '';
+            const objectId = url.searchParams.get('objectid') || '';
+            return /^[A-Za-z0-9_-]{1,128}$/.test(objectId) ? objectId : '';
+        } catch { return ''; }
+    }
+    function collectQuestionAudio(node, stem, id, groupId) {
+        // 听力音频只记录题目范围内的播放器，不读取答案或解析区域。
+        const audios = [], seen = new Set();
+        const add = (target, location = 'stem') => {
+            if (!target || seen.has(target) || target.closest(MEDIA_EXCLUDED)) return;
+            seen.add(target);
+            if (target.matches(AUDIO_FRAME_SELECTOR)) {
+                const objectId = audioFrameObjectId(target), filename = clean(target.getAttribute('filename') || '');
+                if (!objectId) {
+                    audios.push({id:`audio-${id}-${audios.length + 1}`,groupId,sourceQuestionId:id,location,kind:'audio',unreadable:true,filename});
+                    return;
+                }
+                // 同一 objectid 可被题组内多道小题共享，使用稳定 ID 避免重复下载和识别。
+                audios.push({id:`audio-${objectId}`,groupId:`audio-group-${objectId}`,sourceQuestionId:null,location,kind:'audio',objectId,filename});
+                return;
+            }
+            if (target.matches('audio')) {
+                const src = target.currentSrc || target.getAttribute('src') || target.querySelector('source[src]')?.getAttribute('src') || '';
+                if (!src) return;
+                audios.push({id:`audio-${id}-${audios.length + 1}`,groupId,sourceQuestionId:id,location,kind:'audio',src,filename:''});
+            }
+        };
+        for (const root of [stem?.closest('.Zy_TItle') || stem, node]) {
+            if (!root || root.nodeType !== 1) continue;
+            if (root.matches(`${AUDIO_FRAME_SELECTOR},audio`)) add(root);
+            for (const frame of root.querySelectorAll?.(AUDIO_FRAME_SELECTOR) || []) add(frame);
+            for (const audio of root.querySelectorAll?.('audio') || []) add(audio);
+        }
+        // 题组级共用音频位于 h3 或题组容器；只取不属于其他小题的音频。
+        const group=node.closest?.('.questionLi.singleQuesId');
+        if(group && group!==node) for(const frame of group.querySelectorAll(`${AUDIO_FRAME_SELECTOR},audio`)) {
+            const owner=frame.closest('.stem_answer');
+            if(owner && owner!==node) continue;
+            add(frame);
+        }
+        return audios;
     }
     function optionContentRoot(node, target) {
         if (!target.matches('input')) return target.querySelector('a.after,.option-content,.answer-option-content') || target;
@@ -181,13 +227,21 @@
     function readMooc2ChoiceBindings(node,id,type) {
         // Display letters are model keys. The platform's data values stay in private bindings.
         const records=[],diagnostics=[],keys=new Set(),values=new Set(),doc=node.ownerDocument;
-        const rows=[...node.querySelectorAll('.stem_answer .answerBg')].filter(row=>row.closest('.questionLi.singleQuesId')===node);
+        const questionRoot=node.matches('.stem_answer')?node.closest('.questionLi.singleQuesId') || node:node;
+        // 标准 mooc2 使用 .answerBg；听力题组的小题使用 .workTextWrap 行并保留复合 qid。
+        const rows=[...node.querySelectorAll('.answerBg,.workTextWrap')].filter(row=>row.closest('.stem_answer')
+            && row.querySelectorAll('.num_option,.num_option_dx').length===1
+            // 排除包住整组选项的 .workTextWrap 容器，只保留实际选项行。
+            && !(row.matches('.workTextWrap')&&[...row.querySelectorAll('.workTextWrap')]
+                .some(child=>child.querySelector('.num_option,.num_option_dx')))
+            && (row.closest('.questionLi.singleQuesId') || node)===questionRoot);
+        const wrapRows=rows.length>0 && rows.every(row=>row.matches('.workTextWrap[qid][onclick]'));
         const multiple=type==='multiple',knownType=['single','multiple','judge'].includes(type);
         const dx=multiple&&rows.length>0&&rows.every(row=>row.querySelector('.num_option_dx')&&!row.querySelector('.num_option:not(.num_option_dx)'));
         const classic=rows.length>0&&rows.every(row=>row.querySelector('.num_option')&&!row.querySelector('.num_option_dx'));
         const layout=multiple&&dx?{markerSelector:'.num_option_dx',selectedClass:'check_answer_dx',roles:['checkbox'],handlers:['addMultipleChoice'],expectedTypes:['1']}
             :multiple&&classic?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['checkbox','radio'],handlers:['addMultipleChoice','addChoice'],expectedTypes:['1','0']}
-            :!multiple?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['radio'],handlers:['addChoice'],expectedTypes:type==='single'?['0']:null}
+            :!multiple?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['radio'],handlers:['addChoice'],expectedTypes:type==='single'?['0','19']:null}
             :null;
         const markerSelector=layout?.markerSelector || (multiple?'.num_option_dx':'.num_option');
         const selectedClass=layout?.selectedClass || (multiple?'check_answer_dx':'check_answer');
@@ -200,24 +254,26 @@
         for (const row of rows) {
             const markers=[...row.querySelectorAll(markerSelector)],contents=[...row.querySelectorAll('.answer_p')];
             const marker=markers[0],content=contents[0],key=clean(marker?.textContent),value=marker?.getAttribute('data') || '';
-            const rowId=row.getAttribute('qid') || '',rowType=row.getAttribute('qtype') || '';
+            const rowId=row.getAttribute('qid') || '',rowType=row.getAttribute('qtype') || '',role=row.getAttribute('role');
             if (!qid) { qid=rowId;qtype=rowType; }
+            const idValid=wrapRows?/^\d+[0-9a-f-]{8,}$/i.test(rowId):/^\d+$/.test(rowId);
+            const roleValid=wrapRows?!role || allowedRoles.has(role):allowedRoles.has(role);
             const materialValid=Boolean(layout)&&knownType&&markers.length===1&&contents.length===1&&/^[A-Z]$/.test(key)&&!keys.has(key)
                 &&row.querySelectorAll('.num_option,.num_option_dx').length===1
-                &&marker.closest('.answerBg')===row&&content.closest('.answerBg')===row
-                &&/^\d+$/.test(rowId)&&rowId===String(id)&&rowId===qid&&Boolean(rowType)&&rowType===qtype
+                &&marker.closest('.answerBg,.workTextWrap')===row&&content.closest('.answerBg,.workTextWrap')===row
+                &&idValid&&rowId===String(id)&&rowId===qid&&Boolean(rowType)&&rowType===qtype
                 &&(expectedTypes===null||expectedTypes.includes(rowType));
             if(!materialValid)contentValid=false;
             const call=/^\s*(?:return\s+)?(addChoice|addMultipleChoice)\(\s*this\s*\)\s*;?\s*$/.exec(row.getAttribute('onclick') || '');
             if (!materialValid || !value || value!==value.trim() || values.has(value)
-                || !allowedRoles.has(row.getAttribute('role')) || !allowedHandlers.has(call?.[1])
+                || !roleValid || !allowedHandlers.has(call?.[1])
                 || row.querySelector('input[type="radio"],input[type="checkbox"],.answerBg'))
                 diagnostics.push('mooc2 选项字母、内部标识或原生点击结构无法唯一对应');
             keys.add(key);values.add(value);
-            records.push({key,value,row,marker,content,qtype:rowType,role:row.getAttribute('role'),handler:row.getAttribute('onclick')});
+            records.push({key,value,row,marker,content,qtype:rowType,role,handler:row.getAttribute('onclick')});
         }
         if (!rows.length) diagnostics.push('mooc2 选项尚未加载或结构未适配');
-        if (qid && [...doc.querySelectorAll('.answerBg[qid]')].some(row=>row.getAttribute('qid')===qid && !rows.includes(row))) {
+        if (qid && [...doc.querySelectorAll('.answerBg[qid],.workTextWrap[qid]')].some(row=>row.getAttribute('qid')===qid && !rows.includes(row))) {
             contentValid=false;
             diagnostics.push('mooc2 题目选项组跨题共享，暂不预填');
         }
@@ -225,7 +281,7 @@
         const savedInput=saved[0] || null;
         if (saved.length!==1 || !savedInput?.matches('input[type="hidden"]') || savedInput.id!=='answer'+qid
             || savedInput.name&&savedInput.name!=='answer'+qid || savedInput.form!==node.closest('form')
-            || savedInput.closest('.questionLi.singleQuesId')&&savedInput.closest('.questionLi.singleQuesId')!==node)
+            || savedInput.closest('.questionLi.singleQuesId')&&savedInput.closest('.questionLi.singleQuesId')!==questionRoot)
             diagnostics.push('mooc2 原生答案字段无法唯一关联');
         return {valid:diagnostics.length===0,contentValid,type,selectedClass,qid,qtype,records,savedInput,diagnostics:[...new Set(diagnostics)]};
     }
@@ -355,8 +411,11 @@
     const questionUEditorLiveWriters = new WeakMap();
     function readQuestionUEditor(node,id,slotInput=null,allowBlankSlots=false) {
         // 只读取已存在的实例；不调用 UE.getEditor，不按 uid 或题号顺序猜测实例。
-        try {if(!/^\/(?:mooc-ans\/)?work\/doHomeWorkNew\/?$/.test(new URL(node.ownerDocument.URL).pathname))return null;}
-        catch{return null;}
+        let allowed=false;
+        try {allowed=/^\/(?:mooc-ans\/)?work\/doHomeWorkNew\/?$/.test(new URL(node.ownerDocument.URL).pathname)
+            || isMooc2HomeworkDocument(node.ownerDocument);}
+        catch {return null;}
+        if(!allowed)return null;
         const fields=[...node.querySelectorAll('textarea[id^="answer"]')];
         if(!fields.length)return null;
         const invalid=(reason,initializing=false)=>({valid:false,initializing,diagnostics:[`UEditor：${reason}`]});
@@ -397,7 +456,9 @@
                     return invalid('原生题目 ID 或题目根节点不唯一');
                 if(doc.querySelectorAll(`[id="${input.id}"],[name="${input.id}"]`).length!==1)return invalid('答案字段名称重复或跨题共享');
             }
-            if(!form?.matches('form#form1')||node.closest('form')!==form||doc.querySelectorAll('[id="form1"]').length!==1)
+            const formId=form?.id || '';
+            if(!form||node.closest('form')!==form||!['form1','submitForm'].includes(formId)
+                ||doc.querySelectorAll(`form[id="${formId}"]`).length!==1)
                 return invalid('答案字段与题目表单归属不一致');
             if(!input.name.trim()||input.name!==input.name.trim()||[...form.elements].filter(element=>element.name===input.name).length!==1)
                 return invalid('答案字段名称无效或表单中存在重复字段');
@@ -535,18 +596,21 @@
         const local = ['video-quiz','chaoxing-mooc2-work'].includes(adapter) ? videoContext : {};
         const stem = local.stem || node.querySelector(adapter === 'video-quiz' ? STEM_SELECTOR + ",legend" : STEM_SELECTOR);
         const group = node.closest('.mark_item');
-        const id = questionId(node, index);
+        const id = local.id || questionId(node, index);
         const groupId = group ? `work-group-${[...node.ownerDocument.querySelectorAll('.mark_item')].indexOf(group) + 1}` : `question-group-${id}`;
         const matching=adapter==='video-quiz'?null:readQuestionMatching(node,id);
         const typeLabel = matching?'连线题':local.typeLabel ?? readQuestionTypeLabel(node, stem, group);
         let question = stripQuestionPrefix(questionContentText(stem), typeLabel);
+        const audio = collectQuestionAudio(node, stem, id, groupId);
+        if (local.subIndex) question = `第 ${local.subIndex} 小题（共 ${local.subCount} 小题）：${question}`;
+        if (audio.length) question = `${question}〔听力音频〕`;
         const instructions = clean([TEXT_ANSWER_TYPE_LABEL.test(clean(typeLabel)) ? `题型：${typeLabel}` : '', node.getAttribute('data-answer-instructions'),
             ...[...node.children].filter(child=>child.matches('.question-instructions,[data-answer-instructions]')).map(questionContentText),
             questionContentText(group?.querySelector(':scope > .type_tit')),
             questionContentText(group?.querySelector(':scope > .question-instructions'))].filter(Boolean).join('；'));
         const legacy = [...node.querySelectorAll('.Zy_ulTop li')];
         const native = [...node.querySelectorAll('input[type="radio"],input[type="checkbox"]')].filter(input=>adapter!=='video-quiz'||courseElementVisible(input)&&!input.closest(MEDIA_EXCLUDED));
-        const mooc2=!matching&&adapter==='chaoxing-mooc2-work' && node.querySelector('.stem_answer') && ['single','multiple','judge'].includes(canonicalType({typeLabel,question})) ? readMooc2ChoiceBindings(node,id,canonicalType({typeLabel,question})) : null;
+        const mooc2=!matching&&adapter==='chaoxing-mooc2-work' && (node.matches('.stem_answer')||node.querySelector('.stem_answer')) && ['single','multiple','judge'].includes(canonicalType({typeLabel,question})) ? readMooc2ChoiceBindings(node,id,canonicalType({typeLabel,question})) : null;
         let optionTargets, options, writer,chapterRows=null;
         if(matching){options=matching.right.map(item=>({key:item.key,text:item.text}));optionTargets=new Map();writer='matching';}
         else if (mooc2) {
@@ -599,13 +663,39 @@
         media.forEach(item => { item.sourceQuestionNumber = index + 1; });
         const chapterEvidence=writer==='chapter-choice'&&adapter!=='video-quiz'?JSON.stringify([...optionTargets].map(([key,row])=>
             [key,row.getAttribute('onclick'),[...row.querySelectorAll('input[type="radio"],input[type="checkbox"]')].map(input=>[input.type,input.name,input.value,input.id])])):null;
-        return { id, number:index + 1, adapter, groupId, question, instructions, typeLabel, options, controls, media, sharedMedia, sharedMaterialUnreadable:shared.unreadable, unboundOptionImages, binding: { node, stem, group, inputs, optionTargets, imageNodes, writer, mooc2, matching, chapterRows, chapterEvidence,ueditor,sharedMaterials:shared.materials,
+        return { id, number:index + 1, adapter, groupId, question, instructions, typeLabel, options, controls, media, sharedMedia, audio, sharedMaterialUnreadable:shared.unreadable, unboundOptionImages, binding: { node, stem, group, inputs, optionTargets, imageNodes, writer, mooc2, matching, chapterRows, chapterEvidence,ueditor,sharedMaterials:shared.materials,
             choiceInputs:chapterEvidence===null?[]:native,choiceForm:chapterEvidence===null?null:node.closest('form'),adapterHints:ueditor?.valid&&(ueditor.multiple||ueditor.nativeBlank)?{...(local.graphHints||{}),slots:ueditor.multiple?ueditor.slots:[ueditor.nativeBlank]}:local.graphHints || {} } };
+    }
+    function mooc2ComprehensionAnswers(node) {
+        const group=node.querySelector('.readComprehensionQues');
+        if(!group)return [];
+        return [...group.querySelectorAll('.stem_answer')].filter(item=>item.closest('.readComprehensionQues')===group);
     }
     registerPageAdapter({
         id:'chaoxing-mooc2-work',
-        collect:(doc,context={})=>context.scope==='video-quiz' || !isMooc2HomeworkDocument(doc) ? [] : [...doc.querySelectorAll('.fanyaMarking_left .questionLi.singleQuesId')],
-        read:(node,index)=>rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:clean(node.getAttribute('typename')) || undefined})
+        collect:(doc,context={})=>{
+            if(context.scope==='video-quiz'||!isMooc2HomeworkDocument(doc))return [];
+            const roots=[];
+            for(const node of doc.querySelectorAll('.fanyaMarking_left .questionLi.singleQuesId')) {
+                const answers=mooc2ComprehensionAnswers(node);
+                // 听力/阅读题组含 .stem_answer 时按小题拆分；其他题保持原题目边界。
+                if(answers.length)roots.push(...answers);else roots.push(node);
+            }
+            return roots;
+        },
+        read:(node,index)=>{
+            if(node.matches('.stem_answer')&&node.closest('.readComprehensionQues')) {
+                const group=node.closest('.questionLi.singleQuesId');
+                const comprehension=node.closest('.readComprehensionQues');
+                const answers=[...comprehension.querySelectorAll('.stem_answer')].filter(item=>item.closest('.readComprehensionQues')===comprehension);
+                const rows=[...node.querySelectorAll('.workTextWrap[qid][onclick],.answerBg[qid]')];
+                const qid=rows[0]?.getAttribute('qid')||'';
+                return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:clean(group?.getAttribute('typename')) || undefined,
+                    stem:group?.querySelector('h3.mark_name,.Zy_TItle') || undefined,id:qid || undefined,
+                    subIndex:answers.indexOf(node)+1,subCount:answers.length});
+            }
+            return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:clean(node.getAttribute('typename')) || undefined});
+        }
     });
     registerPageAdapter({
         id: 'chaoxing-chapter',
@@ -746,6 +836,7 @@
         const question = {
             id: raw.id, number: raw.number, type, question: raw.question, instructions:raw.instructions || '', options: raw.options,
             groupId:raw.groupId || `question-group-${raw.id}`, imageIds:ownMedia.map(item => item.id), contextImageIds:sharedMedia.map(item => item.id),
+            audioIds:(raw.audio || []).map(item => item.id),
             sharedMaterialIds:(raw.binding.sharedMaterials || []).map(material => material.id),
             recognition:{type:type === 'unknown' ? 'unknown' : inferred ? 'native-inferred' : TEXT_ANSWER_TYPE_LABEL.test(clean(raw.typeLabel)) ? 'text-alias' : 'declared',
                 materials:raw.sharedMaterialUnreadable || [...ownMedia,...sharedMedia].some(item => item.unreadable) ? 'unreadable' : 'complete',
@@ -795,7 +886,7 @@
             const parsed = parser.parse(record);
             if (bindings.has(parsed.question.id)) throw questionParseError('CX-PAR-007', '题目 ID 重复，已停止');
             questions.push(parsed.question); bindings.set(parsed.question.id, parsed.binding);
-            for (const descriptor of [...(record.media || []),...(record.sharedMedia || [])]) {
+            for (const descriptor of [...(record.media || []),...(record.sharedMedia || []),...(record.audio || [])]) {
                 const existing = media.find(item => item.id === descriptor.id), imageNode = record.binding.imageNodes.get(descriptor.id);
                 if (existing && (mediaNodes.get(descriptor.id) !== imageNode || JSON.stringify(existing) !== JSON.stringify(descriptor)))
                     throw questionParseError('CX-PAR-008','题目图片或共用材料标识无法唯一对应');
@@ -852,7 +943,7 @@
         const walk = current => {
             if (current.nodeType === 3) { addText(current.textContent); return; }
             if(binding.matching&&current.nodeType===1&&current.matches('.chosen-container'))return;
-            if (current.nodeType !== 1 || current.matches(MEDIA_EXCLUDED + ',script,style,button,input,textarea,select,[contenteditable="true"]')) return;
+            if (current.nodeType !== 1 || current.matches(MEDIA_EXCLUDED + ',script,style,button,input,textarea,select,audio,video,iframe.ans-insertaudio-module,[contenteditable="true"]')) return;
             if (context.parseContext?.scope === 'video-quiz' && typeof courseElementVisible === 'function' && !courseElementVisible(current)) return;
             if (current.matches('.Zy_ulTop,.option,.answer-option,.option-item')) return;
             if (current.matches('svg,canvas') && !questionNodeActive(current)) return;

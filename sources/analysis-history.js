@@ -23,8 +23,8 @@
         const key=await analysisCacheHash(JSON.stringify([url.origin,url.pathname,context.course,context.classroom,context.student,
             [...new Set(fields.map(([key,value])=>key.toLowerCase()+':'+value))].sort(),snapshot.questions.map(q=>q.id)]),doc);
         const questions=snapshot.questions.map(q=>({id:q.id,type:q.type,question:q.question,instructions:q.instructions,
-            options:q.options,blocks:q.blocks,imageIds:q.imageIds,contextImageIds:q.contextImageIds,responseUnits:q.responseUnits}));
-        const media=snapshot.media.map(item=>({id:item.id,src:item.src,kind:item.kind,contentSignature:item.contentSignature,
+            options:q.options,blocks:q.blocks,imageIds:q.imageIds,contextImageIds:q.contextImageIds,audioIds:q.audioIds,responseUnits:q.responseUnits}));
+        const media=snapshot.media.map(item=>({id:item.id,src:item.src,kind:item.kind,contentSignature:item.contentSignature,objectId:item.objectId,
             groupId:item.groupId,sourceQuestionId:item.sourceQuestionId,sourceMaterialId:item.sourceMaterialId,location:item.location,optionKey:item.optionKey}));
         const fingerprint=await analysisCacheHash(JSON.stringify({questions,media}),doc);
         return key && fingerprint ? {key,fingerprint} : null;

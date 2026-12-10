@@ -104,7 +104,7 @@
                     record.materialReady=true; record.status='ready';
                 }).catch(error => {
                     if (fatal || signal?.aborted) { setError(record,fatal || error,'cancelled'); return; }
-                    setError(record,error,'failed'); onError(error);
+                    setError(record,error,'failed'); onError(error, record);
                     if (analysisFatalError(error)) stop(error);
                 }).finally(() => { preparing--; notify(); pump(); });
             }

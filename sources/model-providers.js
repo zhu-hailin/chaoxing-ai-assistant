@@ -190,6 +190,9 @@
             // 外部搜索服务变化后旧结果不再可信；仅在当前使用该模式时纳入签名。
             externalSearch:capabilities.searchProtocol==='external' && external ? {provider:String(external.provider || ''),urlFingerprint:endpointFingerprint(external.url || ''),
                 count:Number(external.count || 0),failure:String(external.failure || ''),keyFingerprint:endpointFingerprint(external.key || '')} : null,
+            audioTranscription:settings.audioTranscription?.ready ? {format:String(settings.audioTranscription.format || ''),baseURLFingerprint:endpointFingerprint(settings.audioTranscription.baseURL || ''),
+                model:String(settings.audioTranscription.model || ''),language:String(settings.audioTranscription.language || ''),auth:String(settings.audioTranscription.auth || ''),
+                keyFingerprint:endpointFingerprint(settings.audioTranscription.key || ''),direct:Boolean(settings.audioDirect)} : {direct:Boolean(settings.audioDirect)},
             endpointFingerprint:endpointFingerprint(provider==='custom' ? settings.baseURL : getModelProvider(provider).baseURL),
             videoInfoEnabled:settings.videoInfoEnabled===true,infoModel:String(settings.infoModel || ''),videoInfoIntervalSeconds:Number(settings.videoInfoIntervalSeconds || 30)};
     }
@@ -293,7 +296,7 @@
     function buildConfiguredAnswerPayload(settings,questions,evidence,preparedMedia = new Map()) {
         const platform=getModelProvider(settings.provider || 'deepseek'),capabilities=providerModelCapabilities(platform.id,settings.model);
         const thinking=capabilities.thinkingRequired || capabilities.thinking && Boolean(settings.thinking);
-        const payload=buildAnswerPayload(settings.model,questions,thinking,settings.effort || 'high',evidence,preparedMedia,settings.courseContext || [], settings.answerFeedback || []);
+        const payload=buildAnswerPayload(settings.model,questions,thinking,settings.effort || 'high',evidence,preparedMedia,settings.courseContext || [], settings.answerFeedback || [], settings.audioAssets || new Map(), settings.audioTranscripts || new Map());
         if(typeof settings.onStream==='function'&&settings.streamOutput===true)payload.stream=true;
         if(settings.search && capabilities.search && !['none','deepseek','external'].includes(capabilities.searchProtocol))
             payload.messages[0].content+='\n已开启网络检索：请先使用当前接口提供的联网搜索能力核实题干中的事实信息，再结合检索结果作答；未检索到可靠来源时按已有知识作答并在解析中说明。';
