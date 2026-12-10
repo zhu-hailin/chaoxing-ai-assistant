@@ -5,7 +5,7 @@
 // @icon         __ASSISTANT_ICON__
 // @updateURL    https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
 // @downloadURL  https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
-// @version      1.34.5
+// @version      1.34.6
 // @description  字体解密、后台播放优化、多平台 AI 分析与预填、课程自动学习
 // @match        *://*.chaoxing.com/*
 // @match        *://*.xuexitong.com/*
@@ -83,7 +83,7 @@
 
     const ROOT_ID = 'cx-ai-study-root';
     const UI_HIDDEN_KEY = 'cx_ui_hidden';
-    const ASSISTANT_VERSION = '1.34.5';
+    const ASSISTANT_VERSION = '1.34.6';
     const QUESTION_SELECTOR = '.singleQuesId,.TiMu,.question-item[data-question-id],[data-questionid]';
     const DEEPSEEK_BASE = 'https://api.deepseek.com';
     const DEEPSEEK_SEARCH_URL = `${DEEPSEEK_BASE}/anthropic/v1/messages`;
@@ -99,13 +99,8 @@
     const KEY_EXTERNAL_SEARCH_PROVIDER = 'cx_external_search_provider';
     const KEY_EXTERNAL_SEARCH_COUNT = 'cx_external_search_count';
     const KEY_EXTERNAL_SEARCH_FAILURE = 'cx_external_search_failure';
-    const KEY_ASR_FORMAT = 'cx_asr_format';
-    const KEY_ASR_BASE_URL = 'cx_asr_base_url';
-    const KEY_ASR_MODEL = 'cx_asr_model';
-    const KEY_ASR_KEY = 'cx_asr_key';
-    const KEY_ASR_LANGUAGE = 'cx_asr_language';
-    const KEY_ASR_AUTH = 'cx_asr_auth';
-    const KEY_AUDIO_DIRECT = 'cx_audio_direct';
+    const KEY_ASR_SETTINGS = 'cx_asr_settings';
+    const KEY_AUDIO_DIRECT_TARGET = 'cx_audio_direct_target';
     // 上游无内置联网时，按统一格式接入第三方搜索；Key 与地址按服务商分别保存。
     const EXTERNAL_SEARCH_PROVIDERS = Object.freeze([
         {id:'tavily',name:'Tavily',baseURL:'https://api.tavily.com',keyRequired:true},
@@ -155,28 +150,32 @@
         let url;
         try {url=new URL(String(value ?? '').trim());}
         catch {throw new Error('请输入有效的语音识别接口地址');}
-        const local=['localhost','127.0.0.1','::1'].includes(url.hostname);
+        const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
         if(!(url.protocol==='https:'||url.protocol==='http:'&&local) || !url.hostname || url.username || url.password || url.search || url.hash)
             throw new Error('语音识别接口需使用 HTTPS（本机地址可用 HTTP），且地址不能包含账号、查询参数或锚点');
         return url.href.replace(/\/+$/,'');
     }
     function readAudioTranscriptionConfiguration() {
-        const format=get(KEY_ASR_FORMAT,'chat')==='transcriptions'?'transcriptions':'chat';
-        const saved=String(get(KEY_ASR_BASE_URL,'') || '').trim();
+        const saved=get(KEY_ASR_SETTINGS,null);
+        // 旧识别配置只作为编辑草稿。未绑定地址的 Key 需要重新输入。
+        const fields=saved || {
+            format:get('cx_asr_format','chat'),baseURL:get('cx_asr_base_url',''),model:get('cx_asr_model',''),
+            language:get('cx_asr_language','auto'),auth:get('cx_asr_auth','bearer')
+        };
         let baseURL='';
-        if(saved) {
-            try {baseURL=normalizeAudioBaseURL(saved);}
+        if(fields.baseURL) {
+            try {baseURL=normalizeAudioBaseURL(fields.baseURL);}
             catch {baseURL='';}
         }
-        const model=String(get(KEY_ASR_MODEL,'') || '').trim();
-        const key=String(get(KEY_ASR_KEY,'') || '').trim();
-        const language=['auto','zh','en'].includes(get(KEY_ASR_LANGUAGE,'auto'))?get(KEY_ASR_LANGUAGE,'auto'):'auto';
-        const auth=get(KEY_ASR_AUTH,'bearer')==='api-key'?'api-key':'bearer';
-        return {format,baseURL,model,key,language,auth,ready:Boolean(baseURL&&model)};
+        const format=fields.format==='transcriptions'?'transcriptions':'chat';
+        const model=String(fields.model || '').trim();
+        const key=baseURL?String(saved?.key || '').trim():'';
+        const language=['en','zh'].includes(fields.language)?fields.language:'auto';
+        const auth=fields.auth==='api-key'?'api-key':'bearer';
+        return {format,baseURL,model,key,language,auth,ready:Boolean(saved&&baseURL&&model)};
     }
     function audioQuestionAnalysisReady(settings) {
-        return settings?.audioTranscription?.ready===true || settings?.audioDirect===true
-            || readAudioTranscriptionConfiguration().ready===true || get(KEY_AUDIO_DIRECT,false)===true;
+        return settings?.audioTranscription?.ready===true || settings?.audioDirect===true;
     }
     const GARBLED = /[坁坅坆坈坉坋坌坍坒坓坔坕坖坘坙坢坣坥坧坩坫坬壢岼汸坳坰坱坴坯坲坺坶坻坸坹垁坾垀坿柆壟壚垇垈垐垎垍垊垉垌垏垔垑垕垓垖坽垗垚垘垙垛垜垝垥垟垤垞]/;
     const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -236,7 +235,7 @@
         if (questions.some(q => GARBLED.test(q.question) || q.options.some(o => GARBLED.test(o.text)))) {
             throw createCxError('CX-PAR-005',{module:'parser',operation:'font'});
         }
-        return { version: '1.34.5', schemaVersion: parsed.schemaVersion, total: questions.length, questions, media:parsed.media };
+        return { version: ASSISTANT_VERSION, schemaVersion: parsed.schemaVersion, total: questions.length, questions, media:parsed.media };
     }
 
     // 不缓存旧题目的 AI 结果到不同章节：预填前必须重新校验全部 ID、题干和选项。
@@ -267,7 +266,7 @@
         const delay = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
         return Number.isFinite(delay) && delay > 0 ? Math.min(delay, Number.MAX_SAFE_INTEGER) : 0;
     }
-    function requestJSON({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, externalSearch = false }) {
+    function requestJSON({ method, url, key, data, form, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, fixedEndpoint = false }) {
         return new Promise((resolve, reject) => {
             if (data !== undefined) assertRequestSize(data);
             const context={module:'request',operation:'request',requestId:`cx-request-${++assistantRequestSequence}`,taskId:diagnosticTaskId,method};
@@ -278,17 +277,17 @@
             if(signal?.aborted) {abort();return;}
             signal?.addEventListener('abort',abort,{once:true});
             // Tampermonkey 的匿名请求使用 fetch，浏览器可能不执行 details.timeout。
-            if(externalSearch&&timeout>0)deadline=setTimeout(()=>{
+            if(fixedEndpoint&&timeout>0)deadline=setTimeout(()=>{
                 finish(reject,requestFailure('','TIMEOUT',undefined,context));handle?.abort?.();
             },timeout);
             try { handle = GM_xmlhttpRequest({
                 method, url, timeout,
-                ...(externalSearch?{anonymous:true,redirect:'error'}:{}),
-                headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json', ...extraHeaders },
-                ...(data === undefined ? {} : { data: JSON.stringify(data) }),
+                ...(fixedEndpoint?{anonymous:true,redirect:'error'}:{}),
+                headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(form?{}:{'Content-Type':'application/json'}), ...extraHeaders },
+                ...(form ? {data:form} : data === undefined ? {} : {data:JSON.stringify(data)}),
                 onload(response) {
                     if(settled)return;
-                    if(externalSearch&&response.finalUrl&&response.finalUrl!==url)
+                    if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
                         return finish(reject,requestFailure('','NETWORK',undefined,context));
                     const status = Number(response.status);
                     // HTTP failure is primary even when its body is HTML or invalid JSON.
@@ -314,7 +313,7 @@
     }
 
     // SSE 流式请求：把思考与正文增量交给 onDelta，结束后返回与非流式兼容的响应对象。
-    function requestJSONStream({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, onDelta }) {
+    function requestJSONStream({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, fixedEndpoint = false, onDelta }) {
         return new Promise((resolve, reject) => {
             if (data !== undefined) assertRequestSize(data);
             const context={module:'request',operation:'request',requestId:`cx-request-${++assistantRequestSequence}`,taskId:diagnosticTaskId,method};
@@ -457,6 +456,8 @@
             };
             const complete=(response)=>{
                 if(settled)return;
+                if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
+                    return fail(requestFailure('','NETWORK',undefined,context));
                 loadResponse=response;
                 const status=Number(response.status);
                 if(Number.isInteger(status) && status>=100 && (status<200 || status>=300)) {
@@ -475,10 +476,13 @@
             }
             try { handle = GM_xmlhttpRequest({
                 method, url, timeout:timeoutEnabled?totalMs:0, responseType:'stream',
+                ...(fixedEndpoint?{anonymous:true,redirect:'error'}:{}),
                 headers: { Authorization:`Bearer ${key}`, 'Content-Type':'application/json', Accept:'text/event-stream', ...extraHeaders },
                 ...(data === undefined ? {} : { data: JSON.stringify(data) }),
                 onloadstart(response) {
                     if(settled)return;
+                    if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
+                        return fail(requestFailure('','NETWORK',undefined,context));
                     startStatus=Number(response.status)||0;
                     startHeaders=response.responseHeaders||'';
                     const stream=response.response;
@@ -738,7 +742,7 @@
             const request=externalSearchRequest(configuration,externalSearchQuery(q));
             let payload;
             try {
-                payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',externalSearch:true,
+                payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',fixedEndpoint:true,
                     timeout:configuredRequestTimeout(60000),data:request.data});
             } catch(error) {
                 error.message=`第${q.number}题外部搜索失败：${error.message}`;throw error;
@@ -764,7 +768,7 @@
         const limit=configuredRequestTimeout(30000);
         let payload;
         try {
-            payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',externalSearch:true,
+            payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',fixedEndpoint:true,
                 timeout:limit>0?Math.min(limit,60000):60000,data:request.data});
         } catch(error) {
             throw new Error(`外部搜索请求失败：${error.message}`);

@@ -50,7 +50,10 @@
             setAssistantControlDisabled(s.getElementById('cancel-images'),controller?.capabilityTest?.signal.aborted===true,'正在取消图片检测');
             s.getElementById('external-search-cancel').hidden=!controller?.searchTest;
             setAssistantControlDisabled(s.getElementById('external-search-cancel'),controller?.searchTest?.signal.aborted===true,'正在取消搜索测试');
-            const asrCancel=s.getElementById('asr-test-cancel');
+            const audioSettings=panelView.audioSettings;
+            const asrCancel=audioSettings.getElementById('asr-test-cancel');
+            for(const control of audioSettings.querySelectorAll('input:not(#audio-direct),select,button:not(#asr-test-cancel)'))
+                setAssistantControlDisabled(control,busy,busyReason);
             if(asrCancel) {
                 asrCancel.hidden=!controller?.asrTest;
                 setAssistantControlDisabled(asrCancel,controller?.asrTest?.signal.aborted===true,'正在取消识别测试');

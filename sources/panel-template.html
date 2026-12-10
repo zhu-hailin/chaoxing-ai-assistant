@@ -87,7 +87,7 @@
           #course-verification-open{flex:none;border:0;background:transparent;color:var(--accent);padding:2px 0;font-size:12px;white-space:nowrap}
         </style>
         <div id="panel" hidden data-active-view="questions">
-          <header class="head"><div class="head-title"><img class="head-logo" src="__PANEL_LOGO_ICON__" width="24" height="24" alt="" aria-hidden="true" draggable="false"><strong>学习通AI助手 v1.34.5</strong><span id="course-mode-badge" class="course-mode-badge" hidden>课程模式</span></div><div class="head-actions">
+          <header class="head"><div class="head-title"><img class="head-logo" src="__PANEL_LOGO_ICON__" width="24" height="24" alt="" aria-hidden="true" draggable="false"><strong>学习通AI助手 v1.34.6</strong><span id="course-mode-badge" class="course-mode-badge" hidden>课程模式</span></div><div class="head-actions">
             <button type="button" id="download-update" class="secondary" title="下载更新" aria-label="下载更新" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
             <button type="button" id="github" class="secondary" title="GitHub 项目主页" aria-label="GitHub 项目主页"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.558 21.923c.563.104.768-.244.768-.543v-2.096c-3.13.68-3.791-1.329-3.791-1.329-.512-1.3-1.25-1.646-1.25-1.646-1.022-.699.077-.685.077-.685 1.25.08 1.725 1.25 1.725 1.25 1.005 1.722 2.637 1.254 3.279.936.102-.728.393-1.255.715-1.507-2.499-.284-5.126-1.25-5.126-5.566 0-1.25.44-2.232 1.25-3.02-.116-.285-.503-1.43.111-2.98 0 0 .945-.302 3.094 1.253a10.78 10.78 0 0 1 5.625 0c2.149-1.455 3.092-1.253 3.092-1.253.615 1.55.228 2.695.112 2.98.722.788 1.259 1.79 1.259 3.02 0 4.327-2.631 5.279-5.138 5.558.404.35.763 1.04.763 2.097v3.078c0 .302.203.653.774.542A11.252 11.252 0 0 0 12 .75Z"/></svg></button>
             <button type="button" id="about-toggle" class="secondary" aria-label="项目介绍" aria-haspopup="dialog" aria-controls="about" aria-expanded="false" title="项目介绍">?</button>
@@ -170,14 +170,17 @@
                   <div class="settings-block">
                     <h3 class="settings-section-title">语音识别<span class="settings-experimental">听力题</span></h3>
                     <p class="note">听力题会读取题干中的音频，优先转写为文字后交给当前模型；超长音频会在静音点附近自动切成约 2 分钟的小段，逐段识别后拼接。未配置识别时会按下方开关尝试把音频直接发给支持音频输入的模型。音频与转写内容会发送到对应服务。</p>
-                    <div class="row settings-field"><label for="asr-format">请求格式</label><select id="asr-format"></select></div>
-                    <div class="row"><input id="asr-base" type="url" placeholder="https://api.xiaomimimo.com/v1" autocomplete="off" /></div>
-                    <div class="row"><input id="asr-model" type="text" placeholder="mimo-v2.5-asr / whisper-1" autocomplete="off" /></div>
-                    <div class="row"><input id="asr-key" type="password" maxlength="4096" placeholder="输入识别服务 API Key（无需鉴权可留空）" autocomplete="new-password" spellcheck="false" /></div>
-                    <div class="row settings-field"><label for="asr-auth">鉴权</label><select id="asr-auth"></select><label for="asr-language" class="setting-label">语言</label><select id="asr-language"></select></div>
-                    <div class="row"><button type="button" id="asr-save" class="secondary">保存识别配置</button><button type="button" id="asr-clear" class="secondary">清除 Key</button><span id="asr-status" class="note settings-inline-status" role="status"></span></div>
-                    <div class="row"><button type="button" id="asr-test" class="secondary">测试识别</button><button type="button" id="asr-test-cancel" class="secondary" hidden>取消测试</button><span id="asr-test-status" class="note settings-inline-status" role="status" aria-live="polite">尚未测试</span></div>
-                    <div class="row"><label class="check-label"><input id="audio-direct" type="checkbox" /> 当前聊天模型支持音频输入（未配置识别时直传）</label></div>
+                    <div id="asr-settings"></div>
+                    <template id="asr-template">
+                      <div class="row settings-field"><label for="asr-format">请求格式</label><select id="asr-format"></select></div>
+                      <div class="row"><input id="asr-base" type="url" aria-label="识别接口地址" placeholder="https://api.xiaomimimo.com/v1" autocomplete="off" /></div>
+                      <div class="row"><input id="asr-model" type="text" aria-label="识别模型 ID" placeholder="mimo-v2.5-asr / whisper-1" autocomplete="off" /></div>
+                      <div class="row"><input id="asr-key" type="password" aria-label="识别服务 API Key" maxlength="4096" placeholder="输入识别服务 API Key（无需鉴权可留空）" autocomplete="new-password" spellcheck="false" /></div>
+                      <div class="row settings-field"><label for="asr-auth">鉴权</label><select id="asr-auth"></select><label for="asr-language" class="setting-label">语言</label><select id="asr-language"></select></div>
+                      <div class="row"><button type="button" id="asr-save" class="secondary">保存识别配置</button><button type="button" id="asr-clear" class="secondary">清除 Key</button><span id="asr-status" class="note settings-inline-status" role="status"></span></div>
+                      <div class="row"><button type="button" id="asr-test" class="secondary">测试识别</button><button type="button" id="asr-test-cancel" class="secondary" hidden>取消测试</button><span id="asr-test-status" class="note settings-inline-status" role="status" aria-live="polite">尚未测试</span></div>
+                      <div class="row"><label class="check-label"><input id="audio-direct" type="checkbox" /> 未配置识别或转写失败时，允许向当前聊天模型发送音频</label></div>
+                    </template>
                     <p class="note">小米 MiMo：选择 Chat Completions，地址 https://api.xiaomimimo.com/v1，模型 mimo-v2.5-asr，鉴权可用 api-key；OpenAI Whisper、SiliconFlow、Groq 选择音频转写格式。未预先授权的主机名请加入篡改猴用户域名白名单。测试识别会发送一段静音测试音频。</p>
                   </div>
                 </section>

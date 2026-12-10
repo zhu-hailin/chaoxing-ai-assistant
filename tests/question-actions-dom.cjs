@@ -222,6 +222,39 @@ const cx=(error,code)=>error?.cxCode===code;
    const summary=await f.a.executeQuestionActions(f.a.planQuestionActions(f.snapshot(),[answer('215393175',['F','A','C'])]));assert.equal(summary.filled,1);assert.deepEqual(f.clicks,['F','A','C']);assert.equal(f.d.getElementById('answer215393175').value,'CAE');assert.deepEqual([...f.d.querySelectorAll('.check_answer')].map(node=>node.textContent),['A','C','F']);assert.equal(f.d.querySelectorAll('[aria-checked=true]').length,3);
   }finally{f.close();}
  });
+ await test('mooc2 阅读理解按小题控件识别选项并保留独立题干',()=>{
+  const parentId='215393175';
+  const subQuestion=(suffix,stem)=>{
+   const qid=parentId+suffix;
+   const options=['A','B'].map(key=>`<div class="workTextWrap" qid="${qid}" qtype="19" onclick="addChoice(this);"><span class="num_option" data="${key}">${key}</span><div class="answer_p">选项 ${key}</div></div>`).join('');
+   return `<div class="stem_answer"><h4 class="question-stem">${stem}</h4>${options}<input type="hidden" id="answer${qid}"></div>`;
+  };
+  const html=`<div class="questionLi singleQuesId" data="${parentId}" typename="阅读理解"><h3 class="mark_name">共用材料</h3><div class="readComprehensionQues">${subQuestion('a1234567','第一问')}${subQuestion('b1234567','第二问')}</div></div>`;
+  const f=mooc2Fixture(html);
+  try {
+   const snap=f.snapshot(),questions=f.a.buildQuestionRequestUnits(snap.graph).questions;
+   assert.equal(questions.length,2);
+   assert.match(questions[1].question,/共用材料\s+第二问/);
+   for(const question of questions) {
+    assert.equal(question.type,'single');
+    assert.deepEqual(Array.from(question.options,option=>option.key),['A','B']);
+    assert.equal(snap.bindings.get(question.id).mooc2.valid,true);
+   }
+  }finally{f.close();}
+ });
+ await test('mooc2 普通单选保持原有 role 和 qtype 校验',()=>{
+  for(const attribute of ['role','qtype']) {
+   const f=mooc2Fixture();
+   try {
+    for(const row of f.d.querySelectorAll('.answerBg')) {
+     if(attribute==='role')row.removeAttribute('role');
+     else row.setAttribute('qtype','19');
+    }
+    const snap=f.snapshot();
+    assert.equal(snap.bindings.get('215393175').mooc2.valid,false);
+   }finally{f.close();}
+  }
+ });
  await test('mooc2判断题沿用实际显示字母，不把内部data当模型key',async()=>{
   const f=mooc2Fixture(mooc2Question('215393175','判断题',2));try{
    assert.equal(f.snapshot().graph.questions[0].type,'judge');const summary=await f.a.executeQuestionActions(f.a.planQuestionActions(f.snapshot(),[answer('215393175',['A'])]));assert.equal(summary.filled,1);assert.equal(f.d.getElementById('answer215393175').value,'C');assert.deepEqual(f.clicks,['A']);

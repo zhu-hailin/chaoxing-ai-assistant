@@ -7,6 +7,10 @@
         }
         const error = new Error(message); error.code = 'CX-PAR-006'; error.cxCode = 'CX-PAR-006'; return error;
     }
+    async function questionMediaDigest(bytes,doc) {
+        const subtle=doc.defaultView?.crypto?.subtle;
+        return subtle ? [...new Uint8Array(await subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('') : null;
+    }
     const MAX_IMAGE_BYTES = 32 * 1024 * 1024;
     const MAX_AUDIO_BYTES = 48 * 1024 * 1024;
     const AUDIO_CHUNK_SECONDS = 120;
@@ -344,8 +348,7 @@
         const mime = sniffImageMime(bytes), dataUrl = bytesDataUrl(bytes,mime);
         const {width,height} = await decodeMediaSize(dataUrl,doc,signal);check();
         if (width > 8192 || height > 8192) throw questionMediaError('图片单边尺寸超过 8192 像素');
-        const subtle = doc.defaultView.crypto?.subtle;
-        const digest = subtle ? [...new Uint8Array(await subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('') : null;
+        const digest=await questionMediaDigest(bytes,doc);
         check();return Object.freeze({mime,dataUrl,byteLength:bytes.length,width,height,digest});
     }
     async function prepareQuestionMedia(media, report = () => {}, checkCurrent = () => {}, doc = document, {signal, prepared = new Map(), contentCache, imageNodes = new Map(), concurrency = 2} = {}) {
@@ -488,7 +491,7 @@
             const inner=frame?.contentDocument;
             if(!inner)return '';
             const audio=inner.querySelector('audio');
-            return audio ? audio.currentSrc || audio.getAttribute('src') || audio.querySelector('source[src]')?.getAttribute('src') || '' : '';
+            return audio ? audio.currentSrc || audio.src || audio.querySelector('source[src]')?.src || '' : '';
         } catch {return '';}
     }
     function findAudioFrame(doc, objectId) {
@@ -546,9 +549,10 @@
             if(bytes.length>MAX_AUDIO_BYTES)throw questionMediaError(`听力音频超过 ${Math.floor(MAX_AUDIO_BYTES/1024/1024)} MiB`,'read-audio');
             const mime=sniffAudioMime(bytes);
             if(!mime)throw questionMediaError('听力音频格式不支持（支持 MP3、WAV、M4A、OGG、WebM）','read-audio');
+            const digest=await questionMediaDigest(bytes,doc);check();
             const dataUrl=bytesDataUrl(bytes,mime);
             prepared.set(descriptor.id,Object.freeze({id:descriptor.id,mime,format:audioFormat(mime),dataUrl,
-                base64:dataUrl.slice(dataUrl.indexOf(',')+1),byteLength:bytes.length,durationSeconds,objectId:descriptor.objectId || '',src:descriptor.src || ''}));
+                base64:dataUrl.slice(dataUrl.indexOf(',')+1),byteLength:bytes.length,durationSeconds,digest,objectId:descriptor.objectId || '',src:descriptor.src || ''}));
         }
         return prepared;
     }
@@ -556,54 +560,33 @@
         const binary=atob(String(value || ''));
         return Uint8Array.from(binary,character=>character.charCodeAt(0));
     }
-    function requestAudioForm({url,key,auth,form,timeout=180000,signal}) {
-        const fail=(message,code,status)=>{
-            const error=requestFailure('',code,status);error.message=message;return error;
-        };
-        return new Promise((resolve,reject)=>{
-            const headers={};
-            if(key) {if(auth==='api-key')headers['api-key']=key;else headers.Authorization=`Bearer ${key}`;}
-            let handle,settled=false;
-            const finish=(callback,value)=>{if(settled)return;settled=true;signal?.removeEventListener('abort',abort);callback(value);};
-            const abort=()=>{finish(reject,cancelledError());try{handle?.abort?.();}catch{}};
-            signal?.addEventListener('abort',abort,{once:true});
-            try {handle=GM_xmlhttpRequest({method:'POST',url,headers,data:form,timeout,
-                onload(response) {
-                    if(settled)return;
-                    const status=Number(response.status);
-                    if(Number.isInteger(status)&&status>=100&&(status<200||status>=300))return finish(reject,fail(`语音识别失败 (HTTP ${status})`,'HTTP',status));
-                    if(!Number.isInteger(status)||status<200||status>=300)return finish(reject,fail('语音识别请求失败','NETWORK'));
-                    let value;
-                    try {value=JSON.parse(response.responseText);}catch {value=response.responseText;}
-                    finish(resolve,value);
-                },
-                onerror:()=>finish(reject,fail('语音识别网络请求失败','NETWORK')),
-                ontimeout:()=>finish(reject,fail('语音识别超时','TIMEOUT')),
-                onabort:()=>finish(reject,cancelledError())
-            });}catch(error){finish(reject,error);}
-            if(signal?.aborted)abort();
-        });
-    }
     async function transcribeAudioBytes(configuration, asset, {signal, allowEmpty=false}={}) {
+        const headerKey=configuration.auth==='api-key';
+        const request={method:'POST',key:headerKey?'':configuration.key,
+            extraHeaders:headerKey&&configuration.key?{'api-key':configuration.key}:{},
+            timeout:180000,signal,fixedEndpoint:true};
+        const language=configuration.language==='auto'?'':configuration.language;
+        let response,text;
         if(configuration.format==='transcriptions') {
             const form=new FormData();
             form.append('file',new Blob([base64Bytes(asset.base64)],{type:asset.mime}),`audio.${asset.format || 'mp3'}`);
             form.append('model',configuration.model);
-            if(configuration.language&&configuration.language!=='auto')form.append('language',configuration.language);
+            if(language)form.append('language',language);
             form.append('response_format','json');
-            const response=await requestAudioForm({url:`${configuration.baseURL}/audio/transcriptions`,key:configuration.key,auth:configuration.auth,form,signal});
-            const text=typeof response?.text==='string'?response.text.trim():typeof response==='string'?response.trim():'';
-            if(!text&&!allowEmpty)throw questionMediaError('语音识别未返回文字','transcribe');
-            return text;
+            response=await requestJSON({...request,url:`${configuration.baseURL}/audio/transcriptions`,form});
+            text=response?.text;
+        } else {
+            const data={model:configuration.model,stream:false,
+                messages:[{role:'user',content:[{type:'input_audio',input_audio:{data:asset.base64,format:asset.format}}]}],
+                ...(language?{asr_options:{language}}:{})};
+            response=await requestJSON({...request,url:`${configuration.baseURL}/chat/completions`,data});
+            const choice=response?.choices?.[0];
+            if(choice?.finish_reason && choice.finish_reason!=='stop')
+                throw questionMediaError('语音识别未正常结束，无法使用不完整的转写','transcribe');
+            text=choice?.message?.content;
         }
-        const payload={model:configuration.model,stream:false,
-            messages:[{role:'user',content:[{type:'input_audio',input_audio:{data:asset.base64,format:asset.format}}]}],
-            ...(configuration.language&&configuration.language!=='auto'?{asr_options:{language:configuration.language}}:{})};
-        const response=await requestJSON({method:'POST',url:`${configuration.baseURL}/chat/completions`,
-            key:configuration.auth==='api-key'?'':configuration.key,
-            extraHeaders:configuration.auth==='api-key'?{'api-key':configuration.key}:{},
-            data:payload,timeout:180000,signal});
-        const text=typeof response?.choices?.[0]?.message?.content==='string'?response.choices[0].message.content.trim():'';
+        if(response?.error || typeof text!=='string')throw questionMediaError('语音识别响应缺少有效转写字段','transcribe');
+        text=text.trim();
         if(!text&&!allowEmpty)throw questionMediaError('语音识别未返回文字','transcribe');
         return text;
     }
@@ -661,7 +644,7 @@
         const points=[0];let start=0;
         while(total-start>AUDIO_CHUNK_MAX_SECONDS) {
             const target=Math.min(start+AUDIO_CHUNK_SECONDS,total-AUDIO_CHUNK_MIN_SECONDS);
-            const from=Math.max(start+AUDIO_CHUNK_MIN_SECONDS,target-5),to=Math.min(total,target+5);
+            const from=Math.max(start+AUDIO_CHUNK_MIN_SECONDS,target-5),to=Math.min(total-AUDIO_CHUNK_MIN_SECONDS,target+5);
             let best=target,bestEnergy=Infinity;
             const half=Math.max(1,Math.floor(0.025*rate));
             for(let time=from;time<=to;time+=0.05) {
@@ -670,11 +653,9 @@
                 for(let index=Math.max(0,center-half);index<Math.min(mono.length,center+half);index++)energy+=mono[index]*mono[index];
                 if(energy<bestEnergy){bestEnergy=energy;best=time;}
             }
-            if(best-start<AUDIO_CHUNK_MIN_SECONDS)best=start+AUDIO_CHUNK_SECONDS;
             points.push(best);start=best;
         }
-        if(total-start<AUDIO_CHUNK_MIN_SECONDS&&points.length>1)points[points.length-1]=total;
-        else points.push(total);
+        points.push(total);
         return points;
     }
     function encodeMonoWav(mono,rate,start,end) {
@@ -719,12 +700,12 @@
             const chunk={mime:'audio/wav',format:'wav',base64:bytesBase64(wav),byteLength:wav.length};
             report(`正在识别第 ${index+1}/${count} 段音频…`,'transcribing-audio');
             let piece;
-            try {piece=await transcribeAudioBytes(configuration,chunk,{signal});}
+            try {piece=await transcribeAudioBytes(configuration,chunk,{signal,allowEmpty:true});}
             catch(error) {
                 if(Number(error?.status)!==429)throw error;
                 report('识别接口限流，等待 60 秒后重试当前分段…','transcribing-audio');
                 await analysisDelay(60000,signal);
-                piece=await transcribeAudioBytes(configuration,chunk,{signal});
+                piece=await transcribeAudioBytes(configuration,chunk,{signal,allowEmpty:true});
             }
             if(piece)transcript+=(transcript?'\n':'')+piece;
             if(index<count-1)await analysisDelay(AUDIO_CHUNK_DELAY_MS,signal);

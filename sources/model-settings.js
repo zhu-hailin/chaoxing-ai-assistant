@@ -11,13 +11,16 @@
             option.value=value;option.textContent=labels[value] || value;select.append(option);
         }
     }
+    function audioDirectTarget(cfg) {
+        return JSON.stringify([cfg.provider,cfg.baseURL,cfg.model]);
+    }
     function readModelConfiguration() {
         const cfg=readProviderConfiguration();
         return {...cfg,videoInfoEnabled:get(KEY_AUTO_CONTEXT,true)!==false,analysisConcurrency:analysisConcurrency(get(KEY_ANALYSIS_CONCURRENCY,3)),
             streamOutput:get(KEY_STREAM_OUTPUT,false)===true,allowIncompleteOptions:get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true,
             forceBestOption:get(KEY_FORCE_BEST_OPTION,false)===true,requestTimeout:Math.round(configuredRequestTimeout(180000)/1000),
             externalSearch:readExternalSearchConfiguration(),audioTranscription:readAudioTranscriptionConfiguration(),
-            audioDirect:get(KEY_AUDIO_DIRECT,false)===true};
+            audioDirect:cfg.configured && get(KEY_AUDIO_DIRECT_TARGET,'')===audioDirectTarget(cfg)};
     }
     function refreshModelCapabilities(shadow, busy = false) {
         const cfg = readModelConfiguration();
@@ -44,6 +47,11 @@
             externalStatus.textContent=`${external.providerName} · ${externalState}`;
         }
         const tested=cfg.provider==='custom' ? typeof verifiedModelImages==='function' && verifiedModelImages(cfg.provider,cfg.model,cfg.baseURL) : caps.imageEvidence==='image-test';
+        const direct=panelView?.audioSettings.getElementById('audio-direct');
+        if(direct) {
+            direct.checked=cfg.audioDirect;
+            setAssistantControlDisabled(direct,busy || !cfg.configured,busy?busyReason:'请先保存当前聊天模型配置');
+        }
         const label = tested ? '视觉（已通过图片识别测试）' : cfg.provider === 'custom' ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
             : caps.known ? (cfg.images ? '视觉：可分析题干和选项中的图片' : '文本：图片题将保留待核对') : '图片能力未确认：图片题将保留待核对';
         shadow.getElementById('auto-context').checked = cfg.videoInfoEnabled;
@@ -62,7 +70,7 @@
         refreshCredentialEditor(cfg);
         if(fetchedModels){rememberProviderModelList(cfg,fetchedModels);cfg=readModelConfiguration();}
         const provider = getModelProvider(cfg.provider);
-        const el = id => shadow.getElementById(id), doc = panelView.host.ownerDocument;
+        const el = id => shadow.getElementById(id) || panelView.audioSettings.getElementById(id), doc = panelView.host.ownerDocument;
         el('provider').value = cfg.provider;
         el('api-key-status').textContent = cfg.credentialNeedsApproval ? '自定义接口地址尚未授权，请重新输入并保存 API Key' : cfg.key ? `${provider.name} Key 已保存` : `${provider.name} 尚未配置 API Key`;
         el('preset-model-block').hidden = cfg.provider === 'custom';
@@ -124,10 +132,9 @@
         el('asr-auth').value=audio.auth;
         renderProtocolOptions(el('asr-language'),['auto','en','zh'],AUDIO_LANGUAGE_LABELS,doc);
         el('asr-language').value=audio.language;
-        el('audio-direct').checked=cfg.audioDirect;
         const asrStatus=el('asr-status');
         if(asrStatus)asrStatus.textContent=audio.ready?`已配置：${AUDIO_FORMAT_LABELS[audio.format]}${audio.key?'':'（未设置 Key）'}`
-            :audio.baseURL||audio.model?'配置不完整：请填写接口地址和模型后保存':'未配置：听力题将跳过或尝试音频直传';
+            :audio.baseURL||audio.model?'请核对接口地址和模型，重新输入所需的 Key 后保存':'未配置：听力题将跳过或尝试音频直传';
         el('analysis-concurrency').value = cfg.analysisConcurrency;
         refreshModelCapabilities(shadow, ctl.state.busy || courseRunActive());
     }

@@ -28,7 +28,7 @@
         return {id:Symbol('analysis'),diagnosticTaskId:newAssistantDiagnosticTaskId(),snapshot,configuration:analysisConfiguration(settings),settings:Object.freeze({...settings}),
             originCourseIdentity:analysisTaskCourseIdentity(snapshot?.doc || document),
             concurrency:analysisConcurrency(settings.analysisConcurrency),execution:0,resultsByQuestion:new Map(),retryGate:{notBefore:0,failures:0,paused:false},
-            autoPrefill,status:'preparing',operation:null,configurationChanged:false,abortController:new AbortController(),preparedMedia:new Map(),contentCache:new Map(),imageDigests:new Map(),preparedAudio:new Map(),audioTranscripts:new Map(),answerPolicies:new Map(),batches:[],skippedQuestions:[]};
+            autoPrefill,status:'preparing',operation:null,configurationChanged:false,abortController:new AbortController(),preparedMedia:new Map(),contentCache:new Map(),mediaDigests:new Map(),preparedAudio:new Map(),audioTranscripts:new Map(),answerPolicies:new Map(),batches:[],skippedQuestions:[]};
     }
     function checkAnalysisTask(task) {
         throwIfAborted(task.abortController.signal);
@@ -116,7 +116,7 @@
         const total=result.analysisProgress.total;
         const grouped=(task.requestSnapshot||task.snapshot).questions.some(question=>question.ueditorBlankGroup);
         const mediaPreviews=Object.fromEntries([...task.preparedMedia].filter(([,value])=>['svg','canvas'].includes(value.kind) && /^data:image\/png;base64,/.test(value.dataUrl || '')).map(([id,value])=>[id,value.dataUrl]));
-        controller.output({version: '1.34.5',schemaVersion:task.snapshot.schemaVersion,questions:task.snapshot.questions,media:task.snapshot.media,mediaPreviews,
+        controller.output({version: ASSISTANT_VERSION,schemaVersion:task.snapshot.schemaVersion,questions:task.snapshot.questions,media:task.snapshot.media,mediaPreviews,
             restoredReadOnly:task.restoredReadOnly===true,
             model:task.configuration.model,thinking:task.configuration.thinking,searchEnabled:task.configuration.search,total:task.snapshot.questions.length,
             ...details,...(answers.length || complete ? {answers} : {}),analysisProgress:{...result.analysisProgress,status:task.status,completed:result.analyzedCount,total,
@@ -169,6 +169,30 @@
         const contentCache=progress?.contentCache || new Map();
         const preparedAudio=progress?.preparedAudio || new Map();
         const audioTranscripts=progress?.audioTranscripts || new Map();
+        const audioPreparation=new Map();
+        const audioDirect=settings.audioDirect===true,asr=settings.audioTranscription;
+        const doc=snapshot.doc || document;
+        const prepareAudio=async (descriptor,number)=>{
+            await retry(()=>prepareQuestionAudio([descriptor],report,check,doc,{signal:abort.signal,prepared:preparedAudio}),'preparing-audio');
+            check();
+            if(audioTranscripts.has(descriptor.id))return;
+            const asset=preparedAudio.get(descriptor.id);
+            if(asr?.ready) {
+                report(`正在识别第 ${number} 题的听力音频…`,'transcribing-audio');
+                try {
+                    const text=await retry(()=>transcribeAudioAsset(asr,asset,{signal:abort.signal,doc,report}),'transcribing-audio');
+                    check();audioTranscripts.set(descriptor.id,text);
+                    return;
+                } catch(error) {
+                    check();
+                    if(!audioDirect)throw questionMediaError(`语音识别失败：${error.message}`,'transcribe');
+                    report('转写失败，将使用已授权的音频直传','preparing-audio');
+                }
+            }
+            if(!audioDirect)throw questionMediaError('听力题需要配置语音识别或开启音频直传','prepare-audio');
+            if(asset.base64.length>20*1024*1024)
+                throw questionMediaError('音频过长，无法直传；请配置语音识别以自动分段','prepare-audio');
+        };
         const imageNodes=new Map([...(snapshot.bindings?.values() || [])].flatMap(binding=>[...(binding.imageNodes || [])]));
         const records=progress?.batches.length?progress.batches:splitQuestionBatches(snapshot.questions)
             .map(questions=>({questions,status:'pending',evidence:{},result:null,error:null}));
@@ -209,38 +233,17 @@
                             const kinds=(snapshot.media || []).filter(item=>audioIds.has(item.id)).map(item=>item.kind || '?');
                             throw questionMediaError(`听力音频引用不一致（${descriptors.length}/${audioIds.size}，媒体类型：${kinds.join('、') || '未找到'}）`,'prepare-audio');
                         }
-                        await retry(()=>prepareQuestionAudio(descriptors,report,check,snapshot.doc || document,
-                            {signal:abort.signal,prepared:preparedAudio}),'preparing-audio');
-                        check();
-                        const asr=settings.audioTranscription?.ready ? settings.audioTranscription : readAudioTranscriptionConfiguration();
-                        const audioDirect=settings.audioDirect===true || get(KEY_AUDIO_DIRECT,false)===true;
-                        if(asr?.ready) {
-                            for(const descriptor of descriptors) {
-                                if(audioTranscripts.get(descriptor.id))continue;
-                                const asset=preparedAudio.get(descriptor.id);
-                                if(!asset)throw questionMediaError('听力音频读取不完整，请重新分析','prepare-audio');
-                                report(concurrency>1?'正在识别听力音频…':`正在识别第 ${record.questions[0].number} 题听力音频…`,'transcribing-audio');
-                                try {audioTranscripts.set(descriptor.id,await retry(()=>transcribeAudioAsset(asr,asset,{signal:abort.signal,
-                                    doc:snapshot.doc || document,report:(message,phase)=>report(message,phase)}),'transcribing-audio'));}
-                                catch(error) {
-                                    check();
-                                    // 用户同时启用了直传时，转写失败仍可把音频交给支持音频的聊天模型。
-                                    if(!audioDirect)throw error;
-                                    report(`音频转写失败，已改为随题目直传音频：${error.message}`,'preparing-audio');
-                                    break;
-                                }
-                            }
-                        } else if(!audioDirect) throw questionMediaError('听力题需要配置语音识别或开启音频直传','prepare-audio');
-                        else for(const descriptor of descriptors) {
-                            const asset=preparedAudio.get(descriptor.id);
-                            if(asset && asset.base64.length>20*1024*1024)
-                                throw questionMediaError('音频过长，直传可能失败；请配置语音识别以自动分段','prepare-audio');
+                        for(const descriptor of descriptors) {
+                            if(!audioPreparation.has(descriptor.id))
+                                audioPreparation.set(descriptor.id,prepareAudio(descriptor,record.questions[0].number));
+                            await audioPreparation.get(descriptor.id);
+                            check();
                         }
                     }
                 },
-                onFatal:cancel,onRetry:()=>settings.onModelRetry?.(),onError:(error,record)=>{
+                onFatal:cancel,onRetry:()=>settings.onModelRetry?.(),onError:(error,record,stage)=>{
                     recordCxDiagnostic(error,{module:'analysis',operation:'solve',taskId:settings.diagnosticTaskId});
-                    report(`第 ${record?.questions?.[0]?.number ?? '?'} 题准备失败：${error.message}`,'error');
+                    report(`第 ${record.questions[0].number} 题${stage==='prepare'?'准备':'分析'}失败：${error.message}`,'error');
                 },onChange:()=>{
                     check();onBatchComplete();
                     if(!progress)onProgress(questionResultProjection(snapshot,collectBatchResults(snapshot,records,skippedQuestions,false,policies,resultsByQuestion)));
@@ -248,10 +251,10 @@
                 onSuccess:record=>{
                     check();
                     for(const answer of record.result.answers)resultsByQuestion.set(answer.id,{...answer,answer:[...answer.answer]});
-                    if(progress)for(const id of new Set(record.questions.flatMap(questionImageIds))) {
-                        const digest=prepared.get(id)?.digest;
+                    if(progress)for(const id of new Set(record.questions.flatMap(q=>[...questionImageIds(q),...(q.audioIds || [])]))) {
+                        const digest=(prepared.get(id) || preparedAudio.get(id))?.digest;
                         if(/^[a-f0-9]{64}$/.test(digest || '')) {
-                            progress.imageDigests.set(id,digest);
+                            progress.mediaDigests.set(id,digest);
                             if(progress.restoredReadOnly)progress.restoredMediaDigests[id] ??= digest;
                         }
                     }
@@ -259,7 +262,7 @@
                 },
                 execute:async record=>{
                     const question=record.questions[0],model=resolveQuestionModel(settings.model,question);record.model=model;
-                    const config={...settings,model,signal:abort.signal,audioAssets:preparedAudio,audioTranscripts:audioTranscripts,
+                    const config={...settings,model,signal:abort.signal,audioAssets:audioDirect?preparedAudio:undefined,audioTranscripts,
                         onStream:settings.streamAnalysis!==true || settings.streamOutput!==true ? null
                             : delta=>reportModelStream({taskId:settings.diagnosticTaskId,questionId:question.id,number:question.number},delta)};
                     record.phase='solve';record.restoredUsage=null;
@@ -346,7 +349,10 @@
         } catch(error) {invalidateAnalysisTask(error.message);ctl.report(error.message,'error');return;}
         if(useCurrentSettings) {
             if(!settings.configured){ctl.report('请先保存当前模型配置','error');return;}
-            task.settings=Object.freeze({...settings});task.configuration=analysisConfiguration(settings);task.configurationChanged=false;
+            const configuration=analysisConfiguration(settings);
+            if(JSON.stringify(task.configuration.audioTranscription)!==JSON.stringify(configuration.audioTranscription))
+                task.audioTranscripts.clear();
+            task.settings=Object.freeze({...settings});task.configuration=configuration;task.configurationChanged=false;
             task.autoPrefill=false;
             task.snapshot.courseContext=settings.videoInfoEnabled?captureCurrentCourseContext(task.snapshot.doc || document):[];
             for(const record of task.batches)if(record.status!=='success' && analysisRecordSelected(record,questionIds))record.evidence={};

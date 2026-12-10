@@ -2950,13 +2950,8 @@ Typr["U"] = {
     const KEY_EXTERNAL_SEARCH_PROVIDER = 'cx_external_search_provider';
     const KEY_EXTERNAL_SEARCH_COUNT = 'cx_external_search_count';
     const KEY_EXTERNAL_SEARCH_FAILURE = 'cx_external_search_failure';
-    const KEY_ASR_FORMAT = 'cx_asr_format';
-    const KEY_ASR_BASE_URL = 'cx_asr_base_url';
-    const KEY_ASR_MODEL = 'cx_asr_model';
-    const KEY_ASR_KEY = 'cx_asr_key';
-    const KEY_ASR_LANGUAGE = 'cx_asr_language';
-    const KEY_ASR_AUTH = 'cx_asr_auth';
-    const KEY_AUDIO_DIRECT = 'cx_audio_direct';
+    const KEY_ASR_SETTINGS = 'cx_asr_settings';
+    const KEY_AUDIO_DIRECT_TARGET = 'cx_audio_direct_target';
     // 上游无内置联网时，按统一格式接入第三方搜索；Key 与地址按服务商分别保存。
     const EXTERNAL_SEARCH_PROVIDERS = Object.freeze([
         {id:'tavily',name:'Tavily',baseURL:'https://api.tavily.com',keyRequired:true},
@@ -3006,28 +3001,32 @@ Typr["U"] = {
         let url;
         try {url=new URL(String(value ?? '').trim());}
         catch {throw new Error('请输入有效的语音识别接口地址');}
-        const local=['localhost','127.0.0.1','::1'].includes(url.hostname);
+        const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
         if(!(url.protocol==='https:'||url.protocol==='http:'&&local) || !url.hostname || url.username || url.password || url.search || url.hash)
             throw new Error('语音识别接口需使用 HTTPS（本机地址可用 HTTP），且地址不能包含账号、查询参数或锚点');
         return url.href.replace(/\/+$/,'');
     }
     function readAudioTranscriptionConfiguration() {
-        const format=get(KEY_ASR_FORMAT,'chat')==='transcriptions'?'transcriptions':'chat';
-        const saved=String(get(KEY_ASR_BASE_URL,'') || '').trim();
+        const saved=get(KEY_ASR_SETTINGS,null);
+        // 旧识别配置只作为编辑草稿。未绑定地址的 Key 需要重新输入。
+        const fields=saved || {
+            format:get('cx_asr_format','chat'),baseURL:get('cx_asr_base_url',''),model:get('cx_asr_model',''),
+            language:get('cx_asr_language','auto'),auth:get('cx_asr_auth','bearer')
+        };
         let baseURL='';
-        if(saved) {
-            try {baseURL=normalizeAudioBaseURL(saved);}
+        if(fields.baseURL) {
+            try {baseURL=normalizeAudioBaseURL(fields.baseURL);}
             catch {baseURL='';}
         }
-        const model=String(get(KEY_ASR_MODEL,'') || '').trim();
-        const key=String(get(KEY_ASR_KEY,'') || '').trim();
-        const language=['auto','zh','en'].includes(get(KEY_ASR_LANGUAGE,'auto'))?get(KEY_ASR_LANGUAGE,'auto'):'auto';
-        const auth=get(KEY_ASR_AUTH,'bearer')==='api-key'?'api-key':'bearer';
-        return {format,baseURL,model,key,language,auth,ready:Boolean(baseURL&&model)};
+        const format=fields.format==='transcriptions'?'transcriptions':'chat';
+        const model=String(fields.model || '').trim();
+        const key=baseURL?String(saved?.key || '').trim():'';
+        const language=['en','zh'].includes(fields.language)?fields.language:'auto';
+        const auth=fields.auth==='api-key'?'api-key':'bearer';
+        return {format,baseURL,model,key,language,auth,ready:Boolean(saved&&baseURL&&model)};
     }
     function audioQuestionAnalysisReady(settings) {
-        return settings?.audioTranscription?.ready===true || settings?.audioDirect===true
-            || readAudioTranscriptionConfiguration().ready===true || get(KEY_AUDIO_DIRECT,false)===true;
+        return settings?.audioTranscription?.ready===true || settings?.audioDirect===true;
     }
     const GARBLED = /[坁坅坆坈坉坋坌坍坒坓坔坕坖坘坙坢坣坥坧坩坫坬壢岼汸坳坰坱坴坯坲坺坶坻坸坹垁坾垀坿柆壟壚垇垈垐垎垍垊垉垌垏垔垑垕垓垖坽垗垚垘垙垛垜垝垥垟垤垞]/;
     const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -3087,7 +3086,7 @@ Typr["U"] = {
         if (questions.some(q => GARBLED.test(q.question) || q.options.some(o => GARBLED.test(o.text)))) {
             throw createCxError('CX-PAR-005',{module:'parser',operation:'font'});
         }
-        return { version: '1.34.6', schemaVersion: parsed.schemaVersion, total: questions.length, questions, media:parsed.media };
+        return { version: ASSISTANT_VERSION, schemaVersion: parsed.schemaVersion, total: questions.length, questions, media:parsed.media };
     }
 
     // 不缓存旧题目的 AI 结果到不同章节：预填前必须重新校验全部 ID、题干和选项。
@@ -3118,7 +3117,7 @@ Typr["U"] = {
         const delay = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now();
         return Number.isFinite(delay) && delay > 0 ? Math.min(delay, Number.MAX_SAFE_INTEGER) : 0;
     }
-    function requestJSON({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, externalSearch = false }) {
+    function requestJSON({ method, url, key, data, form, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, fixedEndpoint = false }) {
         return new Promise((resolve, reject) => {
             if (data !== undefined) assertRequestSize(data);
             const context={module:'request',operation:'request',requestId:`cx-request-${++assistantRequestSequence}`,taskId:diagnosticTaskId,method};
@@ -3129,17 +3128,17 @@ Typr["U"] = {
             if(signal?.aborted) {abort();return;}
             signal?.addEventListener('abort',abort,{once:true});
             // Tampermonkey 的匿名请求使用 fetch，浏览器可能不执行 details.timeout。
-            if(externalSearch&&timeout>0)deadline=setTimeout(()=>{
+            if(fixedEndpoint&&timeout>0)deadline=setTimeout(()=>{
                 finish(reject,requestFailure('','TIMEOUT',undefined,context));handle?.abort?.();
             },timeout);
             try { handle = GM_xmlhttpRequest({
                 method, url, timeout,
-                ...(externalSearch?{anonymous:true,redirect:'error'}:{}),
-                headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json', ...extraHeaders },
-                ...(data === undefined ? {} : { data: JSON.stringify(data) }),
+                ...(fixedEndpoint?{anonymous:true,redirect:'error'}:{}),
+                headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(form?{}:{'Content-Type':'application/json'}), ...extraHeaders },
+                ...(form ? {data:form} : data === undefined ? {} : {data:JSON.stringify(data)}),
                 onload(response) {
                     if(settled)return;
-                    if(externalSearch&&response.finalUrl&&response.finalUrl!==url)
+                    if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
                         return finish(reject,requestFailure('','NETWORK',undefined,context));
                     const status = Number(response.status);
                     // HTTP failure is primary even when its body is HTML or invalid JSON.
@@ -3165,7 +3164,7 @@ Typr["U"] = {
     }
 
     // SSE 流式请求：把思考与正文增量交给 onDelta，结束后返回与非流式兼容的响应对象。
-    function requestJSONStream({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, onDelta }) {
+    function requestJSONStream({ method, url, key, data, timeout = 90000, extraHeaders = {}, signal, diagnosticTaskId, fixedEndpoint = false, onDelta }) {
         return new Promise((resolve, reject) => {
             if (data !== undefined) assertRequestSize(data);
             const context={module:'request',operation:'request',requestId:`cx-request-${++assistantRequestSequence}`,taskId:diagnosticTaskId,method};
@@ -3308,6 +3307,8 @@ Typr["U"] = {
             };
             const complete=(response)=>{
                 if(settled)return;
+                if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
+                    return fail(requestFailure('','NETWORK',undefined,context));
                 loadResponse=response;
                 const status=Number(response.status);
                 if(Number.isInteger(status) && status>=100 && (status<200 || status>=300)) {
@@ -3326,10 +3327,13 @@ Typr["U"] = {
             }
             try { handle = GM_xmlhttpRequest({
                 method, url, timeout:timeoutEnabled?totalMs:0, responseType:'stream',
+                ...(fixedEndpoint?{anonymous:true,redirect:'error'}:{}),
                 headers: { Authorization:`Bearer ${key}`, 'Content-Type':'application/json', Accept:'text/event-stream', ...extraHeaders },
                 ...(data === undefined ? {} : { data: JSON.stringify(data) }),
                 onloadstart(response) {
                     if(settled)return;
+                    if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
+                        return fail(requestFailure('','NETWORK',undefined,context));
                     startStatus=Number(response.status)||0;
                     startHeaders=response.responseHeaders||'';
                     const stream=response.response;
@@ -3589,7 +3593,7 @@ Typr["U"] = {
             const request=externalSearchRequest(configuration,externalSearchQuery(q));
             let payload;
             try {
-                payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',externalSearch:true,
+                payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',fixedEndpoint:true,
                     timeout:configuredRequestTimeout(60000),data:request.data});
             } catch(error) {
                 error.message=`第${q.number}题外部搜索失败：${error.message}`;throw error;
@@ -3615,7 +3619,7 @@ Typr["U"] = {
         const limit=configuredRequestTimeout(30000);
         let payload;
         try {
-            payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',externalSearch:true,
+            payload=await requestJSON({signal,method:request.method,url:request.url,key:configuration.key || '',fixedEndpoint:true,
                 timeout:limit>0?Math.min(limit,60000):60000,data:request.data});
         } catch(error) {
             throw new Error(`外部搜索请求失败：${error.message}`);
@@ -3940,7 +3944,7 @@ Typr["U"] = {
                     record.materialReady=true; record.status='ready';
                 }).catch(error => {
                     if (fatal || signal?.aborted) { setError(record,fatal || error,'cancelled'); return; }
-                    setError(record,error,'failed'); onError(error, record);
+                    setError(record,error,'failed'); onError(error, record, 'prepare');
                     if (analysisFatalError(error)) stop(error);
                 }).finally(() => { preparing--; notify(); pump(); });
             }
@@ -3958,7 +3962,7 @@ Typr["U"] = {
                 }).catch(error => {
                     if (fatal || signal?.aborted) { setError(record, fatal || error, 'cancelled'); return; }
                     if (analysisFatalError(error)) { setError(record, error, 'failed'); stop(error); return; }
-                    onError(error);
+                    onError(error,record,'execute');
                     const policy = analysisRetryPolicy(error, retryTransient);
                     setError(record, error, error.analysisPaused ? 'cancelled' : 'failed');
                     if (error.analysisPaused) return;
@@ -4004,7 +4008,8 @@ Typr["U"] = {
         const key=await analysisCacheHash(JSON.stringify([url.origin,url.pathname,context.course,context.classroom,context.student,
             [...new Set(fields.map(([key,value])=>key.toLowerCase()+':'+value))].sort(),snapshot.questions.map(q=>q.id)]),doc);
         const questions=snapshot.questions.map(q=>({id:q.id,type:q.type,question:q.question,instructions:q.instructions,
-            options:q.options,blocks:q.blocks,imageIds:q.imageIds,contextImageIds:q.contextImageIds,audioIds:q.audioIds,responseUnits:q.responseUnits}));
+            options:q.options,blocks:q.blocks,imageIds:q.imageIds,contextImageIds:q.contextImageIds,
+            ...(q.audioIds?.length?{audioIds:q.audioIds}:{}),responseUnits:q.responseUnits}));
         const media=snapshot.media.map(item=>({id:item.id,src:item.src,kind:item.kind,contentSignature:item.contentSignature,objectId:item.objectId,
             groupId:item.groupId,sourceQuestionId:item.sourceQuestionId,sourceMaterialId:item.sourceMaterialId,location:item.location,optionKey:item.optionKey}));
         const fingerprint=await analysisCacheHash(JSON.stringify({questions,media}),doc);
@@ -4028,7 +4033,7 @@ Typr["U"] = {
         const snapshot=task.requestSnapshot || questionAnswerSnapshot(task.snapshot);
         const answers=[...task.resultsByQuestion.values()].map(entry=>({id:entry.id,answer:[...entry.answer],reason:entry.reason || ''}));
         const usage=Object.fromEntries(task.batches.filter(record=>record.status==='success').flatMap(record=>record.questions.map(q=>[q.id,record.restoredUsage || analysisRequestUsage(record)])));
-        const digests=Object.fromEntries(task.imageDigests || []);
+        const digests=Object.fromEntries(task.mediaDigests);
         const identity=await analysisCacheIdentity(snapshot);
         if(!identity || revision!==task.cacheRevision || epoch!==analysisCacheEpoch || get(KEY_ANALYSIS_CACHE_ENABLED,false)!==true || controller?.task!==task || task.status==='stale')return;
         checkSnapshot(task.snapshot);
@@ -4049,9 +4054,13 @@ Typr["U"] = {
             const root=extractQuestionSnapshot(document,{}, {checkCurrent:()=>{if(restoredTask)checkAnalysisTask(restoredTask);}}),snapshot=questionAnswerSnapshot(root),identity=await analysisCacheIdentity(snapshot);
             const saved=identity && recentAnalysisCache().find(item=>item.key===identity.key && item.fingerprint===identity.fingerprint);
             if(!saved){ctl.report(identity?'没有匹配的暂存结果':'当前页面缺少可靠的课程或测验身份','done');return;}
-            const ids=new Set(saved.answers.map(entry=>entry?.id)),questions=snapshot.questions.filter(q=>ids.has(q.id));
+            const digests=saved.digests && typeof saved.digests==='object'?saved.digests:{};
+            const unverifiableAudio=new Set(snapshot.questions.filter(q=>
+                (q.audioIds || []).some(id=>!/^[a-f0-9]{64}$/.test(digests[id] || ''))).map(q=>q.id));
+            const entries=saved.answers.filter(entry=>!unverifiableAudio.has(entry?.id));
+            const ids=new Set(entries.map(entry=>entry?.id)),questions=snapshot.questions.filter(q=>ids.has(q.id));
             if(!questions.length)throw createCxError('CX-RES-005',{module:'analysis',operation:'answers'});
-            const answers=normalize({answers:saved.answers},questions);
+            const answers=normalize({answers:entries},questions);
             if(answers.some(entry=>!entry.answer.length))throw createCxError('CX-RES-005',{module:'analysis',operation:'answers'});
             checkSnapshot(root);
             if(ctl.task!==previous)throw cancelledError();
@@ -4059,7 +4068,7 @@ Typr["U"] = {
             const task=createAnalysisTask(root,currentAnalysisSettings(),false);
             restoredTask=task;
             task.requestSnapshot=snapshot;task.status='restored';task.restoredReadOnly=true;task.restoredIdentity=identity;
-            task.restoredMediaDigests=saved.digests && typeof saved.digests==='object'?saved.digests:{};
+            task.restoredMediaDigests=digests;
             task.resultsByQuestion=new Map(answers.map(entry=>[entry.id,entry]));
             task.batches=splitQuestionBatches(snapshot.questions).map(questions=>{
                 const complete=questions.every(q=>task.resultsByQuestion.has(q.id));
@@ -4096,7 +4105,15 @@ Typr["U"] = {
             for(const id of ids) {
                 const expected=task.restoredMediaDigests[id];
                 if(!/^[a-f0-9]{64}$/.test(expected || '') || task.preparedMedia.get(id)?.digest!==expected)throw new Error('图片材料已变化或缺少原始签名，请重新分析');
-                task.imageDigests.set(id,expected);
+                task.mediaDigests.set(id,expected);
+            }
+            const audioIds=new Set(snapshot.questions.flatMap(q=>q.audioIds || []));
+            const audios=await prepareQuestionAudio(snapshot.media.filter(item=>audioIds.has(item.id)),()=>{},check,snapshot.doc,{signal:abort.signal});
+            for(const id of audioIds) {
+                const expected=task.restoredMediaDigests[id];
+                if(!/^[a-f0-9]{64}$/.test(expected || '') || audios.get(id)?.digest!==expected)
+                    throw new Error('听力音频已变化或缺少原始签名，请重新分析');
+                task.mediaDigests.set(id,expected);
             }
             const current=await analysisCacheIdentity(snapshot);check();
             if(!current || current.key!==identity.key || current.fingerprint!==identity.fingerprint)throw createCxError('CX-PAR-008',{module:'analysis',operation:'snapshot'});
@@ -4458,6 +4475,7 @@ Typr["U"] = {
     function modelConfigurationSignature(settings) {
         const provider=getModelProvider(settings.provider || 'deepseek').id,capabilities=providerModelCapabilities(provider,settings.model);
         const external=settings.externalSearch;
+        const audio=settings.audioTranscription, direct=settings.audioDirect===true;
         return {provider,model:String(settings.model || ''),images:modelSupportsImages(settings.model,settings),
             thinking:Boolean(settings.thinking),effort:String(settings.effort || 'high'),search:Boolean(settings.search),
             allowIncompleteOptions:Boolean(settings.allowIncompleteOptions),forceBestOption:Boolean(settings.forceBestOption),
@@ -4466,9 +4484,10 @@ Typr["U"] = {
             // 外部搜索服务变化后旧结果不再可信；仅在当前使用该模式时纳入签名。
             externalSearch:capabilities.searchProtocol==='external' && external ? {provider:String(external.provider || ''),urlFingerprint:endpointFingerprint(external.url || ''),
                 count:Number(external.count || 0),failure:String(external.failure || ''),keyFingerprint:endpointFingerprint(external.key || '')} : null,
-            audioTranscription:settings.audioTranscription?.ready ? {format:String(settings.audioTranscription.format || ''),baseURLFingerprint:endpointFingerprint(settings.audioTranscription.baseURL || ''),
-                model:String(settings.audioTranscription.model || ''),language:String(settings.audioTranscription.language || ''),auth:String(settings.audioTranscription.auth || ''),
-                keyFingerprint:endpointFingerprint(settings.audioTranscription.key || ''),direct:Boolean(settings.audioDirect)} : {direct:Boolean(settings.audioDirect)},
+            ...(audio?.ready || direct ? {audioTranscription:{direct,...(audio?.ready ? {
+                format:audio.format,baseURLFingerprint:endpointFingerprint(audio.baseURL),model:audio.model,
+                language:audio.language,auth:audio.auth,keyFingerprint:endpointFingerprint(audio.key)
+            } : {})}} : {}),
             endpointFingerprint:endpointFingerprint(provider==='custom' ? settings.baseURL : getModelProvider(provider).baseURL),
             videoInfoEnabled:settings.videoInfoEnabled===true,infoModel:String(settings.infoModel || ''),videoInfoIntervalSeconds:Number(settings.videoInfoIntervalSeconds || 30)};
     }
@@ -4731,8 +4750,9 @@ Typr["U"] = {
         assertConfiguredCredentials(settings);
         assertConfiguredRequestSize(settings,payload);
         settings.onModelRequest?.();
+        const fixedEndpoint=payload.messages.some(message=>Array.isArray(message.content) && message.content.some(part=>part.type==='input_audio'));
         const request={method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
-            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId};
+            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId,fixedEndpoint};
         let response;
         if(payload.stream===true && typeof settings.onStream==='function') {
             let receivedDelta=false;
@@ -5374,6 +5394,8 @@ Typr["U"] = {
     function collectQuestionAudio(node, stem, id, groupId) {
         // 听力音频只记录题目范围内的播放器，不读取答案或解析区域。
         const audios = [], seen = new Set();
+        const group=node.closest('.questionLi.singleQuesId');
+        const groupAudio=group&&group!==node?[...group.querySelectorAll('audio')].filter(audio=>!audio.closest('.stem_answer')):[];
         const add = (target, location = 'stem') => {
             if (!target || seen.has(target) || target.closest(MEDIA_EXCLUDED)) return;
             seen.add(target);
@@ -5388,9 +5410,14 @@ Typr["U"] = {
                 return;
             }
             if (target.matches('audio')) {
-                const src = target.currentSrc || target.getAttribute('src') || target.querySelector('source[src]')?.getAttribute('src') || '';
+                const src = target.currentSrc || target.src || target.querySelector('source[src]')?.src || '';
                 if (!src) return;
-                audios.push({id:`audio-${id}-${audios.length + 1}`,groupId,sourceQuestionId:id,location,kind:'audio',src,filename:''});
+                const sharedIndex=groupAudio.indexOf(target);
+                if(sharedIndex!==-1) {
+                    const groupIndex=[...node.ownerDocument.querySelectorAll('.questionLi.singleQuesId')].indexOf(group);
+                    const sharedId=`audio-native-group-${questionId(group,groupIndex)}`;
+                    audios.push({id:`${sharedId}-${sharedIndex + 1}`,groupId:sharedId,sourceQuestionId:null,location,kind:'audio',src,filename:''});
+                } else audios.push({id:`audio-${id}-${audios.length + 1}`,groupId,sourceQuestionId:id,location,kind:'audio',src,filename:''});
             }
         };
         for (const root of [stem?.closest('.Zy_TItle') || stem, node]) {
@@ -5400,13 +5427,12 @@ Typr["U"] = {
             for (const audio of root.querySelectorAll?.('audio') || []) add(audio);
         }
         // 题组级共用音频位于 h3 或题组容器；只取不属于其他小题的音频。
-        const group=node.closest?.('.questionLi.singleQuesId');
         if(group && group!==node) for(const frame of group.querySelectorAll(`${AUDIO_FRAME_SELECTOR},audio`)) {
             const owner=frame.closest('.stem_answer');
             if(owner && owner!==node) continue;
             add(frame);
         }
-        return audios;
+        return [...new Map(audios.map(audio=>[audio.id,audio])).values()];
     }
     function optionContentRoot(node, target) {
         if (!target.matches('input')) return target.querySelector('a.after,.option-content,.answer-option-content') || target;
@@ -5446,7 +5472,7 @@ Typr["U"] = {
         }
         return {materials, unreadable};
     }
-    function collectQuestionMedia(node, stem, id, groupId, optionTargets = new Map(), sharedMaterials = [], matching = null) {
+    function collectQuestionMedia(node, stems, id, groupId, optionTargets = new Map(), sharedMaterials = [], matching = null) {
         const media = [], sharedMedia = [], imageNodes = new Map(), seen = new Set(), sequences = new Map();
         const collect = (root, location, optionKey = null, material = null) => {
             if (!root) return;
@@ -5481,7 +5507,7 @@ Typr["U"] = {
             collect(optionContentRoot(node, target), 'option', key);
         }
         // .fontLabel 有时只是题干的一部分，图片位于同一个 .Zy_TItle 内。
-        collect(stem?.closest('.Zy_TItle') || stem, 'stem');
+        for(const stem of stems)collect(stem?.closest('.Zy_TItle') || stem, 'stem');
         for (const child of node.children) if (child.matches('.question-instructions,[data-answer-instructions]')) collect(child, 'stem');
         for (const material of sharedMaterials) collect(material.node, 'shared', null, material);
         return { media, sharedMedia, imageNodes };
@@ -5490,24 +5516,26 @@ Typr["U"] = {
         try { return /^\/mooc-ans\/mooc2\/work\/dowork\/?$/.test(new URL(doc.URL).pathname); }
         catch { return false; }
     }
+    function mooc2OptionRows(node,grouped) {
+        if(!grouped)return [...node.querySelectorAll('.stem_answer .answerBg')].filter(row=>row.closest('.questionLi.singleQuesId')===node);
+        const candidates=[...node.querySelectorAll('.answerBg[qid],.workTextWrap[qid][onclick]')];
+        return candidates.filter(row=>row.closest('.stem_answer')===node && row.querySelectorAll('.num_option,.num_option_dx').length===1
+            && !candidates.some(child=>child!==row && row.contains(child) && child.querySelector('.num_option,.num_option_dx')));
+    }
     function readMooc2ChoiceBindings(node,id,type) {
         // Display letters are model keys. The platform's data values stay in private bindings.
         const records=[],diagnostics=[],keys=new Set(),values=new Set(),doc=node.ownerDocument;
-        const questionRoot=node.matches('.stem_answer')?node.closest('.questionLi.singleQuesId') || node:node;
-        // 标准 mooc2 使用 .answerBg；听力题组的小题使用 .workTextWrap 行并保留复合 qid。
-        const rows=[...node.querySelectorAll('.answerBg,.workTextWrap')].filter(row=>row.closest('.stem_answer')
-            && row.querySelectorAll('.num_option,.num_option_dx').length===1
-            // 排除包住整组选项的 .workTextWrap 容器，只保留实际选项行。
-            && !(row.matches('.workTextWrap')&&[...row.querySelectorAll('.workTextWrap')]
-                .some(child=>child.querySelector('.num_option,.num_option_dx')))
-            && (row.closest('.questionLi.singleQuesId') || node)===questionRoot);
-        const wrapRows=rows.length>0 && rows.every(row=>row.matches('.workTextWrap[qid][onclick]'));
+        const grouped=node.matches('.stem_answer')&&Boolean(node.closest('.readComprehensionQues'));
+        const questionRoot=grouped?node.closest('.questionLi.singleQuesId'):node;
+        const rows=mooc2OptionRows(node,grouped);
+        const wrapRows=grouped && rows.length>0 && rows.every(row=>row.matches('.workTextWrap[qid][onclick]'));
+        const parentId=wrapRows&&questionRoot?questionId(questionRoot,0):'';
         const multiple=type==='multiple',knownType=['single','multiple','judge'].includes(type);
         const dx=multiple&&rows.length>0&&rows.every(row=>row.querySelector('.num_option_dx')&&!row.querySelector('.num_option:not(.num_option_dx)'));
         const classic=rows.length>0&&rows.every(row=>row.querySelector('.num_option')&&!row.querySelector('.num_option_dx'));
         const layout=multiple&&dx?{markerSelector:'.num_option_dx',selectedClass:'check_answer_dx',roles:['checkbox'],handlers:['addMultipleChoice'],expectedTypes:['1']}
             :multiple&&classic?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['checkbox','radio'],handlers:['addMultipleChoice','addChoice'],expectedTypes:['1','0']}
-            :!multiple?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['radio'],handlers:['addChoice'],expectedTypes:type==='single'?['0','19']:null}
+            :!multiple?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['radio'],handlers:['addChoice'],expectedTypes:type==='single'?(wrapRows?['0','19']:['0']):null}
             :null;
         const markerSelector=layout?.markerSelector || (multiple?'.num_option_dx':'.num_option');
         const selectedClass=layout?.selectedClass || (multiple?'check_answer_dx':'check_answer');
@@ -5522,11 +5550,13 @@ Typr["U"] = {
             const marker=markers[0],content=contents[0],key=clean(marker?.textContent),value=marker?.getAttribute('data') || '';
             const rowId=row.getAttribute('qid') || '',rowType=row.getAttribute('qtype') || '',role=row.getAttribute('role');
             if (!qid) { qid=rowId;qtype=rowType; }
-            const idValid=wrapRows?/^\d+[0-9a-f-]{8,}$/i.test(rowId):/^\d+$/.test(rowId);
+            const composite=wrapRows&&/^\d+$/.test(parentId)&&rowId.startsWith(parentId)&&/^[0-9a-f-]{8,}$/i.test(rowId.slice(parentId.length));
+            const idValid=composite || rowType!=='19'&&/^\d+$/.test(rowId);
             const roleValid=wrapRows?!role || allowedRoles.has(role):allowedRoles.has(role);
             const materialValid=Boolean(layout)&&knownType&&markers.length===1&&contents.length===1&&/^[A-Z]$/.test(key)&&!keys.has(key)
                 &&row.querySelectorAll('.num_option,.num_option_dx').length===1
-                &&marker.closest('.answerBg,.workTextWrap')===row&&content.closest('.answerBg,.workTextWrap')===row
+                &&marker.closest(wrapRows?'.workTextWrap[qid][onclick]':'.answerBg')===row
+                &&content.closest(wrapRows?'.workTextWrap[qid][onclick]':'.answerBg')===row
                 &&idValid&&rowId===String(id)&&rowId===qid&&Boolean(rowType)&&rowType===qtype
                 &&(expectedTypes===null||expectedTypes.includes(rowType));
             if(!materialValid)contentValid=false;
@@ -5539,7 +5569,8 @@ Typr["U"] = {
             records.push({key,value,row,marker,content,qtype:rowType,role,handler:row.getAttribute('onclick')});
         }
         if (!rows.length) diagnostics.push('mooc2 选项尚未加载或结构未适配');
-        if (qid && [...doc.querySelectorAll('.answerBg[qid],.workTextWrap[qid]')].some(row=>row.getAttribute('qid')===qid && !rows.includes(row))) {
+        const allRows=wrapRows?'.answerBg[qid],.workTextWrap[qid][onclick]':'.answerBg[qid]';
+        if (qid && [...doc.querySelectorAll(allRows)].some(row=>row.getAttribute('qid')===qid && !rows.includes(row))) {
             contentValid=false;
             diagnostics.push('mooc2 题目选项组跨题共享，暂不预填');
         }
@@ -5867,6 +5898,10 @@ Typr["U"] = {
         const matching=adapter==='video-quiz'?null:readQuestionMatching(node,id);
         const typeLabel = matching?'连线题':local.typeLabel ?? readQuestionTypeLabel(node, stem, group);
         let question = stripQuestionPrefix(questionContentText(stem), typeLabel);
+        if(local.subStem && local.subStem!==stem) {
+            const detail=stripQuestionPrefix(questionContentText(local.subStem),typeLabel);
+            if(detail && detail!==question)question=[question,detail].filter(Boolean).join('\n');
+        }
         const audio = collectQuestionAudio(node, stem, id, groupId);
         if (local.subIndex) question = `第 ${local.subIndex} 小题（共 ${local.subCount} 小题）：${question}`;
         if (audio.length) question = `${question}〔听力音频〕`;
@@ -5876,7 +5911,9 @@ Typr["U"] = {
             questionContentText(group?.querySelector(':scope > .question-instructions'))].filter(Boolean).join('；'));
         const legacy = [...node.querySelectorAll('.Zy_ulTop li')];
         const native = [...node.querySelectorAll('input[type="radio"],input[type="checkbox"]')].filter(input=>adapter!=='video-quiz'||courseElementVisible(input)&&!input.closest(MEDIA_EXCLUDED));
-        const mooc2=!matching&&adapter==='chaoxing-mooc2-work' && (node.matches('.stem_answer')||node.querySelector('.stem_answer')) && ['single','multiple','judge'].includes(canonicalType({typeLabel,question})) ? readMooc2ChoiceBindings(node,id,canonicalType({typeLabel,question})) : null;
+        const choiceType=canonicalType({typeLabel,question});
+        const mooc2=!matching&&adapter==='chaoxing-mooc2-work' && (node.matches('.stem_answer')||node.querySelector('.stem_answer')) && ['single','multiple','judge'].includes(choiceType)
+            ? readMooc2ChoiceBindings(node,id,choiceType) : null;
         let optionTargets, options, writer,chapterRows=null;
         if(matching){options=matching.right.map(item=>({key:item.key,text:item.text}));optionTargets=new Map();writer='matching';}
         else if (mooc2) {
@@ -5912,7 +5949,7 @@ Typr["U"] = {
         const ueditor=adapter==='video-quiz'||!['blank','essay','sort','unknown'].includes(declaredType)?null:readQuestionUEditor(node,id,null,['blank','unknown'].includes(declaredType));
         const controls = { radios: native.filter(input => input.type === 'radio').length, checkboxes: native.filter(input => input.type === 'checkbox').length, textInputs: inputs.length, editableTextInputs: inputs.filter(input => !input.disabled && !input.readOnly).length, disabledChoices: native.filter(input => input.disabled).length, radioGroupIsolated, richText: node.querySelectorAll('[contenteditable="true"],iframe').length, choiceTargets: optionTargets.size };
         const shared = readQuestionSharedMaterials(node, group, groupId, local.graphHints || {});
-        const { media, sharedMedia, imageNodes } = collectQuestionMedia(node, stem, id, groupId, optionTargets, shared.materials,matching);
+        const { media, sharedMedia, imageNodes } = collectQuestionMedia(node, [stem,local.subStem], id, groupId, optionTargets, shared.materials,matching);
         for (const option of options) {
             const imageIds = media.filter(item => item.location === 'option' && item.optionKey === option.key).map(item => item.id);
             if (imageIds.length) option.imageIds = imageIds;
@@ -5954,10 +5991,15 @@ Typr["U"] = {
                 const group=node.closest('.questionLi.singleQuesId');
                 const comprehension=node.closest('.readComprehensionQues');
                 const answers=[...comprehension.querySelectorAll('.stem_answer')].filter(item=>item.closest('.readComprehensionQues')===comprehension);
-                const rows=[...node.querySelectorAll('.workTextWrap[qid][onclick],.answerBg[qid]')];
+                const rows=mooc2OptionRows(node,true);
                 const qid=rows[0]?.getAttribute('qid')||'';
-                return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:clean(group?.getAttribute('typename')) || undefined,
-                    stem:group?.querySelector('h3.mark_name,.Zy_TItle') || undefined,id:qid || undefined,
+                const qtype=rows[0]?.getAttribute('qtype');
+                const declared=clean(node.getAttribute('typename') || group?.getAttribute('typename'));
+                const declaredChoice=['single','multiple','judge'].includes(canonicalType({typeLabel:declared,question:''}));
+                const inferred=!declaredChoice&&rows.every(row=>row.getAttribute('qtype')===qtype)?{'0':'单选题','1':'多选题','19':'单选题'}[qtype]:undefined;
+                const subStem=[...node.querySelectorAll(STEM_SELECTOR)].find(item=>!item.closest('.workTextWrap[qid],.answerBg'));
+                return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:inferred || declared || undefined,
+                    stem:group?.querySelector('h3.mark_name,.Zy_TItle') || subStem,subStem,id:qid || undefined,
                     subIndex:answers.indexOf(node)+1,subCount:answers.length});
             }
             return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:clean(node.getAttribute('typename')) || undefined});
@@ -6429,6 +6471,10 @@ Typr["U"] = {
         }
         const error = new Error(message); error.code = 'CX-PAR-006'; error.cxCode = 'CX-PAR-006'; return error;
     }
+    async function questionMediaDigest(bytes,doc) {
+        const subtle=doc.defaultView?.crypto?.subtle;
+        return subtle ? [...new Uint8Array(await subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('') : null;
+    }
     const MAX_IMAGE_BYTES = 32 * 1024 * 1024;
     const MAX_AUDIO_BYTES = 48 * 1024 * 1024;
     const AUDIO_CHUNK_SECONDS = 120;
@@ -6766,8 +6812,7 @@ Typr["U"] = {
         const mime = sniffImageMime(bytes), dataUrl = bytesDataUrl(bytes,mime);
         const {width,height} = await decodeMediaSize(dataUrl,doc,signal);check();
         if (width > 8192 || height > 8192) throw questionMediaError('图片单边尺寸超过 8192 像素');
-        const subtle = doc.defaultView.crypto?.subtle;
-        const digest = subtle ? [...new Uint8Array(await subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('') : null;
+        const digest=await questionMediaDigest(bytes,doc);
         check();return Object.freeze({mime,dataUrl,byteLength:bytes.length,width,height,digest});
     }
     async function prepareQuestionMedia(media, report = () => {}, checkCurrent = () => {}, doc = document, {signal, prepared = new Map(), contentCache, imageNodes = new Map(), concurrency = 2} = {}) {
@@ -6910,7 +6955,7 @@ Typr["U"] = {
             const inner=frame?.contentDocument;
             if(!inner)return '';
             const audio=inner.querySelector('audio');
-            return audio ? audio.currentSrc || audio.getAttribute('src') || audio.querySelector('source[src]')?.getAttribute('src') || '' : '';
+            return audio ? audio.currentSrc || audio.src || audio.querySelector('source[src]')?.src || '' : '';
         } catch {return '';}
     }
     function findAudioFrame(doc, objectId) {
@@ -6968,9 +7013,10 @@ Typr["U"] = {
             if(bytes.length>MAX_AUDIO_BYTES)throw questionMediaError(`听力音频超过 ${Math.floor(MAX_AUDIO_BYTES/1024/1024)} MiB`,'read-audio');
             const mime=sniffAudioMime(bytes);
             if(!mime)throw questionMediaError('听力音频格式不支持（支持 MP3、WAV、M4A、OGG、WebM）','read-audio');
+            const digest=await questionMediaDigest(bytes,doc);check();
             const dataUrl=bytesDataUrl(bytes,mime);
             prepared.set(descriptor.id,Object.freeze({id:descriptor.id,mime,format:audioFormat(mime),dataUrl,
-                base64:dataUrl.slice(dataUrl.indexOf(',')+1),byteLength:bytes.length,durationSeconds,objectId:descriptor.objectId || '',src:descriptor.src || ''}));
+                base64:dataUrl.slice(dataUrl.indexOf(',')+1),byteLength:bytes.length,durationSeconds,digest,objectId:descriptor.objectId || '',src:descriptor.src || ''}));
         }
         return prepared;
     }
@@ -6978,54 +7024,33 @@ Typr["U"] = {
         const binary=atob(String(value || ''));
         return Uint8Array.from(binary,character=>character.charCodeAt(0));
     }
-    function requestAudioForm({url,key,auth,form,timeout=180000,signal}) {
-        const fail=(message,code,status)=>{
-            const error=requestFailure('',code,status);error.message=message;return error;
-        };
-        return new Promise((resolve,reject)=>{
-            const headers={};
-            if(key) {if(auth==='api-key')headers['api-key']=key;else headers.Authorization=`Bearer ${key}`;}
-            let handle,settled=false;
-            const finish=(callback,value)=>{if(settled)return;settled=true;signal?.removeEventListener('abort',abort);callback(value);};
-            const abort=()=>{finish(reject,cancelledError());try{handle?.abort?.();}catch{}};
-            signal?.addEventListener('abort',abort,{once:true});
-            try {handle=GM_xmlhttpRequest({method:'POST',url,headers,data:form,timeout,
-                onload(response) {
-                    if(settled)return;
-                    const status=Number(response.status);
-                    if(Number.isInteger(status)&&status>=100&&(status<200||status>=300))return finish(reject,fail(`语音识别失败 (HTTP ${status})`,'HTTP',status));
-                    if(!Number.isInteger(status)||status<200||status>=300)return finish(reject,fail('语音识别请求失败','NETWORK'));
-                    let value;
-                    try {value=JSON.parse(response.responseText);}catch {value=response.responseText;}
-                    finish(resolve,value);
-                },
-                onerror:()=>finish(reject,fail('语音识别网络请求失败','NETWORK')),
-                ontimeout:()=>finish(reject,fail('语音识别超时','TIMEOUT')),
-                onabort:()=>finish(reject,cancelledError())
-            });}catch(error){finish(reject,error);}
-            if(signal?.aborted)abort();
-        });
-    }
     async function transcribeAudioBytes(configuration, asset, {signal, allowEmpty=false}={}) {
+        const headerKey=configuration.auth==='api-key';
+        const request={method:'POST',key:headerKey?'':configuration.key,
+            extraHeaders:headerKey&&configuration.key?{'api-key':configuration.key}:{},
+            timeout:180000,signal,fixedEndpoint:true};
+        const language=configuration.language==='auto'?'':configuration.language;
+        let response,text;
         if(configuration.format==='transcriptions') {
             const form=new FormData();
             form.append('file',new Blob([base64Bytes(asset.base64)],{type:asset.mime}),`audio.${asset.format || 'mp3'}`);
             form.append('model',configuration.model);
-            if(configuration.language&&configuration.language!=='auto')form.append('language',configuration.language);
+            if(language)form.append('language',language);
             form.append('response_format','json');
-            const response=await requestAudioForm({url:`${configuration.baseURL}/audio/transcriptions`,key:configuration.key,auth:configuration.auth,form,signal});
-            const text=typeof response?.text==='string'?response.text.trim():typeof response==='string'?response.trim():'';
-            if(!text&&!allowEmpty)throw questionMediaError('语音识别未返回文字','transcribe');
-            return text;
+            response=await requestJSON({...request,url:`${configuration.baseURL}/audio/transcriptions`,form});
+            text=response?.text;
+        } else {
+            const data={model:configuration.model,stream:false,
+                messages:[{role:'user',content:[{type:'input_audio',input_audio:{data:asset.base64,format:asset.format}}]}],
+                ...(language?{asr_options:{language}}:{})};
+            response=await requestJSON({...request,url:`${configuration.baseURL}/chat/completions`,data});
+            const choice=response?.choices?.[0];
+            if(choice?.finish_reason && choice.finish_reason!=='stop')
+                throw questionMediaError('语音识别未正常结束，无法使用不完整的转写','transcribe');
+            text=choice?.message?.content;
         }
-        const payload={model:configuration.model,stream:false,
-            messages:[{role:'user',content:[{type:'input_audio',input_audio:{data:asset.base64,format:asset.format}}]}],
-            ...(configuration.language&&configuration.language!=='auto'?{asr_options:{language:configuration.language}}:{})};
-        const response=await requestJSON({method:'POST',url:`${configuration.baseURL}/chat/completions`,
-            key:configuration.auth==='api-key'?'':configuration.key,
-            extraHeaders:configuration.auth==='api-key'?{'api-key':configuration.key}:{},
-            data:payload,timeout:180000,signal});
-        const text=typeof response?.choices?.[0]?.message?.content==='string'?response.choices[0].message.content.trim():'';
+        if(response?.error || typeof text!=='string')throw questionMediaError('语音识别响应缺少有效转写字段','transcribe');
+        text=text.trim();
         if(!text&&!allowEmpty)throw questionMediaError('语音识别未返回文字','transcribe');
         return text;
     }
@@ -7083,7 +7108,7 @@ Typr["U"] = {
         const points=[0];let start=0;
         while(total-start>AUDIO_CHUNK_MAX_SECONDS) {
             const target=Math.min(start+AUDIO_CHUNK_SECONDS,total-AUDIO_CHUNK_MIN_SECONDS);
-            const from=Math.max(start+AUDIO_CHUNK_MIN_SECONDS,target-5),to=Math.min(total,target+5);
+            const from=Math.max(start+AUDIO_CHUNK_MIN_SECONDS,target-5),to=Math.min(total-AUDIO_CHUNK_MIN_SECONDS,target+5);
             let best=target,bestEnergy=Infinity;
             const half=Math.max(1,Math.floor(0.025*rate));
             for(let time=from;time<=to;time+=0.05) {
@@ -7092,11 +7117,9 @@ Typr["U"] = {
                 for(let index=Math.max(0,center-half);index<Math.min(mono.length,center+half);index++)energy+=mono[index]*mono[index];
                 if(energy<bestEnergy){bestEnergy=energy;best=time;}
             }
-            if(best-start<AUDIO_CHUNK_MIN_SECONDS)best=start+AUDIO_CHUNK_SECONDS;
             points.push(best);start=best;
         }
-        if(total-start<AUDIO_CHUNK_MIN_SECONDS&&points.length>1)points[points.length-1]=total;
-        else points.push(total);
+        points.push(total);
         return points;
     }
     function encodeMonoWav(mono,rate,start,end) {
@@ -7141,12 +7164,12 @@ Typr["U"] = {
             const chunk={mime:'audio/wav',format:'wav',base64:bytesBase64(wav),byteLength:wav.length};
             report(`正在识别第 ${index+1}/${count} 段音频…`,'transcribing-audio');
             let piece;
-            try {piece=await transcribeAudioBytes(configuration,chunk,{signal});}
+            try {piece=await transcribeAudioBytes(configuration,chunk,{signal,allowEmpty:true});}
             catch(error) {
                 if(Number(error?.status)!==429)throw error;
                 report('识别接口限流，等待 60 秒后重试当前分段…','transcribing-audio');
                 await analysisDelay(60000,signal);
-                piece=await transcribeAudioBytes(configuration,chunk,{signal});
+                piece=await transcribeAudioBytes(configuration,chunk,{signal,allowEmpty:true});
             }
             if(piece)transcript+=(transcript?'\n':'')+piece;
             if(index<count-1)await analysisDelay(AUDIO_CHUNK_DELAY_MS,signal);
@@ -16778,13 +16801,16 @@ Typr["U"] = {
             option.value=value;option.textContent=labels[value] || value;select.append(option);
         }
     }
+    function audioDirectTarget(cfg) {
+        return JSON.stringify([cfg.provider,cfg.baseURL,cfg.model]);
+    }
     function readModelConfiguration() {
         const cfg=readProviderConfiguration();
         return {...cfg,videoInfoEnabled:get(KEY_AUTO_CONTEXT,true)!==false,analysisConcurrency:analysisConcurrency(get(KEY_ANALYSIS_CONCURRENCY,3)),
             streamOutput:get(KEY_STREAM_OUTPUT,false)===true,allowIncompleteOptions:get(KEY_ALLOW_INCOMPLETE_OPTIONS,false)===true,
             forceBestOption:get(KEY_FORCE_BEST_OPTION,false)===true,requestTimeout:Math.round(configuredRequestTimeout(180000)/1000),
             externalSearch:readExternalSearchConfiguration(),audioTranscription:readAudioTranscriptionConfiguration(),
-            audioDirect:get(KEY_AUDIO_DIRECT,false)===true};
+            audioDirect:cfg.configured && get(KEY_AUDIO_DIRECT_TARGET,'')===audioDirectTarget(cfg)};
     }
     function refreshModelCapabilities(shadow, busy = false) {
         const cfg = readModelConfiguration();
@@ -16811,6 +16837,11 @@ Typr["U"] = {
             externalStatus.textContent=`${external.providerName} · ${externalState}`;
         }
         const tested=cfg.provider==='custom' ? typeof verifiedModelImages==='function' && verifiedModelImages(cfg.provider,cfg.model,cfg.baseURL) : caps.imageEvidence==='image-test';
+        const direct=panelView?.audioSettings.getElementById('audio-direct');
+        if(direct) {
+            direct.checked=cfg.audioDirect;
+            setAssistantControlDisabled(direct,busy || !cfg.configured,busy?busyReason:'请先保存当前聊天模型配置');
+        }
         const label = tested ? '视觉（已通过图片识别测试）' : cfg.provider === 'custom' ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
             : caps.known ? (cfg.images ? '视觉：可分析题干和选项中的图片' : '文本：图片题将保留待核对') : '图片能力未确认：图片题将保留待核对';
         shadow.getElementById('auto-context').checked = cfg.videoInfoEnabled;
@@ -16829,7 +16860,7 @@ Typr["U"] = {
         refreshCredentialEditor(cfg);
         if(fetchedModels){rememberProviderModelList(cfg,fetchedModels);cfg=readModelConfiguration();}
         const provider = getModelProvider(cfg.provider);
-        const el = id => shadow.getElementById(id), doc = panelView.host.ownerDocument;
+        const el = id => shadow.getElementById(id) || panelView.audioSettings.getElementById(id), doc = panelView.host.ownerDocument;
         el('provider').value = cfg.provider;
         el('api-key-status').textContent = cfg.credentialNeedsApproval ? '自定义接口地址尚未授权，请重新输入并保存 API Key' : cfg.key ? `${provider.name} Key 已保存` : `${provider.name} 尚未配置 API Key`;
         el('preset-model-block').hidden = cfg.provider === 'custom';
@@ -16891,10 +16922,9 @@ Typr["U"] = {
         el('asr-auth').value=audio.auth;
         renderProtocolOptions(el('asr-language'),['auto','en','zh'],AUDIO_LANGUAGE_LABELS,doc);
         el('asr-language').value=audio.language;
-        el('audio-direct').checked=cfg.audioDirect;
         const asrStatus=el('asr-status');
         if(asrStatus)asrStatus.textContent=audio.ready?`已配置：${AUDIO_FORMAT_LABELS[audio.format]}${audio.key?'':'（未设置 Key）'}`
-            :audio.baseURL||audio.model?'配置不完整：请填写接口地址和模型后保存':'未配置：听力题将跳过或尝试音频直传';
+            :audio.baseURL||audio.model?'请核对接口地址和模型，重新输入所需的 Key 后保存':'未配置：听力题将跳过或尝试音频直传';
         el('analysis-concurrency').value = cfg.analysisConcurrency;
         refreshModelCapabilities(shadow, ctl.state.busy || courseRunActive());
     }
@@ -17079,14 +17109,17 @@ Typr["U"] = {
                   <div class="settings-block">
                     <h3 class="settings-section-title">语音识别<span class="settings-experimental">听力题</span></h3>
                     <p class="note">听力题会读取题干中的音频，优先转写为文字后交给当前模型；超长音频会在静音点附近自动切成约 2 分钟的小段，逐段识别后拼接。未配置识别时会按下方开关尝试把音频直接发给支持音频输入的模型。音频与转写内容会发送到对应服务。</p>
-                    <div class="row settings-field"><label for="asr-format">请求格式</label><select id="asr-format"></select></div>
-                    <div class="row"><input id="asr-base" type="url" placeholder="https://api.xiaomimimo.com/v1" autocomplete="off" /></div>
-                    <div class="row"><input id="asr-model" type="text" placeholder="mimo-v2.5-asr / whisper-1" autocomplete="off" /></div>
-                    <div class="row"><input id="asr-key" type="password" maxlength="4096" placeholder="输入识别服务 API Key（无需鉴权可留空）" autocomplete="new-password" spellcheck="false" /></div>
-                    <div class="row settings-field"><label for="asr-auth">鉴权</label><select id="asr-auth"></select><label for="asr-language" class="setting-label">语言</label><select id="asr-language"></select></div>
-                    <div class="row"><button type="button" id="asr-save" class="secondary">保存识别配置</button><button type="button" id="asr-clear" class="secondary">清除 Key</button><span id="asr-status" class="note settings-inline-status" role="status"></span></div>
-                    <div class="row"><button type="button" id="asr-test" class="secondary">测试识别</button><button type="button" id="asr-test-cancel" class="secondary" hidden>取消测试</button><span id="asr-test-status" class="note settings-inline-status" role="status" aria-live="polite">尚未测试</span></div>
-                    <div class="row"><label class="check-label"><input id="audio-direct" type="checkbox" /> 当前聊天模型支持音频输入（未配置识别时直传）</label></div>
+                    <div id="asr-settings"></div>
+                    <template id="asr-template">
+                      <div class="row settings-field"><label for="asr-format">请求格式</label><select id="asr-format"></select></div>
+                      <div class="row"><input id="asr-base" type="url" aria-label="识别接口地址" placeholder="https://api.xiaomimimo.com/v1" autocomplete="off" /></div>
+                      <div class="row"><input id="asr-model" type="text" aria-label="识别模型 ID" placeholder="mimo-v2.5-asr / whisper-1" autocomplete="off" /></div>
+                      <div class="row"><input id="asr-key" type="password" aria-label="识别服务 API Key" maxlength="4096" placeholder="输入识别服务 API Key（无需鉴权可留空）" autocomplete="new-password" spellcheck="false" /></div>
+                      <div class="row settings-field"><label for="asr-auth">鉴权</label><select id="asr-auth"></select><label for="asr-language" class="setting-label">语言</label><select id="asr-language"></select></div>
+                      <div class="row"><button type="button" id="asr-save" class="secondary">保存识别配置</button><button type="button" id="asr-clear" class="secondary">清除 Key</button><span id="asr-status" class="note settings-inline-status" role="status"></span></div>
+                      <div class="row"><button type="button" id="asr-test" class="secondary">测试识别</button><button type="button" id="asr-test-cancel" class="secondary" hidden>取消测试</button><span id="asr-test-status" class="note settings-inline-status" role="status" aria-live="polite">尚未测试</span></div>
+                      <div class="row"><label class="check-label"><input id="audio-direct" type="checkbox" /> 未配置识别或转写失败时，允许向当前聊天模型发送音频</label></div>
+                    </template>
                     <p class="note">小米 MiMo：选择 Chat Completions，地址 https://api.xiaomimimo.com/v1，模型 mimo-v2.5-asr，鉴权可用 api-key；OpenAI Whisper、SiliconFlow、Groq 选择音频转写格式。未预先授权的主机名请加入篡改猴用户域名白名单。测试识别会发送一段静音测试音频。</p>
                   </div>
                 </section>
@@ -17200,6 +17233,10 @@ Typr["U"] = {
         </div>
         <button type="button" id="floating-launcher" hidden aria-label="恢复学习通AI助手" title="恢复学习通AI助手；拖动调整位置" aria-controls="panel" aria-expanded="false"><img class="launcher-icon" src="data:image/png;base64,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" alt="" aria-hidden="true" draggable="false"></button>
 `;
+        const audioSettings = shadow.getElementById('asr-settings').attachShadow({ mode: 'closed' });
+        const audioTemplate = shadow.getElementById('asr-template');
+        audioSettings.append(shadow.querySelector('style').cloneNode(true), audioTemplate.content);
+        audioTemplate.remove();
         const providerSelect = shadow.getElementById('provider');
         for (const provider of MODEL_PROVIDERS) {
             const option = doc.createElement('option');
@@ -17209,8 +17246,9 @@ Typr["U"] = {
         }
         registerAssistantUiHost(host);
         doc.body.append(host);
-        panelView = { host, shadow, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
+        panelView = { host, shadow, audioSettings, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
         initAssistantControlFeedback(shadow);
+        initAssistantControlFeedback(audioSettings);
         initAssistantWindowCoordination(doc);
         initPanelDragging();
         initPanelResizing();
@@ -17238,7 +17276,7 @@ Typr["U"] = {
         initResultControls(ctl);
         initQuestionPresentation();
         initAccountProfile(doc,shadow);
-        const el = id => shadow.getElementById(id);
+        const el = id => shadow.getElementById(id) || audioSettings.getElementById(id);
         el('analysis-cache-enabled').checked=get(KEY_ANALYSIS_CACHE_ENABLED,false)===true;
         el('analysis-cache-enabled').onchange=()=>{
             set(KEY_ANALYSIS_CACHE_ENABLED,el('analysis-cache-enabled').checked);
@@ -17458,29 +17496,26 @@ Typr["U"] = {
             if(!model||model.length>200)throw new Error('请输入有效的识别模型 ID');
             const newKey=el('asr-key').value.trim();
             if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('识别服务 API Key 过长或包含空白字符');
-            const saved=readModelConfiguration().audioTranscription;
+            const saved=readAudioTranscriptionConfiguration();
             const key=newKey||(saved.baseURL===baseURL?saved.key:'');
-            return {format,baseURL,model,key,newKey,language:el('asr-language').value,auth:el('asr-auth').value};
+            return {format,baseURL,model,key,language:el('asr-language').value,auth:el('asr-auth').value};
         };
         el('asr-save').onclick = event => {
             if (!trustedAssistantActivation(event, el('asr-save'))) return;
             if (ctl.state.busy || courseRunActive()) return;
             try {
-                const {format,baseURL,model,key,newKey,language,auth}=readASRForm();
-                set(KEY_ASR_FORMAT,format);set(KEY_ASR_BASE_URL,baseURL);set(KEY_ASR_MODEL,model);
-                set(KEY_ASR_LANGUAGE,language);set(KEY_ASR_AUTH,auth);set(KEY_AUDIO_DIRECT,el('audio-direct').checked);
-                if(newKey)set(KEY_ASR_KEY,newKey);
-                else if(!key)set(KEY_ASR_KEY,'');
+                set(KEY_ASR_SETTINGS,readASRForm());
                 renderModelSettings(ctl);changedModelSettings();
-                const ready=readModelConfiguration().audioTranscription.ready;
-                ctl.report(ready?'语音识别配置已保存':'语音识别配置未就绪：请检查接口地址和模型',ready?'done':'error');
+                ctl.report('语音识别配置已保存','done');
             } catch (error) { ctl.report(error.message, 'error'); }
         };
         el('asr-clear').onclick = event => {
             if (!trustedAssistantActivation(event, el('asr-clear'))) return;
             if (ctl.state.busy || courseRunActive()) return;
             if (!credentialConfirm('清除已保存的语音识别 API Key？')) return;
-            set(KEY_ASR_KEY,'');renderModelSettings(ctl);changedModelSettings();ctl.report('语音识别 Key 已清除');
+            const saved=get(KEY_ASR_SETTINGS,null);
+            if(saved?.key)set(KEY_ASR_SETTINGS,{...saved,key:''});
+            renderModelSettings(ctl);changedModelSettings();ctl.report('语音识别 Key 已清除');
         };
         el('asr-test').onclick = async event => {
             if (!trustedAssistantActivation(event, el('asr-test'))) return;
@@ -17525,9 +17560,12 @@ Typr["U"] = {
         el('asr-test-cancel').onclick = event => {
             if (trustedAssistantActivation(event, el('asr-test-cancel'))) ctl.asrTest?.abort();
         };
-        el('audio-direct').onchange = () => {
-            if (ctl.state.busy || courseRunActive()) return;
-            set(KEY_AUDIO_DIRECT, el('audio-direct').checked);
+        el('audio-direct').onchange = event => {
+            const control=el('audio-direct'),cfg=readModelConfiguration();
+            if (!trustedAssistantActivation(event,control,'change') || ctl.state.busy || courseRunActive() || !cfg.configured) {
+                control.checked=cfg.audioDirect;return;
+            }
+            set(KEY_AUDIO_DIRECT_TARGET,control.checked?audioDirectTarget(cfg):'');
             changedModelSettings();
         };
         el('stream-output').onchange = () => {
@@ -17976,7 +18014,10 @@ Typr["U"] = {
             setAssistantControlDisabled(s.getElementById('cancel-images'),controller?.capabilityTest?.signal.aborted===true,'正在取消图片检测');
             s.getElementById('external-search-cancel').hidden=!controller?.searchTest;
             setAssistantControlDisabled(s.getElementById('external-search-cancel'),controller?.searchTest?.signal.aborted===true,'正在取消搜索测试');
-            const asrCancel=s.getElementById('asr-test-cancel');
+            const audioSettings=panelView.audioSettings;
+            const asrCancel=audioSettings.getElementById('asr-test-cancel');
+            for(const control of audioSettings.querySelectorAll('input:not(#audio-direct),select,button:not(#asr-test-cancel)'))
+                setAssistantControlDisabled(control,busy,busyReason);
             if(asrCancel) {
                 asrCancel.hidden=!controller?.asrTest;
                 setAssistantControlDisabled(asrCancel,controller?.asrTest?.signal.aborted===true,'正在取消识别测试');
@@ -18043,7 +18084,7 @@ Typr["U"] = {
         return {id:Symbol('analysis'),diagnosticTaskId:newAssistantDiagnosticTaskId(),snapshot,configuration:analysisConfiguration(settings),settings:Object.freeze({...settings}),
             originCourseIdentity:analysisTaskCourseIdentity(snapshot?.doc || document),
             concurrency:analysisConcurrency(settings.analysisConcurrency),execution:0,resultsByQuestion:new Map(),retryGate:{notBefore:0,failures:0,paused:false},
-            autoPrefill,status:'preparing',operation:null,configurationChanged:false,abortController:new AbortController(),preparedMedia:new Map(),contentCache:new Map(),imageDigests:new Map(),preparedAudio:new Map(),audioTranscripts:new Map(),answerPolicies:new Map(),batches:[],skippedQuestions:[]};
+            autoPrefill,status:'preparing',operation:null,configurationChanged:false,abortController:new AbortController(),preparedMedia:new Map(),contentCache:new Map(),mediaDigests:new Map(),preparedAudio:new Map(),audioTranscripts:new Map(),answerPolicies:new Map(),batches:[],skippedQuestions:[]};
     }
     function checkAnalysisTask(task) {
         throwIfAborted(task.abortController.signal);
@@ -18131,7 +18172,7 @@ Typr["U"] = {
         const total=result.analysisProgress.total;
         const grouped=(task.requestSnapshot||task.snapshot).questions.some(question=>question.ueditorBlankGroup);
         const mediaPreviews=Object.fromEntries([...task.preparedMedia].filter(([,value])=>['svg','canvas'].includes(value.kind) && /^data:image\/png;base64,/.test(value.dataUrl || '')).map(([id,value])=>[id,value.dataUrl]));
-        controller.output({version: '1.34.6',schemaVersion:task.snapshot.schemaVersion,questions:task.snapshot.questions,media:task.snapshot.media,mediaPreviews,
+        controller.output({version: ASSISTANT_VERSION,schemaVersion:task.snapshot.schemaVersion,questions:task.snapshot.questions,media:task.snapshot.media,mediaPreviews,
             restoredReadOnly:task.restoredReadOnly===true,
             model:task.configuration.model,thinking:task.configuration.thinking,searchEnabled:task.configuration.search,total:task.snapshot.questions.length,
             ...details,...(answers.length || complete ? {answers} : {}),analysisProgress:{...result.analysisProgress,status:task.status,completed:result.analyzedCount,total,
@@ -18184,6 +18225,30 @@ Typr["U"] = {
         const contentCache=progress?.contentCache || new Map();
         const preparedAudio=progress?.preparedAudio || new Map();
         const audioTranscripts=progress?.audioTranscripts || new Map();
+        const audioPreparation=new Map();
+        const audioDirect=settings.audioDirect===true,asr=settings.audioTranscription;
+        const doc=snapshot.doc || document;
+        const prepareAudio=async (descriptor,number)=>{
+            await retry(()=>prepareQuestionAudio([descriptor],report,check,doc,{signal:abort.signal,prepared:preparedAudio}),'preparing-audio');
+            check();
+            if(audioTranscripts.has(descriptor.id))return;
+            const asset=preparedAudio.get(descriptor.id);
+            if(asr?.ready) {
+                report(`正在识别第 ${number} 题的听力音频…`,'transcribing-audio');
+                try {
+                    const text=await retry(()=>transcribeAudioAsset(asr,asset,{signal:abort.signal,doc,report}),'transcribing-audio');
+                    check();audioTranscripts.set(descriptor.id,text);
+                    return;
+                } catch(error) {
+                    check();
+                    if(!audioDirect)throw questionMediaError(`语音识别失败：${error.message}`,'transcribe');
+                    report('转写失败，将使用已授权的音频直传','preparing-audio');
+                }
+            }
+            if(!audioDirect)throw questionMediaError('听力题需要配置语音识别或开启音频直传','prepare-audio');
+            if(asset.base64.length>20*1024*1024)
+                throw questionMediaError('音频过长，无法直传；请配置语音识别以自动分段','prepare-audio');
+        };
         const imageNodes=new Map([...(snapshot.bindings?.values() || [])].flatMap(binding=>[...(binding.imageNodes || [])]));
         const records=progress?.batches.length?progress.batches:splitQuestionBatches(snapshot.questions)
             .map(questions=>({questions,status:'pending',evidence:{},result:null,error:null}));
@@ -18224,38 +18289,17 @@ Typr["U"] = {
                             const kinds=(snapshot.media || []).filter(item=>audioIds.has(item.id)).map(item=>item.kind || '?');
                             throw questionMediaError(`听力音频引用不一致（${descriptors.length}/${audioIds.size}，媒体类型：${kinds.join('、') || '未找到'}）`,'prepare-audio');
                         }
-                        await retry(()=>prepareQuestionAudio(descriptors,report,check,snapshot.doc || document,
-                            {signal:abort.signal,prepared:preparedAudio}),'preparing-audio');
-                        check();
-                        const asr=settings.audioTranscription?.ready ? settings.audioTranscription : readAudioTranscriptionConfiguration();
-                        const audioDirect=settings.audioDirect===true || get(KEY_AUDIO_DIRECT,false)===true;
-                        if(asr?.ready) {
-                            for(const descriptor of descriptors) {
-                                if(audioTranscripts.get(descriptor.id))continue;
-                                const asset=preparedAudio.get(descriptor.id);
-                                if(!asset)throw questionMediaError('听力音频读取不完整，请重新分析','prepare-audio');
-                                report(concurrency>1?'正在识别听力音频…':`正在识别第 ${record.questions[0].number} 题听力音频…`,'transcribing-audio');
-                                try {audioTranscripts.set(descriptor.id,await retry(()=>transcribeAudioAsset(asr,asset,{signal:abort.signal,
-                                    doc:snapshot.doc || document,report:(message,phase)=>report(message,phase)}),'transcribing-audio'));}
-                                catch(error) {
-                                    check();
-                                    // 用户同时启用了直传时，转写失败仍可把音频交给支持音频的聊天模型。
-                                    if(!audioDirect)throw error;
-                                    report(`音频转写失败，已改为随题目直传音频：${error.message}`,'preparing-audio');
-                                    break;
-                                }
-                            }
-                        } else if(!audioDirect) throw questionMediaError('听力题需要配置语音识别或开启音频直传','prepare-audio');
-                        else for(const descriptor of descriptors) {
-                            const asset=preparedAudio.get(descriptor.id);
-                            if(asset && asset.base64.length>20*1024*1024)
-                                throw questionMediaError('音频过长，直传可能失败；请配置语音识别以自动分段','prepare-audio');
+                        for(const descriptor of descriptors) {
+                            if(!audioPreparation.has(descriptor.id))
+                                audioPreparation.set(descriptor.id,prepareAudio(descriptor,record.questions[0].number));
+                            await audioPreparation.get(descriptor.id);
+                            check();
                         }
                     }
                 },
-                onFatal:cancel,onRetry:()=>settings.onModelRetry?.(),onError:(error,record)=>{
+                onFatal:cancel,onRetry:()=>settings.onModelRetry?.(),onError:(error,record,stage)=>{
                     recordCxDiagnostic(error,{module:'analysis',operation:'solve',taskId:settings.diagnosticTaskId});
-                    report(`第 ${record?.questions?.[0]?.number ?? '?'} 题准备失败：${error.message}`,'error');
+                    report(`第 ${record.questions[0].number} 题${stage==='prepare'?'准备':'分析'}失败：${error.message}`,'error');
                 },onChange:()=>{
                     check();onBatchComplete();
                     if(!progress)onProgress(questionResultProjection(snapshot,collectBatchResults(snapshot,records,skippedQuestions,false,policies,resultsByQuestion)));
@@ -18263,10 +18307,10 @@ Typr["U"] = {
                 onSuccess:record=>{
                     check();
                     for(const answer of record.result.answers)resultsByQuestion.set(answer.id,{...answer,answer:[...answer.answer]});
-                    if(progress)for(const id of new Set(record.questions.flatMap(questionImageIds))) {
-                        const digest=prepared.get(id)?.digest;
+                    if(progress)for(const id of new Set(record.questions.flatMap(q=>[...questionImageIds(q),...(q.audioIds || [])]))) {
+                        const digest=(prepared.get(id) || preparedAudio.get(id))?.digest;
                         if(/^[a-f0-9]{64}$/.test(digest || '')) {
-                            progress.imageDigests.set(id,digest);
+                            progress.mediaDigests.set(id,digest);
                             if(progress.restoredReadOnly)progress.restoredMediaDigests[id] ??= digest;
                         }
                     }
@@ -18274,7 +18318,7 @@ Typr["U"] = {
                 },
                 execute:async record=>{
                     const question=record.questions[0],model=resolveQuestionModel(settings.model,question);record.model=model;
-                    const config={...settings,model,signal:abort.signal,audioAssets:preparedAudio,audioTranscripts:audioTranscripts,
+                    const config={...settings,model,signal:abort.signal,audioAssets:audioDirect?preparedAudio:undefined,audioTranscripts,
                         onStream:settings.streamAnalysis!==true || settings.streamOutput!==true ? null
                             : delta=>reportModelStream({taskId:settings.diagnosticTaskId,questionId:question.id,number:question.number},delta)};
                     record.phase='solve';record.restoredUsage=null;
@@ -18361,7 +18405,10 @@ Typr["U"] = {
         } catch(error) {invalidateAnalysisTask(error.message);ctl.report(error.message,'error');return;}
         if(useCurrentSettings) {
             if(!settings.configured){ctl.report('请先保存当前模型配置','error');return;}
-            task.settings=Object.freeze({...settings});task.configuration=analysisConfiguration(settings);task.configurationChanged=false;
+            const configuration=analysisConfiguration(settings);
+            if(JSON.stringify(task.configuration.audioTranscription)!==JSON.stringify(configuration.audioTranscription))
+                task.audioTranscripts.clear();
+            task.settings=Object.freeze({...settings});task.configuration=configuration;task.configurationChanged=false;
             task.autoPrefill=false;
             task.snapshot.courseContext=settings.videoInfoEnabled?captureCurrentCourseContext(task.snapshot.doc || document):[];
             for(const record of task.batches)if(record.status!=='success' && analysisRecordSelected(record,questionIds))record.evidence={};

@@ -108,6 +108,8 @@
     function collectQuestionAudio(node, stem, id, groupId) {
         // 听力音频只记录题目范围内的播放器，不读取答案或解析区域。
         const audios = [], seen = new Set();
+        const group=node.closest('.questionLi.singleQuesId');
+        const groupAudio=group&&group!==node?[...group.querySelectorAll('audio')].filter(audio=>!audio.closest('.stem_answer')):[];
         const add = (target, location = 'stem') => {
             if (!target || seen.has(target) || target.closest(MEDIA_EXCLUDED)) return;
             seen.add(target);
@@ -122,9 +124,14 @@
                 return;
             }
             if (target.matches('audio')) {
-                const src = target.currentSrc || target.getAttribute('src') || target.querySelector('source[src]')?.getAttribute('src') || '';
+                const src = target.currentSrc || target.src || target.querySelector('source[src]')?.src || '';
                 if (!src) return;
-                audios.push({id:`audio-${id}-${audios.length + 1}`,groupId,sourceQuestionId:id,location,kind:'audio',src,filename:''});
+                const sharedIndex=groupAudio.indexOf(target);
+                if(sharedIndex!==-1) {
+                    const groupIndex=[...node.ownerDocument.querySelectorAll('.questionLi.singleQuesId')].indexOf(group);
+                    const sharedId=`audio-native-group-${questionId(group,groupIndex)}`;
+                    audios.push({id:`${sharedId}-${sharedIndex + 1}`,groupId:sharedId,sourceQuestionId:null,location,kind:'audio',src,filename:''});
+                } else audios.push({id:`audio-${id}-${audios.length + 1}`,groupId,sourceQuestionId:id,location,kind:'audio',src,filename:''});
             }
         };
         for (const root of [stem?.closest('.Zy_TItle') || stem, node]) {
@@ -134,13 +141,12 @@
             for (const audio of root.querySelectorAll?.('audio') || []) add(audio);
         }
         // 题组级共用音频位于 h3 或题组容器；只取不属于其他小题的音频。
-        const group=node.closest?.('.questionLi.singleQuesId');
         if(group && group!==node) for(const frame of group.querySelectorAll(`${AUDIO_FRAME_SELECTOR},audio`)) {
             const owner=frame.closest('.stem_answer');
             if(owner && owner!==node) continue;
             add(frame);
         }
-        return audios;
+        return [...new Map(audios.map(audio=>[audio.id,audio])).values()];
     }
     function optionContentRoot(node, target) {
         if (!target.matches('input')) return target.querySelector('a.after,.option-content,.answer-option-content') || target;
@@ -180,7 +186,7 @@
         }
         return {materials, unreadable};
     }
-    function collectQuestionMedia(node, stem, id, groupId, optionTargets = new Map(), sharedMaterials = [], matching = null) {
+    function collectQuestionMedia(node, stems, id, groupId, optionTargets = new Map(), sharedMaterials = [], matching = null) {
         const media = [], sharedMedia = [], imageNodes = new Map(), seen = new Set(), sequences = new Map();
         const collect = (root, location, optionKey = null, material = null) => {
             if (!root) return;
@@ -215,7 +221,7 @@
             collect(optionContentRoot(node, target), 'option', key);
         }
         // .fontLabel 有时只是题干的一部分，图片位于同一个 .Zy_TItle 内。
-        collect(stem?.closest('.Zy_TItle') || stem, 'stem');
+        for(const stem of stems)collect(stem?.closest('.Zy_TItle') || stem, 'stem');
         for (const child of node.children) if (child.matches('.question-instructions,[data-answer-instructions]')) collect(child, 'stem');
         for (const material of sharedMaterials) collect(material.node, 'shared', null, material);
         return { media, sharedMedia, imageNodes };
@@ -224,24 +230,26 @@
         try { return /^\/mooc-ans\/mooc2\/work\/dowork\/?$/.test(new URL(doc.URL).pathname); }
         catch { return false; }
     }
+    function mooc2OptionRows(node,grouped) {
+        if(!grouped)return [...node.querySelectorAll('.stem_answer .answerBg')].filter(row=>row.closest('.questionLi.singleQuesId')===node);
+        const candidates=[...node.querySelectorAll('.answerBg[qid],.workTextWrap[qid][onclick]')];
+        return candidates.filter(row=>row.closest('.stem_answer')===node && row.querySelectorAll('.num_option,.num_option_dx').length===1
+            && !candidates.some(child=>child!==row && row.contains(child) && child.querySelector('.num_option,.num_option_dx')));
+    }
     function readMooc2ChoiceBindings(node,id,type) {
         // Display letters are model keys. The platform's data values stay in private bindings.
         const records=[],diagnostics=[],keys=new Set(),values=new Set(),doc=node.ownerDocument;
-        const questionRoot=node.matches('.stem_answer')?node.closest('.questionLi.singleQuesId') || node:node;
-        // 标准 mooc2 使用 .answerBg；听力题组的小题使用 .workTextWrap 行并保留复合 qid。
-        const rows=[...node.querySelectorAll('.answerBg,.workTextWrap')].filter(row=>row.closest('.stem_answer')
-            && row.querySelectorAll('.num_option,.num_option_dx').length===1
-            // 排除包住整组选项的 .workTextWrap 容器，只保留实际选项行。
-            && !(row.matches('.workTextWrap')&&[...row.querySelectorAll('.workTextWrap')]
-                .some(child=>child.querySelector('.num_option,.num_option_dx')))
-            && (row.closest('.questionLi.singleQuesId') || node)===questionRoot);
-        const wrapRows=rows.length>0 && rows.every(row=>row.matches('.workTextWrap[qid][onclick]'));
+        const grouped=node.matches('.stem_answer')&&Boolean(node.closest('.readComprehensionQues'));
+        const questionRoot=grouped?node.closest('.questionLi.singleQuesId'):node;
+        const rows=mooc2OptionRows(node,grouped);
+        const wrapRows=grouped && rows.length>0 && rows.every(row=>row.matches('.workTextWrap[qid][onclick]'));
+        const parentId=wrapRows&&questionRoot?questionId(questionRoot,0):'';
         const multiple=type==='multiple',knownType=['single','multiple','judge'].includes(type);
         const dx=multiple&&rows.length>0&&rows.every(row=>row.querySelector('.num_option_dx')&&!row.querySelector('.num_option:not(.num_option_dx)'));
         const classic=rows.length>0&&rows.every(row=>row.querySelector('.num_option')&&!row.querySelector('.num_option_dx'));
         const layout=multiple&&dx?{markerSelector:'.num_option_dx',selectedClass:'check_answer_dx',roles:['checkbox'],handlers:['addMultipleChoice'],expectedTypes:['1']}
             :multiple&&classic?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['checkbox','radio'],handlers:['addMultipleChoice','addChoice'],expectedTypes:['1','0']}
-            :!multiple?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['radio'],handlers:['addChoice'],expectedTypes:type==='single'?['0','19']:null}
+            :!multiple?{markerSelector:'.num_option',selectedClass:'check_answer',roles:['radio'],handlers:['addChoice'],expectedTypes:type==='single'?(wrapRows?['0','19']:['0']):null}
             :null;
         const markerSelector=layout?.markerSelector || (multiple?'.num_option_dx':'.num_option');
         const selectedClass=layout?.selectedClass || (multiple?'check_answer_dx':'check_answer');
@@ -256,11 +264,13 @@
             const marker=markers[0],content=contents[0],key=clean(marker?.textContent),value=marker?.getAttribute('data') || '';
             const rowId=row.getAttribute('qid') || '',rowType=row.getAttribute('qtype') || '',role=row.getAttribute('role');
             if (!qid) { qid=rowId;qtype=rowType; }
-            const idValid=wrapRows?/^\d+[0-9a-f-]{8,}$/i.test(rowId):/^\d+$/.test(rowId);
+            const composite=wrapRows&&/^\d+$/.test(parentId)&&rowId.startsWith(parentId)&&/^[0-9a-f-]{8,}$/i.test(rowId.slice(parentId.length));
+            const idValid=composite || rowType!=='19'&&/^\d+$/.test(rowId);
             const roleValid=wrapRows?!role || allowedRoles.has(role):allowedRoles.has(role);
             const materialValid=Boolean(layout)&&knownType&&markers.length===1&&contents.length===1&&/^[A-Z]$/.test(key)&&!keys.has(key)
                 &&row.querySelectorAll('.num_option,.num_option_dx').length===1
-                &&marker.closest('.answerBg,.workTextWrap')===row&&content.closest('.answerBg,.workTextWrap')===row
+                &&marker.closest(wrapRows?'.workTextWrap[qid][onclick]':'.answerBg')===row
+                &&content.closest(wrapRows?'.workTextWrap[qid][onclick]':'.answerBg')===row
                 &&idValid&&rowId===String(id)&&rowId===qid&&Boolean(rowType)&&rowType===qtype
                 &&(expectedTypes===null||expectedTypes.includes(rowType));
             if(!materialValid)contentValid=false;
@@ -273,7 +283,8 @@
             records.push({key,value,row,marker,content,qtype:rowType,role,handler:row.getAttribute('onclick')});
         }
         if (!rows.length) diagnostics.push('mooc2 选项尚未加载或结构未适配');
-        if (qid && [...doc.querySelectorAll('.answerBg[qid],.workTextWrap[qid]')].some(row=>row.getAttribute('qid')===qid && !rows.includes(row))) {
+        const allRows=wrapRows?'.answerBg[qid],.workTextWrap[qid][onclick]':'.answerBg[qid]';
+        if (qid && [...doc.querySelectorAll(allRows)].some(row=>row.getAttribute('qid')===qid && !rows.includes(row))) {
             contentValid=false;
             diagnostics.push('mooc2 题目选项组跨题共享，暂不预填');
         }
@@ -601,6 +612,10 @@
         const matching=adapter==='video-quiz'?null:readQuestionMatching(node,id);
         const typeLabel = matching?'连线题':local.typeLabel ?? readQuestionTypeLabel(node, stem, group);
         let question = stripQuestionPrefix(questionContentText(stem), typeLabel);
+        if(local.subStem && local.subStem!==stem) {
+            const detail=stripQuestionPrefix(questionContentText(local.subStem),typeLabel);
+            if(detail && detail!==question)question=[question,detail].filter(Boolean).join('\n');
+        }
         const audio = collectQuestionAudio(node, stem, id, groupId);
         if (local.subIndex) question = `第 ${local.subIndex} 小题（共 ${local.subCount} 小题）：${question}`;
         if (audio.length) question = `${question}〔听力音频〕`;
@@ -610,7 +625,9 @@
             questionContentText(group?.querySelector(':scope > .question-instructions'))].filter(Boolean).join('；'));
         const legacy = [...node.querySelectorAll('.Zy_ulTop li')];
         const native = [...node.querySelectorAll('input[type="radio"],input[type="checkbox"]')].filter(input=>adapter!=='video-quiz'||courseElementVisible(input)&&!input.closest(MEDIA_EXCLUDED));
-        const mooc2=!matching&&adapter==='chaoxing-mooc2-work' && (node.matches('.stem_answer')||node.querySelector('.stem_answer')) && ['single','multiple','judge'].includes(canonicalType({typeLabel,question})) ? readMooc2ChoiceBindings(node,id,canonicalType({typeLabel,question})) : null;
+        const choiceType=canonicalType({typeLabel,question});
+        const mooc2=!matching&&adapter==='chaoxing-mooc2-work' && (node.matches('.stem_answer')||node.querySelector('.stem_answer')) && ['single','multiple','judge'].includes(choiceType)
+            ? readMooc2ChoiceBindings(node,id,choiceType) : null;
         let optionTargets, options, writer,chapterRows=null;
         if(matching){options=matching.right.map(item=>({key:item.key,text:item.text}));optionTargets=new Map();writer='matching';}
         else if (mooc2) {
@@ -646,7 +663,7 @@
         const ueditor=adapter==='video-quiz'||!['blank','essay','sort','unknown'].includes(declaredType)?null:readQuestionUEditor(node,id,null,['blank','unknown'].includes(declaredType));
         const controls = { radios: native.filter(input => input.type === 'radio').length, checkboxes: native.filter(input => input.type === 'checkbox').length, textInputs: inputs.length, editableTextInputs: inputs.filter(input => !input.disabled && !input.readOnly).length, disabledChoices: native.filter(input => input.disabled).length, radioGroupIsolated, richText: node.querySelectorAll('[contenteditable="true"],iframe').length, choiceTargets: optionTargets.size };
         const shared = readQuestionSharedMaterials(node, group, groupId, local.graphHints || {});
-        const { media, sharedMedia, imageNodes } = collectQuestionMedia(node, stem, id, groupId, optionTargets, shared.materials,matching);
+        const { media, sharedMedia, imageNodes } = collectQuestionMedia(node, [stem,local.subStem], id, groupId, optionTargets, shared.materials,matching);
         for (const option of options) {
             const imageIds = media.filter(item => item.location === 'option' && item.optionKey === option.key).map(item => item.id);
             if (imageIds.length) option.imageIds = imageIds;
@@ -688,10 +705,15 @@
                 const group=node.closest('.questionLi.singleQuesId');
                 const comprehension=node.closest('.readComprehensionQues');
                 const answers=[...comprehension.querySelectorAll('.stem_answer')].filter(item=>item.closest('.readComprehensionQues')===comprehension);
-                const rows=[...node.querySelectorAll('.workTextWrap[qid][onclick],.answerBg[qid]')];
+                const rows=mooc2OptionRows(node,true);
                 const qid=rows[0]?.getAttribute('qid')||'';
-                return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:clean(group?.getAttribute('typename')) || undefined,
-                    stem:group?.querySelector('h3.mark_name,.Zy_TItle') || undefined,id:qid || undefined,
+                const qtype=rows[0]?.getAttribute('qtype');
+                const declared=clean(node.getAttribute('typename') || group?.getAttribute('typename'));
+                const declaredChoice=['single','multiple','judge'].includes(canonicalType({typeLabel:declared,question:''}));
+                const inferred=!declaredChoice&&rows.every(row=>row.getAttribute('qtype')===qtype)?{'0':'单选题','1':'多选题','19':'单选题'}[qtype]:undefined;
+                const subStem=[...node.querySelectorAll(STEM_SELECTOR)].find(item=>!item.closest('.workTextWrap[qid],.answerBg'));
+                return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:inferred || declared || undefined,
+                    stem:group?.querySelector('h3.mark_name,.Zy_TItle') || subStem,subStem,id:qid || undefined,
                     subIndex:answers.indexOf(node)+1,subCount:answers.length});
             }
             return rawQuestion(node,index,'chaoxing-mooc2-work',{typeLabel:clean(node.getAttribute('typename')) || undefined});

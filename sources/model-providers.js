@@ -182,6 +182,7 @@
     function modelConfigurationSignature(settings) {
         const provider=getModelProvider(settings.provider || 'deepseek').id,capabilities=providerModelCapabilities(provider,settings.model);
         const external=settings.externalSearch;
+        const audio=settings.audioTranscription, direct=settings.audioDirect===true;
         return {provider,model:String(settings.model || ''),images:modelSupportsImages(settings.model,settings),
             thinking:Boolean(settings.thinking),effort:String(settings.effort || 'high'),search:Boolean(settings.search),
             allowIncompleteOptions:Boolean(settings.allowIncompleteOptions),forceBestOption:Boolean(settings.forceBestOption),
@@ -190,9 +191,10 @@
             // 外部搜索服务变化后旧结果不再可信；仅在当前使用该模式时纳入签名。
             externalSearch:capabilities.searchProtocol==='external' && external ? {provider:String(external.provider || ''),urlFingerprint:endpointFingerprint(external.url || ''),
                 count:Number(external.count || 0),failure:String(external.failure || ''),keyFingerprint:endpointFingerprint(external.key || '')} : null,
-            audioTranscription:settings.audioTranscription?.ready ? {format:String(settings.audioTranscription.format || ''),baseURLFingerprint:endpointFingerprint(settings.audioTranscription.baseURL || ''),
-                model:String(settings.audioTranscription.model || ''),language:String(settings.audioTranscription.language || ''),auth:String(settings.audioTranscription.auth || ''),
-                keyFingerprint:endpointFingerprint(settings.audioTranscription.key || ''),direct:Boolean(settings.audioDirect)} : {direct:Boolean(settings.audioDirect)},
+            ...(audio?.ready || direct ? {audioTranscription:{direct,...(audio?.ready ? {
+                format:audio.format,baseURLFingerprint:endpointFingerprint(audio.baseURL),model:audio.model,
+                language:audio.language,auth:audio.auth,keyFingerprint:endpointFingerprint(audio.key)
+            } : {})}} : {}),
             endpointFingerprint:endpointFingerprint(provider==='custom' ? settings.baseURL : getModelProvider(provider).baseURL),
             videoInfoEnabled:settings.videoInfoEnabled===true,infoModel:String(settings.infoModel || ''),videoInfoIntervalSeconds:Number(settings.videoInfoIntervalSeconds || 30)};
     }
@@ -455,8 +457,9 @@
         assertConfiguredCredentials(settings);
         assertConfiguredRequestSize(settings,payload);
         settings.onModelRequest?.();
+        const fixedEndpoint=payload.messages.some(message=>Array.isArray(message.content) && message.content.some(part=>part.type==='input_audio'));
         const request={method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
-            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId};
+            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId,fixedEndpoint};
         let response;
         if(payload.stream===true && typeof settings.onStream==='function') {
             let receivedDelta=false;
