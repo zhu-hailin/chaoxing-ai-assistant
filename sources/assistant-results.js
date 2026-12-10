@@ -413,6 +413,7 @@
             if (item.answerKey !== answerKey) {
                 item.answerKey = answerKey; const fragment = doc.createDocumentFragment();
                 if (entry?.answer?.length) { fragment.append(node('p','ai-answer',readableAnswer(question,entry))); if (entry.reason) fragment.append(node('p','answer-reason',`解析：${entry.reason}`)); }
+                else if (entry?.reason) fragment.append(node('p','answer-reason',`失败原因：${entry.reason}`));
                 const sources = node('div', 'answer-sources');
                 for (const source of validResultSources(data, question)) {
                     const link = node('a', '', source.title || '参考来源');

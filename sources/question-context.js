@@ -68,7 +68,7 @@
         const questions = graph.questions.map(question => ({
             id:question.id, type:question.type, question:question.question, instructions:question.instructions,
             options:question.options, blocks:question.blocks, responseUnits:question.responseUnits,
-            sharedMaterialIds:question.sharedMaterialIds, answerPolicy:question.answerPolicy,
+            sharedMaterialIds:question.sharedMaterialIds, audioIds:question.audioIds, answerPolicy:question.answerPolicy,
             capabilities:question.capabilities, structure:question.structure
         }));
         return JSON.stringify({questions, materials:graph.materials, media:graph.media, relations:graph.relations});

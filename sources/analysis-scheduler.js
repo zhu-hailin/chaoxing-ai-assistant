@@ -104,7 +104,7 @@
                     record.materialReady=true; record.status='ready';
                 }).catch(error => {
                     if (fatal || signal?.aborted) { setError(record,fatal || error,'cancelled'); return; }
-                    setError(record,error,'failed'); onError(error);
+                    setError(record,error,'failed'); onError(error, record, 'prepare');
                     if (analysisFatalError(error)) stop(error);
                 }).finally(() => { preparing--; notify(); pump(); });
             }
@@ -122,7 +122,7 @@
                 }).catch(error => {
                     if (fatal || signal?.aborted) { setError(record, fatal || error, 'cancelled'); return; }
                     if (analysisFatalError(error)) { setError(record, error, 'failed'); stop(error); return; }
-                    onError(error);
+                    onError(error,record,'execute');
                     const policy = analysisRetryPolicy(error, retryTransient);
                     setError(record, error, error.analysisPaused ? 'cancelled' : 'failed');
                     if (error.analysisPaused) return;

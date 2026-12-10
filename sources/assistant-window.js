@@ -8,6 +8,10 @@
         host.style.cssText = 'position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 26px)';
         const shadow = host.attachShadow({ mode: 'open' });
         /* PANEL_TEMPLATE */
+        const audioSettings = shadow.getElementById('asr-settings').attachShadow({ mode: 'closed' });
+        const audioTemplate = shadow.getElementById('asr-template');
+        audioSettings.append(shadow.querySelector('style').cloneNode(true), audioTemplate.content);
+        audioTemplate.remove();
         const providerSelect = shadow.getElementById('provider');
         for (const provider of MODEL_PROVIDERS) {
             const option = doc.createElement('option');
@@ -17,8 +21,9 @@
         }
         registerAssistantUiHost(host);
         doc.body.append(host);
-        panelView = { host, shadow, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
+        panelView = { host, shadow, audioSettings, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
         initAssistantControlFeedback(shadow);
+        initAssistantControlFeedback(audioSettings);
         initAssistantWindowCoordination(doc);
         initPanelDragging();
         initPanelResizing();
@@ -46,7 +51,7 @@
         initResultControls(ctl);
         initQuestionPresentation();
         initAccountProfile(doc,shadow);
-        const el = id => shadow.getElementById(id);
+        const el = id => shadow.getElementById(id) || audioSettings.getElementById(id);
         el('analysis-cache-enabled').checked=get(KEY_ANALYSIS_CACHE_ENABLED,false)===true;
         el('analysis-cache-enabled').onchange=()=>{
             set(KEY_ANALYSIS_CACHE_ENABLED,el('analysis-cache-enabled').checked);
@@ -258,6 +263,85 @@
         };
         el('external-search-cancel').onclick = event => {
             if (trustedAssistantActivation(event, el('external-search-cancel'))) ctl.searchTest?.abort();
+        };
+        const readASRForm=()=>{
+            const format=el('asr-format').value==='transcriptions'?'transcriptions':'chat';
+            const baseURL=normalizeAudioBaseURL(el('asr-base').value);
+            const model=clean(el('asr-model').value);
+            if(!model||model.length>200)throw new Error('请输入有效的识别模型 ID');
+            const newKey=el('asr-key').value.trim();
+            if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('识别服务 API Key 过长或包含空白字符');
+            const saved=readAudioTranscriptionConfiguration();
+            const key=newKey||(saved.baseURL===baseURL?saved.key:'');
+            return {format,baseURL,model,key,language:el('asr-language').value,auth:el('asr-auth').value};
+        };
+        el('asr-save').onclick = event => {
+            if (!trustedAssistantActivation(event, el('asr-save'))) return;
+            if (ctl.state.busy || courseRunActive()) return;
+            try {
+                set(KEY_ASR_SETTINGS,readASRForm());
+                renderModelSettings(ctl);changedModelSettings();
+                ctl.report('语音识别配置已保存','done');
+            } catch (error) { ctl.report(error.message, 'error'); }
+        };
+        el('asr-clear').onclick = event => {
+            if (!trustedAssistantActivation(event, el('asr-clear'))) return;
+            if (ctl.state.busy || courseRunActive()) return;
+            if (!credentialConfirm('清除已保存的语音识别 API Key？')) return;
+            const saved=get(KEY_ASR_SETTINGS,null);
+            if(saved?.key)set(KEY_ASR_SETTINGS,{...saved,key:''});
+            renderModelSettings(ctl);changedModelSettings();ctl.report('语音识别 Key 已清除');
+        };
+        el('asr-test').onclick = async event => {
+            if (!trustedAssistantActivation(event, el('asr-test'))) return;
+            if (ctl.state.busy || courseRunActive() || ctl.asrTest) return;
+            const status=el('asr-test-status');
+            let configuration;
+            try {configuration={...readASRForm(),ready:true};}
+            catch (error) {
+                status.textContent=`无法测试：${error.message}`;status.dataset.state='error';ctl.report(status.textContent,'error');return;
+            }
+            const abort=new AbortController();ctl.asrTest=abort;
+            const cancel=()=>abort.abort();window.addEventListener('pagehide',cancel,{once:true});
+            status.textContent='正在测试识别接口…';status.dataset.state='checking';
+            ctl.state.busy=true;renderRunState(ctl.state);
+            ctl.report('正在测试语音识别接口…','searching',true);
+            try {
+                const result=await testAudioTranscriptionConnection(configuration,{signal:abort.signal,guard:()=>{
+                    if(!host.isConnected)throw new Error('识别测试已取消');
+                }});
+                if(abort.signal.aborted) {
+                    status.textContent='测试已取消';status.dataset.state='idle';
+                    ctl.report('识别测试已取消','idle',true);
+                    return;
+                }
+                const message=result.text?`连接成功 · 返回：${clean(result.text).slice(0,80)}`:'连接成功 · 接口返回空文字（静音测试正常）';
+                status.textContent=message;status.dataset.state='ok';
+                ctl.report(message,'searching',true);
+            } catch (error) {
+                if(abort.signal.aborted) {
+                    status.textContent='测试已取消';status.dataset.state='idle';
+                    ctl.report('识别测试已取消','idle',true);
+                } else {
+                    const message=`测试失败：${error.message}`;
+                    status.textContent=message;status.dataset.state='error';
+                    ctl.report(message,'error',true);
+                }
+            } finally {
+                window.removeEventListener('pagehide',cancel);
+                if(ctl.asrTest===abort){ctl.asrTest=null;ctl.state.busy=false;renderRunState(ctl.state);}
+            }
+        };
+        el('asr-test-cancel').onclick = event => {
+            if (trustedAssistantActivation(event, el('asr-test-cancel'))) ctl.asrTest?.abort();
+        };
+        el('audio-direct').onchange = event => {
+            const control=el('audio-direct'),cfg=readModelConfiguration();
+            if (!trustedAssistantActivation(event,control,'change') || ctl.state.busy || courseRunActive() || !cfg.configured) {
+                control.checked=cfg.audioDirect;return;
+            }
+            set(KEY_AUDIO_DIRECT_TARGET,control.checked?audioDirectTarget(cfg):'');
+            changedModelSettings();
         };
         el('stream-output').onchange = () => {
             if (ctl.state.busy || courseRunActive()) return;
