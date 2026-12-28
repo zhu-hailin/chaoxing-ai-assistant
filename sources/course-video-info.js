@@ -17,7 +17,7 @@
     }
     function createCourseVideoInfo(settings,{signal,now=Date.now,guard=()=>{},onItems=()=>{},onStatus=()=>{},capture=captureCourseVideoFrame}={}) {
         const provider=getModelProvider(settings.provider || 'deepseek');
-        const model=provider.id==='custom' ? settings.model : settings.infoModel ||
+        const model=editableModelEndpoint(provider.id) ? settings.model : settings.infoModel ||
             (modelSupportsImages(settings.model,settings) ? settings.model : '');
         const infoSettings={...settings,provider:provider.id,model,thinking:false,search:false,courseContext:[]};
         const intervalRaw=Number(settings.videoInfoIntervalSeconds);
@@ -96,7 +96,7 @@
             const payload=payloadFor(frames);
             if(!alive())return;
             requests++;status(`正在识别 ${frames.length} 个视频画面的文字`);
-            const response=await requestJSON({method:'POST',url:configuredEndpoint(infoSettings,'chat/completions'),key:infoSettings.key,
+            const response=await requestJSON({method:'POST',...configuredModelTarget(infoSettings),
                 data:payload,timeout:90000,signal:abort.signal});
             if(!alive())return;
             const items=normalizeSegments(response,frames);

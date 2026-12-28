@@ -19,8 +19,27 @@ function fixture(initial={},strict=false){
   close(){w.dispatchEvent(new w.Event('pagehide'));dom.window.close();}};
 }
 (async()=>{
- await test('元数据保持 DOM 隔离，仅增加公开更新下载域名',()=>{assert.match(source,/^\/\/ @sandbox\s+DOM$/m);assert(!/^\/\/ @connect\s+\*$/m.test(source));assert(source.includes('// @connect      raw.githubusercontent.com\n'));assert(!source.includes('// @connect      api.github.com\n'));});
- await test('Key 编辑器紧跟模型，直接显示掩码输入、保存与清除，不再有菜单和弹窗',()=>{const f=fixture();try{const model=f.s.getElementById('preset-model-block'),block=f.s.getElementById('api-key-editor').parentElement;assert.equal(model.nextElementSibling.nextElementSibling,block);assert(model.nextElementSibling.hidden);assert.equal(f.input.type,'password');assert.equal(f.api.editor.save.textContent,'保存');assert.equal(f.api.editor.clear.textContent,'清除');assert(![...f.menus.keys()].some(n=>n.includes('模型 API Key')));assert.equal(f.s.getElementById('api-key-open'),null);assert.equal(f.opened.length,0);}finally{f.close();}});
+ await test('元数据保持 DOM 隔离，更新源和本机请求按主机授权',()=>{
+  assert.match(source,/^\/\/ @sandbox\s+DOM$/m);
+  const hosts=Array.from(source.matchAll(/^\/\/ @connect[ \t]+(\S+)/gm),match=>match[1]);
+  assert(!hosts.some(host=>host.includes('*')));
+  for(const host of ['raw.githubusercontent.com','api.github.com','localhost','127.0.0.1'])assert(hosts.includes(host));
+  assert(source.includes("const ASSISTANT_UPDATE_SOURCE = 'https://api.github.com/repos/zhu-hailin/chaoxing-ai-assistant/releases/latest'"));
+ });
+ await test('本地 Key 需核对保存的地址，取消和确认期间改地址均不能授权',()=>{
+  const f=fixture({cx_provider:'local',cx_provider_local_baseURL:'http://127.0.0.1:15722/v1'});
+  try{
+   f.duringConfirm(()=>f.api.saveProviderSetting('baseURL','http://192.168.1.5:8080/v1','local'));
+   f.save('mock-local');assert.equal(f.storage.has('cx_provider_local_key'),false);
+   f.provider('local');
+   f.duringConfirm(()=>{f.api.saveProviderSetting('baseURL','http://127.0.0.1:8001/v1','local');f.provider('local');});
+   f.save('mock-rerender');assert.equal(f.storage.has('cx_provider_local_key'),false);
+   f.duringConfirm(null);f.deny();f.save('mock-denied');
+   assert.equal(f.storage.has('cx_provider_local_key'),false);
+   assert.equal(f.requests.length,0);
+  }finally{f.close();}
+ });
+ await test('Key 编辑器紧跟模型，直接显示掩码输入、保存与清除，不再有菜单和弹窗',()=>{const f=fixture();try{const model=f.s.getElementById('preset-model-block'),block=f.s.getElementById('api-key-editor').parentElement;assert.equal(model.closest('.settings-block').nextElementSibling,block);assert.equal(model.nextElementSibling.id,'custom-model-block');assert(model.nextElementSibling.hidden);assert.equal(f.input.type,'password');assert.equal(f.api.editor.save.textContent,'保存');assert.equal(f.api.editor.clear.textContent,'清除');assert(![...f.menus.keys()].some(n=>n.includes('模型 API Key')));assert.equal(f.s.getElementById('api-key-open'),null);assert.equal(f.opened.length,0);}finally{f.close();}});
  await test('已保存 Key 只显示状态不回填，闭合根不向课程暴露控件和 Key',()=>{const f=fixture({deepseek_api_key:'mock-old-secret'});try{assert.equal(f.input.value,'');assert.equal(f.api.editor.host.shadowRoot,null);assert.equal(f.s.querySelector('input[type=password]'),null);assert(!f.s.innerHTML.includes('mock-old-secret'));assert.match(f.s.getElementById('api-key-status').textContent,/已保存/);f.save('mock-new-secret');assert.equal(f.input.value,'');assert(!f.s.innerHTML.includes('mock-new-secret'));}finally{f.close();}});
  await test('六个平台分别保存，新 Key 不串平台，不请求模型',()=>{const f=fixture({cx_provider_custom_baseURL:'https://approved.example/v1',cx_provider_custom_model:'mock-model'});try{for(const id of ['deepseek','openai','qwen','kimi','glm','custom']){f.provider(id);f.save('mock-key-'+id);assert.equal(f.api.readProviderConfiguration(id).key,'mock-key-'+id);assert.equal(f.input.value,'');}assert.equal(f.storage.get('cx_provider_custom_keyBaseURL'),'https://approved.example/v1');assert.equal(f.requests.length,0);}finally{f.close();}});
  await test('空白或无效 Key 不覆盖旧配置，Enter 可保存且输入立即清空',()=>{const f=fixture({deepseek_api_key:'mock-old-secret'});try{for(const text of ['','  ','bad key','x'.repeat(4097)]){f.save(text);assert.equal(f.storage.get('deepseek_api_key'),'mock-old-secret');}f.input.value='mock-enter';f.input.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));assert.equal(f.storage.get('deepseek_api_key'),'mock-enter');assert.equal(f.input.value,'');}finally{f.close();}});

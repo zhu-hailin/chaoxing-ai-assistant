@@ -27,6 +27,8 @@
 // @grant        GM_notification
 // @grant        unsafeWindow
 // @connect      api.deepseek.com
+// @connect      127.0.0.1
+// @connect      localhost
 // @connect      api.tavily.com
 // @connect      api.bochaai.com
 // @connect      api.openai.com

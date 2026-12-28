@@ -94,6 +94,87 @@ function config(f, provider, model, values = {}) {
 }
 const imageEssay = id => essay(id, `根据图回答<img src="${DATA}" alt="测试表格">`);
 async function main() {
+  await test('本地服务商只接受回环和私网地址，普通自定义仍要求 HTTPS',()=>{
+    const f=fixture();
+    try {
+      assert.match(source,/^\/\/ @connect\s+127\.0\.0\.1$/m);
+      assert.match(source,/^\/\/ @connect\s+localhost$/m);
+      assert.doesNotMatch(source,/^\/\/ @connect\s+\*$/m);
+      for(const host of ['127.0.0.1','localhost','[::1]','10.0.1.2','172.16.1.1','172.31.255.9','192.168.0.7']){
+        const base='http://'+host+':15722/v1';
+        assert.equal(f.api.normalizeModelBaseURL(base+'///','local'),base);
+        assert.throws(()=>f.api.normalizeModelBaseURL(base,'custom'));
+      }
+      assert.equal(f.api.normalizeModelBaseURL('https://192.168.1.2/v1','local'),'https://192.168.1.2/v1');
+      assert.equal(f.api.normalizeModelBaseURL('127.0.0.1:15722/v1','local'),'http://127.0.0.1:15722/v1');
+      for(const bad of ['https://example.org','http://127.0.0.1.example.org','http://127.0.0.1@10.0.0.2',
+        'http://172.15.0.1','http://172.32.0.1','http://169.254.169.254','http://8.8.8.8','http://0.0.0.0',
+        'http://2130706433','http://127.1','file://localhost/v1','http://localhost:0','http://localhost/v1?token=a',
+        'http://localhost/v1#x','http://localhost/v1/models','http://localhost/v1/chat/completions/']){
+        assert.throws(()=>f.api.saveProviderSetting('baseURL',bad,'local'),e=>e.cxCode==='CX-CFG-007',bad);
+      }
+      assert.equal(f.writes.length,0);
+    } finally {f.close();}
+  });
+  await test('本地模型获取、手填、凭据授权及切换服务商互不覆盖',async()=>{
+    const f=fixture(essay('q1'),{storage:{cx_provider_custom_baseURL:'https://example.org/v1',cx_provider_custom_model:'custom-id'}});
+    try {
+      f.api.initQuizAssistant();
+      const s=panel(f),el=id=>s.getElementById(id),editor=f.api.credentialEditor;
+      const choose=id=>{el('provider').value=id;el('provider').dispatchEvent(new f.w.Event('change'));};
+      choose('local');
+      assert.equal(el('custom-model-block').hidden,false);
+      assert.equal(el('custom-base').value,'');
+      el('custom-base').value='http://127.0.0.1:15722/v1/';el('save-custom').click();
+      editor.input.value='local-key';editor.save.click();
+      assert.equal(f.requests.length,0);
+      assert.equal(f.api.readModelConfiguration().key,'local-key');
+      assert(!s.innerHTML.includes('local-key'));
+      el('models').click();
+      const list=await pending(f,'GET');
+      assert.equal(list.url,'http://127.0.0.1:15722/v1/models');
+      assert.equal(list.anonymous,true);assert.equal(list.redirect,'error');
+      list.onload({status:200,responseText:JSON.stringify({data:[{id:'auto'},{id:'m（WorkBuddy）'}]})});
+      await waitIdle(f);
+      assert.deepEqual(Array.from(el('local-model-options').options,item=>item.value),['auto','m（WorkBuddy）']);
+      el('custom-model').value='m（WorkBuddy）';el('custom-images').checked=true;el('save-custom').click();
+      assert.equal(f.api.readModelConfiguration().configured,true);
+      assert.equal(f.api.readModelConfiguration().images,true);
+      el('custom-base').value='http://192.168.0.3:8080/v1';el('models').click();
+      editor.input.value='wrong-target';editor.save.click();
+      assert.equal(f.requests.length,1);assert.equal(f.api.readModelConfiguration().key,'local-key');
+      el('save-custom').click();
+      const changed=f.api.readModelConfiguration();
+      assert.equal(changed.key,'');assert.equal(changed.configured,false);
+      assert.equal(el('local-model-options').options.length,0);
+      await assert.rejects(f.api.fetchConfiguredModels(changed),e=>e.cxCode==='CX-CFG-005');
+      choose('custom');assert.equal(el('custom-model').value,'custom-id');
+      assert.equal(el('custom-base').value,'https://example.org/v1');
+      choose('openai');assert(el('preset-model-block').contains(el('models')));
+      choose('local');assert.equal(el('custom-model').value,'m（WorkBuddy）');
+      assert.equal(f.requests.length,1);
+    } finally {f.close();}
+  });
+  await test('局域网模型分析拒绝重定向，地址变化使旧结果失效',async()=>{
+    const f=fixture(essay('q1'));
+    try {
+      const cfg=config(f,'local','auto',{baseURL:'http://192.168.1.5:8000/v1'});
+      const flow=f.api.askConfiguredModel(cfg,questions(f),{}),request=await pending(f);
+      assert.equal(request.url,cfg.baseURL+'/chat/completions');assert.equal(request.headers.Authorization,'Bearer local-mock-key');
+      assert.equal(request.anonymous,true);assert.equal(request.redirect,'error');
+      respondAnswers(request);assert.equal((await flow).answers[0].answer[0],'模拟答案');
+      const changed={...cfg,baseURL:'http://192.168.1.6:8000/v1'};
+      assert.notDeepEqual(f.api.modelConfigurationSignature(cfg),f.api.modelConfigurationSignature(changed));
+      const list=f.api.fetchConfiguredModels(cfg);
+      (await pending(f,'GET')).onload({status:200,finalUrl:'https://example.org/models',responseText:'{}'});
+      await assert.rejects(list,e=>e.code==='NETWORK');
+      const stream=f.api.askConfiguredModel({...cfg,streamOutput:true,onStream(){}},questions(f),{});
+      const req=await requestAt(f,2);
+      assert.equal(req.responseType,'stream');assert.equal(req.redirect,'error');assert.equal(req.anonymous,true);
+      req.onload({status:200,finalUrl:'https://example.org/chat/completions',responseText:''});
+      await assert.rejects(stream,e=>e.code==='NETWORK');
+    } finally {f.close();}
+  });
   await test('默认 DeepSeek 沿用原有 Key、模型和设置，不写入迁移值',async()=>{
     const f=fixture('',{storage:{deepseek_api_key:'legacy-key',cx_model:'deepseek-v4-pro',cx_thinking:true,cx_reasoning_effort:'max',cx_search:true}});
     try {

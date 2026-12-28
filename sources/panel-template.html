@@ -124,9 +124,10 @@
                     <div id="preset-model-block"><div class="row settings-field"><label for="model">模型</label><select id="model"><option value="" disabled>请先获取模型列表</option></select><button type="button" id="models" class="secondary">获取模型</button></div></div>
                     <div id="custom-model-block" hidden>
                       <label class="field-caption" for="custom-base">接口地址（OpenAI 兼容）</label><div class="row"><input id="custom-base" type="url" placeholder="https://example.com/v1" autocomplete="off" /></div>
-                      <label class="field-caption" for="custom-model">模型 ID</label><div class="row"><input id="custom-model" type="text" placeholder="输入模型 ID" autocomplete="off" /></div>
+                      <label class="field-caption" for="custom-model">模型 ID</label><div class="row"><input id="custom-model" type="text" placeholder="输入模型 ID" autocomplete="off" /><datalist id="local-model-options"></datalist></div>
                       <div class="row"><label class="check-label"><input id="custom-images" type="checkbox" /> 支持图片输入</label><button type="button" id="save-custom">保存接口</button></div>
-                      <p class="note">地址填写到 API 前缀。脚本未预先授权的主机名，请加入篡改猴的用户域名白名单。</p>
+                      <p class="note" id="custom-endpoint-note">地址填写到 API 前缀。脚本未预先授权的主机名，请加入篡改猴的用户域名白名单。</p>
+                      <p class="note" id="local-endpoint-note" hidden>可填 A3Switch 等 OpenAI 兼容地址。先保存接口和 Key，再获取模型或手填 ID 并保存。局域网 IP 需加入篡改猴白名单，HTTP 明文传输，仅用于可信网络。</p>
                     </div>
                     <p id="model-capability" class="note settings-inline-status" role="status"></p>
                   </div>

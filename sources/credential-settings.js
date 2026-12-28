@@ -52,6 +52,13 @@
             const key = input.value.trim();
             if (!key || key.length > 4096 || /[\s\x00-\x1f\x7f]/.test(key)) return reportCredentialSettings('API Key 为空或包含空白字符，原配置已保留');
             if (!cfg.baseURL) return reportCredentialSettings('请先保存有效的自定义接口地址，再保存 API Key');
+            if(cfg.provider==='local') {
+                if(host.getRootNode().getElementById('custom-base').value!==cfg.baseURL)
+                    return reportCredentialSettings('接口地址有改动，请先保存接口，再保存 Key');
+                if(!credentialConfirm('将此 Key 用于以下接口，请核对地址：\n'+cfg.baseURL))return;
+                const after=current();
+                if(!after || after.provider!==cfg.provider || after.baseURL!==cfg.baseURL)return;
+            }
             saveProviderKey(key, cfg.provider); clearCredentialInput();
             refreshCredentialStatus(cfg.provider); reportCredentialSettings(`${getModelProvider(cfg.provider).name} Key 已保存`);
         };

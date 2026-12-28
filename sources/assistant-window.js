@@ -133,13 +133,15 @@
         };
         el('save-custom').onclick = event => {
             if (!trustedAssistantActivation(event, el('save-custom'))) return;
-            if (ctl.state.busy || courseRunActive() || readModelConfiguration().provider !== 'custom') return;
+            const provider=readModelConfiguration().provider;
+            if (ctl.state.busy || courseRunActive() || !editableModelEndpoint(provider) || provider!==el('provider').value) return;
             try {
-                const baseURL = normalizeModelBaseURL(el('custom-base').value), model = clean(el('custom-model').value);
-                if (!model || model.length > 200) throw new Error('请输入有效模型 ID');
-                saveProviderSetting('baseURL', baseURL, 'custom'); saveProviderSetting('model', model, 'custom');
-                saveProviderSetting('images', el('custom-images').checked, 'custom');
-                renderModelSettings(ctl); changedModelSettings(); ctl.report('自定义接口已保存');
+                const baseURL = normalizeModelBaseURL(el('custom-base').value,provider), model = el('custom-model').value.trim();
+                if ((!model && provider!=='local') || model.length > 200) throw new Error('请输入有效模型 ID');
+                saveProviderSetting('baseURL', baseURL, provider); saveProviderSetting('model', model, provider);
+                saveProviderSetting('images', el('custom-images').checked, provider);
+                renderModelSettings(ctl); changedModelSettings();
+                ctl.report(provider==='local' ? '本地接口已保存' : '自定义接口已保存');
             } catch (error) { ctl.report(error.message, 'error'); }
         };
         for (const [id, checkbox] of [['model', false], ['thinking', true], ['effort', false], ['search', true]]) {
@@ -380,8 +382,14 @@
             catch(error){renderModelSettings(ctl);ctl.report(error.message,'error');}
         };
         renderModelSettings(ctl);
+        const localEndpointSaved=()=>{
+            const cfg=readModelConfiguration();
+            if(cfg.provider!=='local' || cfg.baseURL && el('custom-base').value===cfg.baseURL)return true;
+            ctl.report('请先保存本地接口地址','error');
+            return false;
+        };
         el('detect-images').onclick=async event=>{
-            if (!trustedAssistantActivation(event, el('detect-images'))) return;
+            if (!trustedAssistantActivation(event, el('detect-images')) || !localEndpointSaved()) return;
             if(ctl.state.busy || courseRunActive())return;
             const cfg=readModelConfiguration();
             if(!cfg.configured)return ctl.report('请先保存当前平台的 Key、接口与模型','error');
@@ -405,9 +413,9 @@
             }
         };
         el('cancel-images').onclick=event=>{ if (trustedAssistantActivation(event, el('cancel-images'))) ctl.capabilityTest?.abort(); };
-        el('detect-model').onclick = event => { if (trustedAssistantActivation(event, el('detect-model'))) ctl.testModelConnection(); };
+        el('detect-model').onclick = event => { if (trustedAssistantActivation(event, el('detect-model')) && localEndpointSaved()) ctl.testModelConnection(); };
         el('cancel-model-test').onclick = event => { if (trustedAssistantActivation(event, el('cancel-model-test'))) ctl.connectionTest?.abort(); };
-        el('models').onclick = event => { if (trustedAssistantActivation(event, el('models'))) ctl.loadModels(); };
+        el('models').onclick = event => { if (trustedAssistantActivation(event, el('models')) && localEndpointSaved()) ctl.loadModels(); };
         el('extract').onclick = () => ctl.extractOnly();
         el('solve').onclick = event => { if (trustedAssistantActivation(event, el('solve'))) ctl.runAnswerFlow({ autoPrefill: false }); };
         el('prefill').onclick = event => { if (trustedAssistantActivation(event, el('prefill'))) ctl.prefillLast(); };

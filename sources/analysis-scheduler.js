@@ -21,7 +21,7 @@
     function analysisFatalError(error) {
         const code = normalizeCxError(error).code;
         return error.code === 'ANALYSIS_CONFIG_CHANGED' || ['CX-EXE-005','CX-PAR-008','CX-CTL-006','CX-EXE-004','CX-SYS-003',
-            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
+            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-CFG-007','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
     }
     function analysisPausedError(gate) {
         const error = createCxError(gate.code || 'CX-HTTP-429', {module:'analysis',operation:'request'});

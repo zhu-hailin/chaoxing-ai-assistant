@@ -79,11 +79,12 @@ async function main() {
     const f = fixture();
     try {
       const providerRows = [...f.s.getElementById('provider-listbox').children];
-      const providerIds = ['deepseek','openai','qwen','kimi','glm','volcengine','qianfan','tokenhub','gemini','groq','openrouter','custom'];
+      const providerIds = ['deepseek','openai','qwen','kimi','glm','volcengine','qianfan','tokenhub','gemini','groq','openrouter','local','custom'];
       assert.deepEqual([...f.s.getElementById('provider').options].map(option=>option.value),providerIds);
       assert.deepEqual(providerRows.map(row=>row.textContent),providerIds.map(id=>f.api.getModelProvider(id).name));
       assert.equal(providerRows.filter(row => row.querySelector('img')).length,5);
       assert.equal(providerRows.at(-1).querySelector('img'),null);
+      assert.equal(providerRows[providerIds.indexOf('local')].querySelector('img'),null);
       for (const provider of ['deepseek','openai','qwen','kimi','glm']) {
         choose(f,provider);
         assert.equal(f.api.readProviderConfiguration().provider,provider);

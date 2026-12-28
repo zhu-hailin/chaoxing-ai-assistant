@@ -7,7 +7,7 @@
         const exactModel=typeof model==='string'?model.trim():'';
         if(!platform || !exactModel)return null;
         try {
-            const endpoint=platform.id==='custom' ? normalizeModelBaseURL(baseURL === undefined ? readProviderSetting('custom','baseURL','') : baseURL) : platform.baseURL;
+            const endpoint=editableModelEndpoint(platform.id) ? normalizeModelBaseURL(baseURL ?? readProviderSetting(platform.id,'baseURL',''),platform.id) : platform.baseURL;
             return {provider:platform.id,model:exactModel,endpointFingerprint:endpointFingerprint(endpoint)};
         } catch {return null;}
     }
@@ -94,7 +94,7 @@
         try {
             assertConfiguredRequestSize(settings,payload);
             active();
-            const response=await requestJSON({method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
+            const response=await requestJSON({method:'POST',...configuredModelTarget(settings),
                 data:payload,timeout:90000,signal});
             active();
             const choice=response?.choices?.[0];

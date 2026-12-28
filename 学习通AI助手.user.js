@@ -27,6 +27,8 @@
 // @grant        GM_notification
 // @grant        unsafeWindow
 // @connect      api.deepseek.com
+// @connect      127.0.0.1
+// @connect      localhost
 // @connect      api.tavily.com
 // @connect      api.bochaai.com
 // @connect      api.openai.com
@@ -3695,6 +3697,7 @@ Typr["U"] = {
         'CX-CFG-004':'所选模型不支持请求的能力',
         'CX-CFG-005':'自定义接口尚未获得必要授权，请重新保存 Key',
         'CX-CFG-006':'缺少运行所需权限或依赖',
+        'CX-CFG-007':'请填写本机或局域网的 HTTP(S) 接口前缀，例如 http://127.0.0.1:15722/v1',
         'CX-RES-001':'服务响应不是合法 JSON',
         'CX-RES-002':'接口没有返回有效的必要响应字段',
         'CX-RES-003':'模型返回空答案或空消息',
@@ -3861,7 +3864,7 @@ Typr["U"] = {
     function analysisFatalError(error) {
         const code = normalizeCxError(error).code;
         return error.code === 'ANALYSIS_CONFIG_CHANGED' || ['CX-EXE-005','CX-PAR-008','CX-CTL-006','CX-EXE-004','CX-SYS-003',
-            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
+            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-CFG-007','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
     }
     function analysisPausedError(gate) {
         const error = createCxError(gate.code || 'CX-HTTP-429', {module:'analysis',operation:'request'});
@@ -4305,6 +4308,7 @@ Typr["U"] = {
         {id:'gemini',name:'Google Gemini',baseURL:'https://generativelanguage.googleapis.com/v1beta/openai',models:[]},
         {id:'groq',name:'Groq',baseURL:'https://api.groq.com/openai/v1',models:[]},
         {id:'openrouter',name:'OpenRouter',baseURL:'https://openrouter.ai/api/v1',models:[]},
+        {id:'local',name:'本地 / 局域网',baseURL:'',models:[]},
         {id:'custom',name:'自定义',baseURL:'',models:[]}
     ]);
     // 思考与网络检索的参数协议。不同 OpenAI 兼容平台字段不同，按平台默认并允许自定义接口覆盖。
@@ -4323,7 +4327,7 @@ Typr["U"] = {
         custom:['none','qwen','glm','openrouter','xai','custom-json','external']
     });
     function providerProtocolOptions(provider,kind) {
-        const id=getModelProvider(provider).id;
+        const id=provider==='local'?'custom':getModelProvider(provider).id;
         return [...((kind==='search'?SEARCH_PROTOCOLS_BY_PROVIDER:THINKING_PROTOCOLS_BY_PROVIDER)[id] || [])];
     }
     function defaultThinkingProtocol(provider) {
@@ -4364,6 +4368,8 @@ Typr["U"] = {
     }
     function rememberProviderModelList(settings,models) {
         fetchedProviderModelLists.set(settings.provider,{baseURL:settings.baseURL,key:settings.key,models});
+        // 本地网关可能只列出部分模型，保留手动指定的 ID。
+        if(settings.provider==='local')return;
         if(settings.model && !models.some(item=>item.id===settings.model))saveProviderSetting('model','',settings.provider);
         if(settings.infoModel && !models.some(item=>item.id===settings.infoModel))saveProviderSetting('infoModel','',settings.provider);
     }
@@ -4393,15 +4399,31 @@ Typr["U"] = {
     function readProviderSetting(provider, field, fallback = '') {
         return get(providerSettingKey(provider,field),fallback);
     }
-    function normalizeModelBaseURL(value) {
+    function editableModelEndpoint(id) {
+        return id==='custom' || id==='local';
+    }
+    function localModelHost(host) {
+        if(['localhost','127.0.0.1','[::1]'].includes(host))return true;
+        // URL 已校验 IPv4 各段。只接受数字地址，避免通过普通域名猜测是否位于局域网。
+        if(!/^\d+\.\d+\.\d+\.\d+$/.test(host))return false;
+        const [a,b]=host.split('.').map(Number);
+        return a===10 || a===192 && b===168 || a===172 && b>=16 && b<=31;
+    }
+    function normalizeModelBaseURL(value,provider='custom') {
+        const local=provider==='local';
+        let text=String(value ?? '').trim();
+        if(local && !text.includes('://'))text='http://'+text;
+        const invalid=()=>createCxError(local?'CX-CFG-007':'CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
         let url;
-        try {url=new URL(String(value ?? '').trim());}
-        catch {throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});}
-        if(url.protocol!=='https:' || !url.hostname || url.username || url.password || url.search || url.hash)
-            throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
+        try {url=new URL(text);} catch {throw invalid();}
+        if(!url.hostname || url.username || url.password || /[?#\\\r\n\t]/.test(text))throw invalid();
+        if(local) {
+            const host=text.match(/^https?:\/\/(\[[^\]]+\]|[^/:]+)(?::\d+)?(?:\/|$)/i)?.[1].toLowerCase();
+            if(host!==url.hostname || !localModelHost(host) || url.port==='0')throw invalid();
+        } else if(url.protocol!=='https:')throw invalid();
         const base=url.href.replace(/\/+$/,'');
         if(/\/(?:chat\/completions|models)$/i.test(url.pathname.replace(/\/+$/,'')))
-            throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
+            throw invalid();
         return base;
     }
     function readProviderConfiguration(provider = get(KEY_PROVIDER,'deepseek')) {
@@ -4409,15 +4431,15 @@ Typr["U"] = {
         const savedKey=String(readProviderSetting(id,'key','') ?? '').trim();
         const model=String(readProviderSetting(id,'model','') ?? '').trim();
         let baseURL=platform.baseURL;
-        if(id==='custom') {
-            try {baseURL=normalizeModelBaseURL(readProviderSetting(id,'baseURL',''));}
+        if(editableModelEndpoint(id)) {
+            try {baseURL=normalizeModelBaseURL(readProviderSetting(id,'baseURL',''),id);}
             catch {baseURL='';}
         }
         // 自定义地址可在页面中编辑；旧 Key 仅能用于Key 输入控件明确授权的同一基础地址。
-        const credentialNeedsApproval=id==='custom' && Boolean(savedKey) && (!baseURL || readProviderSetting(id,'keyBaseURL','')!==baseURL);
+        const credentialNeedsApproval=editableModelEndpoint(id) && Boolean(savedKey) && (!baseURL || readProviderSetting(id,'keyBaseURL','')!==baseURL);
         const key=credentialNeedsApproval ? '' : savedKey;
         const capabilities=providerModelCapabilities(id,model);
-        const images=id==='custom' ? readProviderSetting(id,'images',false)===true || Boolean(baseURL && typeof verifiedModelImages==='function' && verifiedModelImages(id,model,baseURL)) : capabilities.images;
+        const images=capabilities.images || editableModelEndpoint(id) && readProviderSetting(id,'images',false)===true;
         const thinking=capabilities.thinkingRequired || capabilities.thinking && Boolean(readProviderSetting(id,'thinking',false));
         const effortRaw=readProviderSetting(id,'effort','high');
         const effort=['low','high','max'].includes(effortRaw) ? effortRaw : 'high';
@@ -4436,8 +4458,8 @@ Typr["U"] = {
         else if(field==='videoInfoIntervalSeconds') {
             value=Number(value);if(!Number.isFinite(value)||value<5||value>300)throw new Error('识别间隔请输入 5–300 秒');
         } else if(field==='baseURL') {
-            if(id!=='custom')throw new Error('预置平台的 API 地址无需修改');
-            value=normalizeModelBaseURL(value);
+            if(!editableModelEndpoint(id))throw new Error('预置平台的 API 地址无需修改');
+            value=normalizeModelBaseURL(value,id);
         } else if(field==='thinkingProtocol') {
             value=String(value ?? '').trim();
             if(!THINKING_PROTOCOLS.includes(value) || !providerProtocolOptions(id,'thinking').includes(value))throw new Error('不支持的思考参数格式');
@@ -4459,8 +4481,8 @@ Typr["U"] = {
     }
     function saveProviderKey(key,provider = get(KEY_PROVIDER,'deepseek')) {
         const id=getModelProvider(provider).id,value=String(key ?? '').trim();
-        const baseURL=id==='custom' && value ? normalizeModelBaseURL(readProviderSetting(id,'baseURL','')) : '';
-        if(id==='custom')set(providerSettingKey(id,'keyBaseURL'),baseURL);
+        const baseURL=editableModelEndpoint(id) && value ? normalizeModelBaseURL(readProviderSetting(id,'baseURL',''),id) : '';
+        if(editableModelEndpoint(id))set(providerSettingKey(id,'keyBaseURL'),baseURL);
         set(providerSettingKey(id,'key'),value);
     }
     function endpointFingerprint(value) {
@@ -4488,7 +4510,7 @@ Typr["U"] = {
                 format:audio.format,baseURLFingerprint:endpointFingerprint(audio.baseURL),model:audio.model,
                 language:audio.language,auth:audio.auth,keyFingerprint:endpointFingerprint(audio.key)
             } : {})}} : {}),
-            endpointFingerprint:endpointFingerprint(provider==='custom' ? settings.baseURL : getModelProvider(provider).baseURL),
+            endpointFingerprint:endpointFingerprint(editableModelEndpoint(provider) ? settings.baseURL : getModelProvider(provider).baseURL),
             videoInfoEnabled:settings.videoInfoEnabled===true,infoModel:String(settings.infoModel || ''),videoInfoIntervalSeconds:Number(settings.videoInfoIntervalSeconds || 30)};
     }
     function configuredSearchMode(settings) {
@@ -4645,10 +4667,10 @@ Typr["U"] = {
         if(getModelProvider(settings.provider || 'deepseek').id==='qwen' && new Blob([JSON.stringify(payload)]).size > 16*1024*1024)
             throw new Error('通义千问请求超过 16 MiB，请减少单题或同题组的图片材料');
     }
-    function configuredEndpoint(settings,path) {
+    function configuredModelTarget(settings,path='chat/completions',fixedEndpoint=false) {
         const platform=getModelProvider(settings.provider || 'deepseek');
-        const baseURL=platform.id==='custom' ? normalizeModelBaseURL(settings.baseURL) : platform.baseURL;
-        return `${baseURL}/${path}`;
+        const baseURL=editableModelEndpoint(platform.id) ? normalizeModelBaseURL(settings.baseURL,platform.id) : platform.baseURL;
+        return {url:`${baseURL}/${path}`,key:settings.key,fixedEndpoint:fixedEndpoint || platform.id==='local'};
     }
     function isListedChatModel(provider, item, id) {
         if(provider==='qianfan') {
@@ -4668,7 +4690,7 @@ Typr["U"] = {
     }
     async function fetchConfiguredModels(settings,signal) {
         assertConfiguredCredentials(settings,false);
-        const data=await requestJSON({method:'GET',url:configuredEndpoint(settings,'models'),key:settings.key,timeout:30000,signal,diagnosticTaskId:settings.diagnosticTaskId});
+        const data=await requestJSON({method:'GET',...configuredModelTarget(settings,'models'),timeout:30000,signal,diagnosticTaskId:settings.diagnosticTaskId});
         if(data?.error)throw createCxError('CX-RES-007',{module:'provider',operation:'models',hasBusinessError:true},{legacyCode:'MODEL_ERROR'});
         if(!Array.isArray(data?.data) || !data.data.length)throw createCxError('CX-RES-002',{module:'provider',operation:'models',count:0},{legacyCode:'BAD_RESPONSE'});
         const models=new Map();
@@ -4688,8 +4710,8 @@ Typr["U"] = {
         if(settings.credentialNeedsApproval)throw createCxError('CX-CFG-005',context,{legacyCode:'ENDPOINT_NOT_APPROVED'});
         if(!settings.key)throw createCxError('CX-CFG-001',context,{legacyCode:'NO_API_KEY'});
         if(requireModel && !settings.model)throw createCxError('CX-CFG-002',context,{legacyCode:'NO_MODEL'});
-        if(getModelProvider(settings.provider || 'deepseek').id==='custom' && !settings.baseURL)
-            throw createCxError('CX-CFG-003',context,{legacyCode:'NO_ENDPOINT'});
+        if(editableModelEndpoint(settings.provider) && !settings.baseURL)
+            throw createCxError(settings.provider==='local'?'CX-CFG-007':'CX-CFG-003',context,{legacyCode:'NO_ENDPOINT'});
     }
     function configuredResponseContext(response,settings) {
         return {...(typeof requestContextForResponse==='function'?requestContextForResponse(response):{}),taskId:settings.diagnosticTaskId};
@@ -4700,7 +4722,7 @@ Typr["U"] = {
         if(!settings.baseURL)throw createCxError('CX-CFG-003',{module:'provider',operation:'detect'},{legacyCode:'NO_ENDPOINT'});
         const payload=adaptConfiguredPayload({...settings,thinking:false,search:false},{model:settings.model,messages:[{role:'user',content:'Hi'}]});
         assertConfiguredRequestSize(settings,payload);
-        const response=await requestJSON({method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
+        const response=await requestJSON({method:'POST',...configuredModelTarget(settings),
             data:payload,timeout:60000,signal,diagnosticTaskId:settings.diagnosticTaskId});
         throwIfAborted(signal);
         if(response?.error)throw createCxError('CX-RES-007',{...configuredResponseContext(response,settings),module:'provider',operation:'detect',hasBusinessError:true},{legacyCode:'MODEL_ERROR'});
@@ -4751,8 +4773,8 @@ Typr["U"] = {
         assertConfiguredRequestSize(settings,payload);
         settings.onModelRequest?.();
         const fixedEndpoint=payload.messages.some(message=>Array.isArray(message.content) && message.content.some(part=>part.type==='input_audio'));
-        const request={method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
-            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId,fixedEndpoint};
+        const request={method:'POST',...configuredModelTarget(settings,'chat/completions',fixedEndpoint),
+            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId};
         let response;
         if(payload.stream===true && typeof settings.onStream==='function') {
             let receivedDelta=false;
@@ -4847,6 +4869,13 @@ Typr["U"] = {
             const key = input.value.trim();
             if (!key || key.length > 4096 || /[\s\x00-\x1f\x7f]/.test(key)) return reportCredentialSettings('API Key 为空或包含空白字符，原配置已保留');
             if (!cfg.baseURL) return reportCredentialSettings('请先保存有效的自定义接口地址，再保存 API Key');
+            if(cfg.provider==='local') {
+                if(host.getRootNode().getElementById('custom-base').value!==cfg.baseURL)
+                    return reportCredentialSettings('接口地址有改动，请先保存接口，再保存 Key');
+                if(!credentialConfirm('将此 Key 用于以下接口，请核对地址：\n'+cfg.baseURL))return;
+                const after=current();
+                if(!after || after.provider!==cfg.provider || after.baseURL!==cfg.baseURL)return;
+            }
             saveProviderKey(key, cfg.provider); clearCredentialInput();
             refreshCredentialStatus(cfg.provider); reportCredentialSettings(`${getModelProvider(cfg.provider).name} Key 已保存`);
         };
@@ -5176,7 +5205,7 @@ Typr["U"] = {
         const exactModel=typeof model==='string'?model.trim():'';
         if(!platform || !exactModel)return null;
         try {
-            const endpoint=platform.id==='custom' ? normalizeModelBaseURL(baseURL === undefined ? readProviderSetting('custom','baseURL','') : baseURL) : platform.baseURL;
+            const endpoint=editableModelEndpoint(platform.id) ? normalizeModelBaseURL(baseURL ?? readProviderSetting(platform.id,'baseURL',''),platform.id) : platform.baseURL;
             return {provider:platform.id,model:exactModel,endpointFingerprint:endpointFingerprint(endpoint)};
         } catch {return null;}
     }
@@ -5263,7 +5292,7 @@ Typr["U"] = {
         try {
             assertConfiguredRequestSize(settings,payload);
             active();
-            const response=await requestJSON({method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
+            const response=await requestJSON({method:'POST',...configuredModelTarget(settings),
                 data:payload,timeout:90000,signal});
             active();
             const choice=response?.choices?.[0];
@@ -6600,7 +6629,7 @@ Typr["U"] = {
     function questionImageIds(question) { return [...new Set([...(question.imageIds || []), ...(question.contextImageIds || [])])]; }
     function modelSupportsImages(model, settings = {provider:'deepseek'}) {
         const provider=getModelProvider(settings.provider || 'deepseek').id;
-        return provider==='custom' ? settings.images===true : providerModelCapabilities(provider,model).images;
+        return editableModelEndpoint(provider) ? settings.images===true : providerModelCapabilities(provider,model).images;
     }
     function resolveQuestionModel(selectedModel) { return selectedModel; }
     function mediaAddressAllowed(value, doc = document) {
@@ -7939,7 +7968,7 @@ Typr["U"] = {
     }
     function createCourseVideoInfo(settings,{signal,now=Date.now,guard=()=>{},onItems=()=>{},onStatus=()=>{},capture=captureCourseVideoFrame}={}) {
         const provider=getModelProvider(settings.provider || 'deepseek');
-        const model=provider.id==='custom' ? settings.model : settings.infoModel ||
+        const model=editableModelEndpoint(provider.id) ? settings.model : settings.infoModel ||
             (modelSupportsImages(settings.model,settings) ? settings.model : '');
         const infoSettings={...settings,provider:provider.id,model,thinking:false,search:false,courseContext:[]};
         const intervalRaw=Number(settings.videoInfoIntervalSeconds);
@@ -8018,7 +8047,7 @@ Typr["U"] = {
             const payload=payloadFor(frames);
             if(!alive())return;
             requests++;status(`正在识别 ${frames.length} 个视频画面的文字`);
-            const response=await requestJSON({method:'POST',url:configuredEndpoint(infoSettings,'chat/completions'),key:infoSettings.key,
+            const response=await requestJSON({method:'POST',...configuredModelTarget(infoSettings),
                 data:payload,timeout:90000,signal:abort.signal});
             if(!alive())return;
             const items=normalizeSegments(response,frames);
@@ -16836,16 +16865,16 @@ Typr["U"] = {
                 :!cfg.search?'已配置：未勾选“网络检索”':'已启用';
             externalStatus.textContent=`${external.providerName} · ${externalState}`;
         }
-        const tested=cfg.provider==='custom' ? typeof verifiedModelImages==='function' && verifiedModelImages(cfg.provider,cfg.model,cfg.baseURL) : caps.imageEvidence==='image-test';
+        const tested=caps.imageEvidence==='image-test';
         const direct=panelView?.audioSettings.getElementById('audio-direct');
         if(direct) {
             direct.checked=cfg.audioDirect;
             setAssistantControlDisabled(direct,busy || !cfg.configured,busy?busyReason:'请先保存当前聊天模型配置');
         }
-        const label = tested ? '视觉（已通过图片识别测试）' : cfg.provider === 'custom' ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
+        const label = tested ? '视觉（已通过图片识别测试）' : editableModelEndpoint(cfg.provider) ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
             : caps.known ? (cfg.images ? '视觉：可分析题干和选项中的图片' : '文本：图片题将保留待核对') : '图片能力未确认：图片题将保留待核对';
         shadow.getElementById('auto-context').checked = cfg.videoInfoEnabled;
-        setAssistantControlDisabled(shadow.getElementById('info-model'),busy || !cfg.videoInfoEnabled || cfg.provider === 'custom',busy ? busyReason : !cfg.videoInfoEnabled ? '请先开启自动识别信息' : '自定义接口沿用当前模型');
+        setAssistantControlDisabled(shadow.getElementById('info-model'),busy || !cfg.videoInfoEnabled || editableModelEndpoint(cfg.provider),busy ? busyReason : !cfg.videoInfoEnabled ? '请先开启自动识别信息' : '自定义接口沿用当前模型');
         setAssistantControlDisabled(shadow.getElementById('info-interval'),busy || !cfg.videoInfoEnabled,busy ? busyReason : '请先开启自动识别信息');
         const notes=[];
         if(caps.thinkingProtocol && caps.thinkingProtocol!=='none')notes.push(`思考：${THINKING_PROTOCOL_LABELS[caps.thinkingProtocol] || caps.thinkingProtocol}`);
@@ -16863,12 +16892,21 @@ Typr["U"] = {
         const el = id => shadow.getElementById(id) || panelView.audioSettings.getElementById(id), doc = panelView.host.ownerDocument;
         el('provider').value = cfg.provider;
         el('api-key-status').textContent = cfg.credentialNeedsApproval ? '自定义接口地址尚未授权，请重新输入并保存 API Key' : cfg.key ? `${provider.name} Key 已保存` : `${provider.name} 尚未配置 API Key`;
-        el('preset-model-block').hidden = cfg.provider === 'custom';
-        el('custom-model-block').hidden = cfg.provider !== 'custom';
-        el('custom-base').value = readProviderSetting('custom', 'baseURL', '');
-        el('custom-model').value = readProviderSetting('custom', 'model', '');
-        el('custom-images').checked = Boolean(readProviderSetting('custom', 'images', false));
+        const editable=editableModelEndpoint(cfg.provider),local=cfg.provider==='local';
+        el('preset-model-block').hidden = editable;
+        el('custom-model-block').hidden = !editable;
+        el('custom-endpoint-note').hidden=local;
+        el('local-endpoint-note').hidden=!local;
+        el('custom-base').placeholder=local?'http://127.0.0.1:15722/v1':'https://example.com/v1';
+        el('custom-base').value = editable ? readProviderSetting(cfg.provider,'baseURL','') : '';
+        el('custom-model').value = editable ? cfg.model : '';
+        el('custom-images').checked = editable && Boolean(readProviderSetting(cfg.provider,'images',false));
+        const modelRow=local?el('custom-model').parentElement:el('preset-model-block').firstElementChild;
+        if(el('models').parentElement!==modelRow)modelRow.append(el('models'));
         const available=currentProviderModelList(cfg),models=available || [];
+        el('local-model-options').replaceChildren();
+        if(local)el('custom-model').setAttribute('list','local-model-options');
+        else el('custom-model').removeAttribute('list');
         el('model').replaceChildren();
         const placeholder=doc.createElement('option');placeholder.value=available?'':cfg.model;placeholder.disabled=true;
         placeholder.dataset.disabledReason=available?'请选择列表中的模型':'请先点击“获取模型”加载可选列表';
@@ -16876,10 +16914,11 @@ Typr["U"] = {
         el('model').append(placeholder);
         for (const model of models) {
             const option = doc.createElement('option'); option.value = model.id;
+            if(local){option.label=model.name;el('local-model-options').append(option);continue;}
             option.textContent = modelOptionLabel(cfg.provider, model.id, model.name); el('model').append(option);
         }
         el('model').value = cfg.model;
-        const visionModels = cfg.provider==='custom' || !available ? (cfg.images && cfg.model ? [{id:cfg.model,name:cfg.model}] : []) : models.filter(item=>providerModelCapabilities(cfg.provider,item.id).images);
+        const visionModels = editable || !available ? (cfg.images && cfg.model ? [{id:cfg.model,name:cfg.model}] : []) : models.filter(item=>providerModelCapabilities(cfg.provider,item.id).images);
         el('info-model').replaceChildren();
         for (const model of visionModels) { const option=doc.createElement('option');option.value=model.id;option.textContent=model.name;el('info-model').append(option); }
         if (!visionModels.length) { const option=doc.createElement('option');option.value='';option.textContent='当前接口未确认图片能力';el('info-model').append(option); }
@@ -17063,9 +17102,10 @@ Typr["U"] = {
                     <div id="preset-model-block"><div class="row settings-field"><label for="model">模型</label><select id="model"><option value="" disabled>请先获取模型列表</option></select><button type="button" id="models" class="secondary">获取模型</button></div></div>
                     <div id="custom-model-block" hidden>
                       <label class="field-caption" for="custom-base">接口地址（OpenAI 兼容）</label><div class="row"><input id="custom-base" type="url" placeholder="https://example.com/v1" autocomplete="off" /></div>
-                      <label class="field-caption" for="custom-model">模型 ID</label><div class="row"><input id="custom-model" type="text" placeholder="输入模型 ID" autocomplete="off" /></div>
+                      <label class="field-caption" for="custom-model">模型 ID</label><div class="row"><input id="custom-model" type="text" placeholder="输入模型 ID" autocomplete="off" /><datalist id="local-model-options"></datalist></div>
                       <div class="row"><label class="check-label"><input id="custom-images" type="checkbox" /> 支持图片输入</label><button type="button" id="save-custom">保存接口</button></div>
-                      <p class="note">地址填写到 API 前缀。脚本未预先授权的主机名，请加入篡改猴的用户域名白名单。</p>
+                      <p class="note" id="custom-endpoint-note">地址填写到 API 前缀。脚本未预先授权的主机名，请加入篡改猴的用户域名白名单。</p>
+                      <p class="note" id="local-endpoint-note" hidden>可填 A3Switch 等 OpenAI 兼容地址。先保存接口和 Key，再获取模型或手填 ID 并保存。局域网 IP 需加入篡改猴白名单，HTTP 明文传输，仅用于可信网络。</p>
                     </div>
                     <p id="model-capability" class="note settings-inline-status" role="status"></p>
                   </div>
@@ -17360,13 +17400,15 @@ Typr["U"] = {
         };
         el('save-custom').onclick = event => {
             if (!trustedAssistantActivation(event, el('save-custom'))) return;
-            if (ctl.state.busy || courseRunActive() || readModelConfiguration().provider !== 'custom') return;
+            const provider=readModelConfiguration().provider;
+            if (ctl.state.busy || courseRunActive() || !editableModelEndpoint(provider) || provider!==el('provider').value) return;
             try {
-                const baseURL = normalizeModelBaseURL(el('custom-base').value), model = clean(el('custom-model').value);
-                if (!model || model.length > 200) throw new Error('请输入有效模型 ID');
-                saveProviderSetting('baseURL', baseURL, 'custom'); saveProviderSetting('model', model, 'custom');
-                saveProviderSetting('images', el('custom-images').checked, 'custom');
-                renderModelSettings(ctl); changedModelSettings(); ctl.report('自定义接口已保存');
+                const baseURL = normalizeModelBaseURL(el('custom-base').value,provider), model = el('custom-model').value.trim();
+                if ((!model && provider!=='local') || model.length > 200) throw new Error('请输入有效模型 ID');
+                saveProviderSetting('baseURL', baseURL, provider); saveProviderSetting('model', model, provider);
+                saveProviderSetting('images', el('custom-images').checked, provider);
+                renderModelSettings(ctl); changedModelSettings();
+                ctl.report(provider==='local' ? '本地接口已保存' : '自定义接口已保存');
             } catch (error) { ctl.report(error.message, 'error'); }
         };
         for (const [id, checkbox] of [['model', false], ['thinking', true], ['effort', false], ['search', true]]) {
@@ -17607,8 +17649,14 @@ Typr["U"] = {
             catch(error){renderModelSettings(ctl);ctl.report(error.message,'error');}
         };
         renderModelSettings(ctl);
+        const localEndpointSaved=()=>{
+            const cfg=readModelConfiguration();
+            if(cfg.provider!=='local' || cfg.baseURL && el('custom-base').value===cfg.baseURL)return true;
+            ctl.report('请先保存本地接口地址','error');
+            return false;
+        };
         el('detect-images').onclick=async event=>{
-            if (!trustedAssistantActivation(event, el('detect-images'))) return;
+            if (!trustedAssistantActivation(event, el('detect-images')) || !localEndpointSaved()) return;
             if(ctl.state.busy || courseRunActive())return;
             const cfg=readModelConfiguration();
             if(!cfg.configured)return ctl.report('请先保存当前平台的 Key、接口与模型','error');
@@ -17632,9 +17680,9 @@ Typr["U"] = {
             }
         };
         el('cancel-images').onclick=event=>{ if (trustedAssistantActivation(event, el('cancel-images'))) ctl.capabilityTest?.abort(); };
-        el('detect-model').onclick = event => { if (trustedAssistantActivation(event, el('detect-model'))) ctl.testModelConnection(); };
+        el('detect-model').onclick = event => { if (trustedAssistantActivation(event, el('detect-model')) && localEndpointSaved()) ctl.testModelConnection(); };
         el('cancel-model-test').onclick = event => { if (trustedAssistantActivation(event, el('cancel-model-test'))) ctl.connectionTest?.abort(); };
-        el('models').onclick = event => { if (trustedAssistantActivation(event, el('models'))) ctl.loadModels(); };
+        el('models').onclick = event => { if (trustedAssistantActivation(event, el('models')) && localEndpointSaved()) ctl.loadModels(); };
         el('extract').onclick = () => ctl.extractOnly();
         el('solve').onclick = event => { if (trustedAssistantActivation(event, el('solve'))) ctl.runAnswerFlow({ autoPrefill: false }); };
         el('prefill').onclick = event => { if (trustedAssistantActivation(event, el('prefill'))) ctl.prefillLast(); };
