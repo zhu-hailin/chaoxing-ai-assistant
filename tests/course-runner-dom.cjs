@@ -793,7 +793,15 @@ const probeSettings=f=>({owner:f.d,submit:false,skipLearned:true});
  });
  await test('倍速集成：真实菜单DOM与模拟缺失组件字段正常选择2x',async()=>{const f=fixture([{tabs:[video({nativeSpeed:{nativeMarkup:true,omitItemRate:true}})]}],{autoContext:false});try{const r=await f.runner.start({speedEnabled:true});assert.equal(r.status,'done',r.reason);assert.equal(r.videos,1);assert.deepEqual(f.videos[0].speedFixture.clicks,[2]);assert.equal(r.chapters[0].tasks[0].speedState.evidence,'native-configuration-and-dom-menu');assert.equal(f.submits,0);}finally{f.close();}});
  await test('倍速集成：同页多视频独立选择，禁止档位不变且正常确认完成',async()=>{const f=fixture([{tabs:[{title:'视频',tasks:[{kind:'video',nativeSpeed:{}},{kind:'video',nativeSpeed:{rates:false}},{kind:'video',nativeSpeed:{rates:[1,1.5]}}]}]}],{autoContext:false});try{const r=await f.runner.start({speedEnabled:true});assert.equal(r.status,'done',r.reason);assert.equal(r.videos,3);assert.deepEqual(f.videos.map(v=>v.speedFixture.clicks),[[2],[],[1.5]]);assert.equal(f.storage.get(f.runner.key).speedEnabled,true);}finally{f.close();}});
- await test('倍速集成：默认关闭与视频信息识别开启时都不点击倍速',async()=>{for(const recognition of [false,true]){const f=fixture([{tabs:[video({nativeSpeed:{}})]}],{autoContext:recognition});try{const r=await f.runner.start({speedEnabled:recognition});assert.equal(r.videos,1,r.reason);assert.equal(f.videos[0].speedFixture.clicks.length,0);assert.equal(r.chapters[0].tasks[0].speedState.outcome,recognition?'recognition-enabled':'switch-off');}finally{f.close();}}});
+ await test('识别与倍速：没有可用的视觉模型仍允许倍速',async()=>{
+  const f=fixture([{tabs:[video({duration:20,nativeSpeed:{}})]}],{autoContext:true,model:'text-only'});
+  try{
+   const r=await f.runner.start({speedEnabled:true});assert.equal(r.status,'done',r.reason);
+   assert.deepEqual(f.videos.flatMap(video=>video.speedFixture.clicks),[2]);
+   assert.equal(r.chapters[0].tasks[0].speedState.actualRate,2);assert.equal(r.videos,1);
+  }finally{f.close();}
+ });
+ await test('识别与倍速：默认关闭与视频信息识别开启时都不点击倍速',async()=>{for(const recognition of [false,true]){const f=fixture([{tabs:[video({nativeSpeed:{}})]}],{autoContext:recognition});try{const r=await f.runner.start({speedEnabled:recognition});assert.equal(r.videos,1,r.reason);assert.equal(f.videos[0].speedFixture.clicks.length,0);assert.equal(r.chapters[0].tasks[0].speedState.outcome,recognition?'recognition-enabled':'switch-off');}finally{f.close();}}});
  await test('倍速集成：开关持久化且运行期间冻结',async()=>{const f=fixture([{tabs:[video({manual:true,nativeSpeed:{}})]}],{autoContext:false});let p;try{const s=f.d.getElementById('cx-ai-study-root').shadowRoot,t=s.getElementById('course-speed-enabled');assert(!t.checked);t.checked=true;t.dispatchEvent(new f.w.Event('change'));assert.equal(f.storage.get('cx_course_speed_enabled'),true);s.getElementById('course-start').click();await waitForTest(()=>f.videos[0].speedFixture.clicks.length===1);assert(t.disabled);t.checked=false;t.dispatchEvent(new f.w.Event('change'));assert(t.checked);assert.equal(f.storage.get(f.runner.key).speedEnabled,true);f.runner.stop();await waitForTest(()=>!f.d.getElementById('cx-ai-course-lease')?.getAttribute('data-run-id'));assert(!t.disabled);}finally{f.runner.stop();f.close();}});
  await test('倍速集成：人工暂停期间不选择倍速菜单',async()=>{const f=fixture([{tabs:[video({manual:true,nativeSpeed:{}})]}],{autoContext:false});let p;try{const v=f.videos[0];v.speedFixture.options.playbackRates=false;v.speedFixture.holder.classList.add('vjs-hidden');p=f.runner.start({speedEnabled:true});await waitForTest(()=>!v.paused);playerInput(v);v.pause();v.speedFixture.options.playbackRates=[.75,1,1.25,1.5,2];v.speedFixture.holder.classList.remove('vjs-hidden');await delay(30);assert.equal(v.speedFixture.clicks.length,0);assert(v.paused);f.runner.stop();await p;}finally{f.runner.stop();if(p)await p;f.close();}});
  await test('倍速集成：导航接力保留开关，旧会话缺字段默认关闭',async()=>{
@@ -1266,9 +1274,9 @@ const probeSettings=f=>({owner:f.d,submit:false,skipLearned:true});
    const r=await f.runner.start({failureProtectionEnabled:false});assert.equal(r.status,'done',r.reason);assert.equal(r.chapters[0].status,'manual-pending');assert.match(r.chapters[0].reason,/作业/);assert.equal(r.videos,1);assert.equal(f.submits,0);
   }finally{f.close();}
  });
- await test('关闭失败保护：连续四章超时仍继续，关闭超时继续也不停止',async()=>{
+ await test('超时策略：开启继续且关闭失败保护时连续四章超时仍继续',async()=>{
   const chapters=[...Array.from({length:4},()=>({tabs:[video({stall:true})]})),{tabs:[video()]}],f=fixture(chapters,{limits:{stallMs:65}});
-  try{const r=await f.runner.start({failureProtectionEnabled:false,continueOnTimeout:false});assert.equal(r.status,'done',r.reason);assert(!r.protection.triggered);assert.deepEqual(Array.from(r.chapters,c=>c.status),['timed-out','timed-out','timed-out','timed-out','done']);assert.equal(r.videos,1);assert(f.events.includes('chapter:4'));}
+  try{const r=await f.runner.start({failureProtectionEnabled:false,continueOnTimeout:true});assert.equal(r.status,'done',r.reason);assert(!r.protection.triggered);assert.deepEqual(Array.from(r.chapters,c=>c.status),['timed-out','timed-out','timed-out','timed-out','done']);assert.equal(r.videos,1);assert(f.events.includes('chapter:4'));}
   finally{f.close();}
  });
  await test('关闭失败保护：不可读任务框架跳过本章，下一章正常加载',async()=>{
@@ -1367,14 +1375,14 @@ const probeSettings=f=>({owner:f.d,submit:false,skipLearned:true});
    chapters.forEach(c=>c.tabs[0].tasks[0].stall=false);const r=await f.runner.start();assert.equal(r.status,'done',r.reason);assert.notEqual(f.storage.get(f.runner.key).ownerId,oldId);assert.equal(r.protection.consecutiveFailures,0);
   }finally{f.close();}
  });
- await test('失败保护：三章超时后停止，第四章没有任何操作',async()=>{
+ await test('超时策略：三章超时后停止，第四章没有任何操作',async()=>{
   const f=fixture(Array.from({length:4},()=>({tabs:[video({stall:true})]})),{limits:{stallMs:35}});
-  try{const r=await f.runner.start({continueOnTimeout:true});assert.equal(r.status,'stopped');assert.match(r.reason,/连续 3/);
+  try{const r=await f.runner.start({failureProtectionEnabled:true,continueOnTimeout:true});assert.equal(r.status,'stopped');assert.match(r.reason,/连续 3/);
    assert.deepEqual(Array.from(r.chapters,c=>c.status),['timed-out','timed-out','timed-out','unvisited']);
    assert.equal(r.protection.consecutiveFailures,3);assert(r.protection.triggered);assert(!f.events.includes('chapter:3'));assert(!f.events.includes('play:3:0:0'));assert.equal(f.requests.length,0);assert.equal(f.submits,0);assert.equal(r.videos,0);
    assert(!f.runner.busy);assert(!f.api.courseRunActive(f.d));assert(!f.runner.canSkip);assert.equal(f.runner.skip(),false);assert.equal(f.runner.resumeIfNeeded(),undefined);
    assert.equal(r.chapters[2].issues.length,1);assert.match(r.chapters[2].reason,/进度长时间/);f.videos.forEach(assertSeekListenersRemoved);
-   const s=f.d.getElementById('cx-ai-study-root').shadowRoot;assert.match(s.getElementById('course-protection-status').textContent,/连续 3/);assert.match(s.getElementById('course-pending-summary').textContent,/失败 3.*尚未处理 1/);assert.equal(s.getElementById('course-pending-list').children.length,4);assert(!s.getElementById('course-pending').open);
+   const s=f.d.getElementById('cx-ai-study-root').shadowRoot;assert.match(s.getElementById('course-report').textContent,/连续 3|连续超时 3/);assert.match(s.getElementById('course-pending-summary').textContent,/失败 3.*尚未处理 1/);assert.equal(s.getElementById('course-pending-list').children.length,4);assert(!s.getElementById('course-pending').open);
   }finally{f.close();}
  });
  await test('失败保护：关闭超时继续仍首次停止，不等待三次',()=>runWith([{tabs:[video({stall:true})]},{tabs:[video()]}],{limits:{stallMs:35}},(f,r)=>{assert.equal(r.status,'stopped');assert(!r.protection.triggered);assert(!f.events.includes('chapter:1'));assert.equal(r.videos,0);}));
@@ -1714,7 +1722,7 @@ const probeSettings=f=>({owner:f.d,submit:false,skipLearned:true});
  await test('超时继续默认开启：停滞视频暂停后下一章，不计完成且报告单独标记',async()=>{
   const f=fixture([{tabs:[video({stall:true})]},{tabs:[video()]}],{limits:{stallMs:250}});try{const r=await f.startWithDefaults();assert.equal(r.status,'done');assert.equal(r.chapters[0].status,'timed-out');assert.equal(r.chapters[0].tasks[0].status,'timed-out');assert.equal(r.videos,1);assert(f.videos[0].paused);assert(f.events.includes('chapter:1'));assert.match(f.api.courseReportText(r),/超时跳过 1 个章节（不计为完成）/);assert.match(f.api.courseReportText(r),/遍历结束，仍有待处理章节/);assert.equal(f.storage.get(f.runner.key).continueOnTimeout,true);}finally{f.close();}
  });
- await test('关闭超时继续：保留原停止行为，不进入下一章',async()=>{
+ await test('超时策略：关闭超时继续时停止，不进入下一章',async()=>{
   const f=fixture([{tabs:[video({stall:true})]},{tabs:[video()]}],{limits:{stallMs:65}});try{const r=await f.runner.start({continueOnTimeout:false});assert.equal(r.status,'stopped');assert.equal(r.chapters[0].status,'stopped');assert(!f.events.includes('chapter:1'));}finally{f.close();}
  });
  await test('PPT完成确认等待超时继续后续章节，不把超时PPT记完成',async()=>{

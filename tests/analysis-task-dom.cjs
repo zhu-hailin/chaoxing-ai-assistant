@@ -22,6 +22,7 @@ function evidence(request){request.onload({status:200,responseText:JSON.stringif
 function fixture(html=choices(),options={}) {
  const dom=new JSDOM(html,{url:'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,requests=[],storage=new Map([['deepseek_api_key','mock-key'],['cx_model','deepseek-flash'],['cx_search',Boolean(options.search)]]),images=[];
+ require('./model-fixture.cjs').installBrowserFixture(w,'data:image/png;base64,'+PNG);
  w.GM_getValue=withModelFixture((k,f)=>storage.has(k)?storage.get(k):f);w.GM_setValue=(k,v)=>storage.set(k,v);w.GM_getResourceText=()=>'{}';
  w.Image=class{constructor(){images.push(this);}set src(value){this.value=value;if(value&&!options.hangImage)queueMicrotask(()=>{this.naturalWidth=this.naturalHeight=1;this.onload?.();});}};
  const timeout=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...args)=>timeout(fn,ms===2000?8:ms,...args);
@@ -41,21 +42,21 @@ async function until(test){for(let i=0;i<200;i++){if(test())return;await pause(5
 const postCount=f=>f.requests.filter(r=>r.request.method==='POST').length;
 const bodies=f=>f.requests.filter(r=>r.request.url.endsWith('/chat/completions')).map(r=>JSON.parse(r.request.data));
 (async()=>{
- await test('25题保留第一批，失败只自动重试一次，恢复只请求未完成批次',async()=>{
+ await test('25题逐题请求，超时最多重试两次，恢复只请求未完成批次',async()=>{
   let failing=true;const f=fixture(choices(25),{handle:r=>{const body=JSON.parse(r.data),data=JSON.parse(body.messages[1].content);if(data.questions[0].id==='q11'&&failing)r.ontimeout();else reply(r);}});
-  try{await f.api.runAnswerFlow({autoPrefill:false});assert.equal(postCount(f),3);assert.equal(f.api.controller.task.status,'failed');assert.equal(f.api.controller.result.answers.length,10);assert.equal(f.api.controller.last,null);assert(f.shadow.getElementById('prefill').disabled);assert(!f.shadow.getElementById('analysis-resume').hidden);assert(!f.api.controller.state.busy);assert(f.shadow.getElementById('output').textContent.includes('等待重试'));failing=false;await f.api.resumeAnalysisTask();assert.equal(postCount(f),5);assert.equal(f.api.controller.result.answers.length,25);assert.equal(f.api.controller.result.answers[24].id,'q25');assert.equal(f.api.controller.task.status,'complete');assert.equal(bodies(f).filter(b=>JSON.parse(b.messages[1].content).questions[0].id==='q1').length,1);assert(!f.shadow.getElementById('prefill').disabled);}finally{f.close();}
+  try{await f.api.runAnswerFlow({autoPrefill:false});assert.equal(postCount(f),27);assert.equal(f.api.controller.task.status,'failed');assert.equal(f.api.controller.result.analyzedCount,24);assert.equal(f.api.controller.last,null);assert(f.shadow.getElementById('prefill').disabled);assert(!f.shadow.getElementById('analysis-resume').hidden);assert(!f.api.controller.state.busy);assert(f.shadow.getElementById('output').textContent.includes('等待重试'));failing=false;await f.api.resumeAnalysisTask();assert.equal(postCount(f),28);assert.equal(f.api.controller.result.answers.length,25);assert.equal(f.api.controller.result.answers[24].id,'q25');assert.equal(f.api.controller.task.status,'complete');assert.equal(bodies(f).filter(b=>JSON.parse(b.messages[1].content).questions[0].id==='q1').length,1);assert(!f.shadow.getElementById('prefill').disabled);}finally{f.close();}
  });
  for(const failure of ['NETWORK','TIMEOUT',502,503,504])await test(`${failure} 自动重试一次后成功`,async()=>{
   let count=0;const f=fixture(choices(),{handle:r=>{if(count++===0){if(failure==='NETWORK')r.onerror();else if(failure==='TIMEOUT')r.ontimeout();else r.onload({status:failure,responseText:'{"error":{"message":"临时错误"}}'});}else reply(r);}});
   try{await f.api.runAnswerFlow({autoPrefill:false});assert.equal(postCount(f),2);assert.equal(f.api.controller.task.status,'complete');}finally{f.close();}
  });
- for(const failure of [401,403,429,'bad-json','empty-search'])await test(`${failure} 不自动重试，保留题目并恢复按钮`,async()=>{
+ for(const failure of [401,403,429,'bad-json','empty-search'])await test(`${failure} 按错误类型限制请求次数，保留题目并恢复按钮`,async()=>{
   const f=fixture(choices(),{search:failure==='empty-search',handle:r=>r.onload({status:typeof failure==='number'?failure:200,responseText:failure==='bad-json'?'bad':failure==='empty-search'?'{}':'{"error":{"message":"拒绝"}}'})});
-  try{await f.api.runAnswerFlow();assert.equal(postCount(f),1);assert.equal(f.api.controller.task.status,'failed');assert.equal(f.api.controller.result.questions.length,1);assert(f.shadow.getElementById('prefill').disabled);assert(!f.api.controller.state.busy);}finally{f.close();}
+  try{await f.api.runAnswerFlow();assert.equal(postCount(f),failure===429?3:failure==='bad-json'?2:1);assert.equal(f.api.controller.task.status,'failed');assert.equal(f.api.controller.result.questions.length,1);assert(f.shadow.getElementById('prefill').disabled);assert(!f.api.controller.state.busy);}finally{f.close();}
  });
  await test('修正Key后只恢复失败批次，改变模型不再复用旧任务',async()=>{
   let reject=true;const f=fixture(choices(11),{handle:r=>{const d=JSON.parse(JSON.parse(r.data).messages[1].content);if(d.questions[0].id==='q11'&&reject)r.onload({status:401,responseText:'{}'});else reply(r);}});
-  try{await f.api.runAnswerFlow({autoPrefill:false});f.storage.set('deepseek_api_key','fixed-key');reject=false;await f.api.resumeAnalysisTask();assert.equal(postCount(f),3);assert.equal(f.requests.at(-1).request.headers.Authorization,'Bearer fixed-key');await f.api.runAnswerFlow({autoPrefill:false});f.api.controller.task.status='failed';f.storage.set('cx_model','deepseek-v4-pro');const n=postCount(f);await f.api.resumeAnalysisTask();assert.equal(postCount(f),n);assert.equal(f.api.controller.task.status,'stale');assert.equal(f.api.controller.last,null);}finally{f.close();}
+  try{await f.api.runAnswerFlow({autoPrefill:false});f.storage.set('deepseek_api_key','fixed-key');reject=false;await f.api.resumeAnalysisTask(new Set(['q11']),{useCurrentSettings:true});assert.equal(postCount(f),12);assert.equal(f.requests.at(-1).request.headers.Authorization,'Bearer fixed-key');await f.api.runAnswerFlow({autoPrefill:false});f.api.controller.task.status='failed';f.storage.set('cx_model','deepseek-v4-pro');const n=postCount(f);await f.api.resumeAnalysisTask();assert.equal(postCount(f),n);assert.equal(f.api.controller.task.status,'stale');assert.equal(f.api.controller.last,null);}finally{f.close();}
  });
  await test('模型失败后恢复不重复已成功的逐题联网检索',async()=>{
   let fail=true;const f=fixture(choices(2),{search:true,handle:r=>{if(!r.url.endsWith('/chat/completions'))evidence(r);else if(fail)r.onload({status:401,responseText:'{}'});else reply(r);}});
@@ -68,7 +69,7 @@ const bodies=f=>f.requests.filter(r=>r.request.url.endsWith('/chat/completions')
  });
  await test('停止模型请求，晚到响应不覆盖结果；恢复不重跑成功批次',async()=>{
   let held,hold=true;const f=fixture(choices(11),{handle:r=>{const d=JSON.parse(JSON.parse(r.data).messages[1].content);if(d.questions[0].id==='q11'&&hold)held=r;else reply(r);}});
-  try{const run=f.api.runAnswerFlow({autoPrefill:false});await until(()=>held);f.api.stopAnalysisTask();f.api.stopAnalysisTask();await run;assert(f.requests.at(-1).aborted);assert.equal(f.api.controller.task.status,'stopped');assert.equal(f.api.controller.result.answers.length,10);const before=f.api.controller.result;reply(held);await pause(15);assert.equal(f.api.controller.result,before);hold=false;const a=f.api.resumeAnalysisTask(),b=f.api.resumeAnalysisTask();await Promise.all([a,b]);assert.equal(postCount(f),3);assert.equal(f.api.controller.task.status,'complete');}finally{f.close();}
+  try{const run=f.api.runAnswerFlow({autoPrefill:false});await until(()=>held);f.api.stopAnalysisTask();f.api.stopAnalysisTask();await run;assert(f.requests.at(-1).aborted);assert.equal(f.api.controller.task.status,'stopped');assert.equal(f.api.controller.result.answers.length,10);const before=f.api.controller.result;reply(held);await pause(15);assert.equal(f.api.controller.result,before);hold=false;const a=f.api.resumeAnalysisTask(),b=f.api.resumeAnalysisTask();await Promise.all([a,b]);assert.equal(postCount(f),12);assert.equal(f.api.controller.task.status,'complete');}finally{f.close();}
  });
  await test('重试等待可停止，不再发送第二次请求',async()=>{
   const f=fixture(choices(),{handle:r=>r.onerror()});
@@ -103,7 +104,7 @@ const bodies=f=>f.requests.filter(r=>r.request.url.endsWith('/chat/completions')
  });
  await test('预填中停止保留已写内容，恢复只继续预填不重发AI请求',async()=>{
   const f=fixture(choices(3),{handle:reply});
-  try{const first=f.d.querySelector('input[name=q1][value=B]');first.addEventListener('change',()=>f.api.stopAnalysisTask(),{once:true});await f.api.runAnswerFlow();assert(first.checked);assert.equal(f.d.querySelectorAll('input:checked').length,1);assert.equal(f.api.controller.task.status,'stopped');assert(f.api.controller.state.message.includes('已写入内容保留'));await f.api.resumeAnalysisTask();assert.equal(postCount(f),1);assert.equal(f.d.querySelectorAll('input:checked').length,3);}finally{f.close();}
+  try{const first=f.d.querySelector('input[name=q1][value=B]');first.addEventListener('change',()=>f.api.stopAnalysisTask(),{once:true});await f.api.runAnswerFlow();assert(first.checked);assert.equal(f.d.querySelectorAll('input:checked').length,1);assert.equal(f.api.controller.task.status,'stopped');assert(f.api.controller.state.message.includes('已写入内容保留'));await f.api.resumeAnalysisTask();assert.equal(postCount(f),3);assert.equal(f.d.querySelectorAll('input:checked').length,3);}finally{f.close();}
  });
  await test('关面板不停止，新提取清理进度，pagehide取消并释放任务',async()=>{
   const f=fixture();

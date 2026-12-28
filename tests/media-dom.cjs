@@ -15,11 +15,13 @@ const DATA = `data:image/png;base64,${PNG}`;
 const bytes = () => Uint8Array.from(Buffer.from(PNG,'base64'));
 const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
 const logs=[],failures=[];
-async function test(name,run) {try {await run();logs.push(`PASS ${name}`);}catch(error){failures.push(`${name}: ${error.stack}`);}}
+const activeFixtures=new Set();
+async function test(name,run) {let timer;try {await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('模拟响应未完成')),8000);})]);logs.push(`PASS ${name}`);}catch(error){failures.push(`${name}: ${error.stack}`);}finally{clearTimeout(timer);for(const close of activeFixtures)close();}}
 function fixture(html, options={}) {
  const dom=new JSDOM(html,{url:options.url||'https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,requests=[],writes=[];
- w.GM_getValue=withModelFixture((key,fallback)=>({deepseek_api_key:'mock-key',cx_model:options.model||'deepseek-flash',cx_search:options.search||false}[key]??fallback));
+ require('./model-fixture.cjs').installBrowserFixture(w,DATA);
+  w.GM_getValue=withModelFixture((key,fallback)=>({deepseek_api_key:'mock-key',cx_model:options.model||'deepseek-flash',cx_search:options.search||false}[key]??fallback));
  w.GM_setValue=(key,value)=>writes.push({key,value});w.GM_getResourceText=()=>'{}';
  w.GM_xmlhttpRequest=request=>{
     const policy=policyInput(request);if(policy){classificationRequests.push(request);queueMicrotask(()=>respondPolicy(request,policy));return {abort(){request.onabort?.();}};}
@@ -28,7 +30,9 @@ requests.push(request);if(options.mediaResponse && request.method==='GET')queueM
  // jsdom 不解码图片：只模拟浏览器 Image 的完成事件，不请求真实网络。
  w.Image=class {set src(value){if(!value)return;queueMicrotask(()=>{if(options.decodeError)this.onerror?.();else{this.naturalWidth=options.width||1;this.naturalHeight=options.height||1;this.onload?.();}});}};
  w.eval(instrumented);
- return {w,d:w.document,api:w.mediaAPI,requests,writes,close(){w.dispatchEvent(new w.Event('pagehide'));w.close();}};
+ const close=()=>{if(activeFixtures.delete(close)){w.dispatchEvent(new w.Event('pagehide'));w.close();}};
+ activeFixtures.add(close);
+ return {w,d:w.document,api:w.mediaAPI,requests,writes,close};
 }
 const essay=(id,body,extra='')=>`<div class="questionLi singleQuesId" id="${id}"><h3 class="mark_name">${id.replace(/\D/g,'')||1}. <span>(简答题)</span><span class="qtContent workTextWrap">${body}</span></h3>${extra}</div>`;
 const group=body=>`<section class="mark_item"><h2 class="type_tit">一. 简答题（共7题，100分）</h2>${body}</section>`;
@@ -164,7 +168,7 @@ function answer(request, overrides={}){
  await test('Flash 图文回答与图片表格解析进入可读列表，保留代码换行且不提交',async()=>{
   const f=fixture(homework(group(essay('q1',`建表<img src="${DATA}">`,'<form><textarea></textarea><button type="submit">提交</button></form>')+essay('q2','根据表1查询','<textarea>手工答案</textarea>'))));
   let submits=0;f.d.querySelector('form').addEventListener('submit',e=>{submits++;e.preventDefault();});
-  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow();const request=await pending(f);const media=f.api.extract().media;answer(request,{mediaAnalysis:[{imageId:media[0].id,summary:'goods 表结构',columns:['字段','类型','约束'],rows:[['id','INT(11)','主键、自增']],items:['表中有6个字段']}]});await flow;assert.equal(f.api.controller.state.phase,'done');assert.equal(f.d.querySelector('textarea').value,'CREATE TABLE goods (\n  id INT PRIMARY KEY\n);');assert.equal(f.d.querySelectorAll('textarea')[1].value,'手工答案');assert.equal(submits,0);const output=f.d.getElementById('cx-ai-study-root').shadowRoot;assert.equal(output.querySelectorAll('.image-table').length,2);assert(output.querySelector('.image-details').textContent.includes('6个字段'));const copy=f.api.formatResultText(f.api.controller.result);assert(copy.includes('id | INT(11) | 主键、自增'));assert(!copy.includes('data:image'));assert(!copy.includes('尚未生成答案'));}finally{f.close();}
+  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow();const request=await pending(f);const media=f.api.extract().media;assert.equal(f.requests.length,2);answer(f.requests[1]);answer(request,{mediaAnalysis:[{imageId:media[0].id,summary:'goods 表结构',columns:['字段','类型','约束'],rows:[['id','INT(11)','主键、自增']],items:['表中有6个字段']}]});await flow;assert.equal(f.api.controller.state.phase,'done');assert.equal(f.d.querySelector('textarea').value,'CREATE TABLE goods (\n  id INT PRIMARY KEY\n);');assert.equal(f.d.querySelectorAll('textarea')[1].value,'手工答案');assert.equal(submits,0);const output=f.d.getElementById('cx-ai-study-root').shadowRoot;assert.equal(output.querySelectorAll('.image-table').length,2);assert(output.querySelector('.image-details').textContent.includes('6个字段'));const copy=f.api.formatResultText(f.api.controller.result);assert(copy.includes('id | INT(11) | 主键、自增'));assert(!copy.includes('data:image'));assert(!copy.includes('尚未生成答案'));}finally{f.close();}
  });
  await test('联网检索也发送对应图片，缺少真实来源继续报错',async()=>{
   const f=fixture(homework(group(essay('q1',`题目<img src="${DATA}">`,'<textarea></textarea>'))),{search:true});

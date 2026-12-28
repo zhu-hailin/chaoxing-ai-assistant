@@ -105,7 +105,8 @@
                 continueOnTimeout:options.continueOnTimeout===true,failureProtectionEnabled:options.failureProtectionEnabled===true};
         }
         const result={fromCurrent:false,...courseLearningSettings(options),videoDelay:courseVideoDelaySettings(options.videoDelay)};
-        for(const key of ['submit','homeworkAuto','skipLearned','continueOnTimeout','muteVideo','skipUnanswerable','videoQuizAuto','speedEnabled','failureProtectionEnabled'])result[key]=options[key]===true;
+        for(const key of ['submit','homeworkAuto',...Object.keys(coursePreferences),'failureProtectionEnabled'])result[key]=options[key]===true;
+        result.fromCurrent=false;
         result.homeworkSubmit=result.homeworkAuto&&options.homeworkSubmit===true;
         result.videoQuizAttempts=courseVideoQuizAttemptLimit(options.videoQuizAttempts);
         result.videoQuizRandom=options.videoQuizRandom===true;

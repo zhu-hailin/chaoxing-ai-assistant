@@ -126,8 +126,8 @@
         el('external-search-provider').value=external.provider;
         el('external-search-url').value=external.url;
         el('external-search-url').placeholder=(EXTERNAL_SEARCH_PROVIDERS.find(item=>item.id===external.provider)||{}).baseURL || 'https://your-searxng.example.com';
-        el('external-search-key').value='';
-        el('external-search-key').placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
+        panelView.searchKey.value='';
+        panelView.searchKey.placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
             :external.keySaved?'Key 已保存，输入新 Key 可替换':'输入 API Key（SearXNG 可留空）';
         el('external-search-count').value=external.count;
         el('external-search-continue').checked=external.failure==='continue';

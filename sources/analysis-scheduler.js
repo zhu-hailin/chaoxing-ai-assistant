@@ -14,7 +14,7 @@
     }
     function analysisRetryPolicy(error, enabled) {
         const code = normalizeCxError(error).code;
-        const transient = ['CX-NET-001','CX-NET-002','CX-HTTP-429','CX-HTTP-502','CX-HTTP-503','CX-HTTP-504'].includes(code);
+        const transient = !error.redirectRejected && ['CX-NET-001','CX-NET-002','CX-HTTP-429','CX-HTTP-502','CX-HTTP-503','CX-HTTP-504'].includes(code);
         const format = ['CX-RES-001','CX-RES-002','CX-RES-005'].includes(code);
         return {code, transient, attempts:!enabled ? 1 : transient ? 3 : format ? 2 : 1};
     }

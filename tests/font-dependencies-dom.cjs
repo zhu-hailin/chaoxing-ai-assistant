@@ -62,10 +62,16 @@ function fixture(mapping) {
     return { w, api:w.fontAPI, calls, resourceCalls, sentinelTypr, sentinelMd5, sentinelExports,
         close() { w.dispatchEvent(new w.Event('pagehide')); w.close(); } };
 }
+// jsdom 的 CSSOM 丢弃 @font-face 的 src 和 unicode-range。仅补齐测试声明。
+function supplyFontDescriptors(rule,src,range='') {
+    const get=rule.style.getPropertyValue.bind(rule.style);
+    rule.style.getPropertyValue=name=>get(name)||({src,'unicode-range':range}[name]||'');
+}
 function attachFont(f, bytes, html) {
     const style = f.w.document.createElement('style');
     style.textContent = `@font-face{font-family:font-cxsecret;src:url('data:font/ttf;base64,${bytes.toString('base64')}')}.font-cxsecret{font-family:font-cxsecret}`;
     f.w.document.head.append(style); f.w.document.body.innerHTML = html;
+    supplyFontDescriptors(style.sheet.cssRules[0],`url("data:font/ttf;base64,${bytes.toString('base64')}")`);
 }
 const results = [];
 async function test(name, action) { await action(); results.push(name); console.log('PASS ' + name); }
@@ -178,6 +184,7 @@ async function test(name, action) { await action(); results.push(name); console.
         const style=f.w.document.createElement('style');
         style.textContent='@font-face{font-family:Other;src:url("data:font/ttf;base64,AA==")}@font-face{font-family:font-cxsecret;src:local("Missing");unicode-range:U+2018-2019,U+201C-201D}.font-cxsecret{font-family:font-cxsecret}';
         f.w.document.head.append(style);f.w.document.body.innerHTML='<div class="font-cxsecret">普通中文一 “English”</div>';
+        supplyFontDescriptors(style.sheet.cssRules[1],'local("Missing")','U+2018-2019,U+201C-201D');
         const before=f.w.document.body.innerHTML;await f.api.ensureFontDecoded();assert.equal(f.w.document.body.innerHTML,before);
         style.textContent=style.textContent.replace('U+2018-2019,U+201C-201D','U+4???');
         await assert.rejects(f.api.ensureFontDecoded(),error=>error.cxCode==='CX-PAR-005');assert.equal(f.w.document.body.innerHTML,before);
@@ -188,6 +195,7 @@ async function test(name, action) { await action(); results.push(name); console.
         const frame=f.w.document.createElement('iframe');f.w.document.body.append(frame);const doc=frame.contentDocument;
         const style=doc.createElement('style');style.textContent=`@media all{@font-face{font-family:font-cxsecret;src:url('data:font/ttf;base64,${triangleFont().toString('base64')}')}}.font-cxsecret{font-family:font-cxsecret}.plain{font-family:Arial}`;
         doc.head.append(style);doc.body.innerHTML='<div class="font-cxsecret">一</div><div class="font-cxsecret plain">普通中文一</div>';
+        supplyFontDescriptors(style.sheet.cssRules[0].cssRules[0],`url("data:font/ttf;base64,${triangleFont().toString('base64')}")`);
         await f.api.ensureFontDecoded(doc);
         assert.equal(doc.body.firstElementChild.textContent,'乙');assert(!doc.body.firstElementChild.classList.contains('font-cxsecret'));
         assert.equal(doc.body.lastElementChild.textContent,'普通中文一');assert(doc.body.lastElementChild.classList.contains('font-cxsecret'));

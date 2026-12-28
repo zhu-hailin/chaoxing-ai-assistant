@@ -240,7 +240,7 @@
                         protection.consecutiveFailures=0;
                     } catch(error) {
                         if(run.chapter.skipped){record.status='skipped';record.reason='用户跳过本章节';}
-                        else if(continueOnTimeout&&['COURSE_TIMEOUT','TIMEOUT'].includes(error.code)) {
+                        else if(courseTimeoutAdvances(error.code,{continueOnTimeout})) {
                             record.status='timed-out';record.reason=error.message;protection.consecutiveFailures++;
                         } else throw error;
                         for(const task of record.tasks.filter(task=>task.status==='pending'))task.reason ||= record.reason;

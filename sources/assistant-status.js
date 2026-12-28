@@ -28,6 +28,7 @@
                 const changed=JSON.stringify(storedTask.configuration)!==JSON.stringify(analysisConfiguration(configuration));
                 if(changed!==storedTask.configurationChanged) {
                     storedTask.configurationChanged=changed;
+                    if(changed)controller.last=null;
                     if(controller.result)renderResultList(controller.result);
                 }
             }
@@ -45,7 +46,8 @@
             launcher.dataset.phase = state.phase;
             launcher.setAttribute('aria-busy', String(busy));
             launcher.title = busy ? '任务运行中，点击恢复助手；拖动调整位置' : '恢复学习通AI助手；拖动调整位置';
-            for (const id of ['extract', 'solve', 'models', 'detect-model', 'detect-images', 'provider', 'model', 'thinking', 'effort', 'search', 'stream-output', 'allow-incomplete-options', 'force-best-option', 'request-timeout', 'thinking-protocol', 'search-protocol', 'search-params', 'external-search-provider', 'external-search-url', 'external-search-key', 'external-search-count', 'external-search-continue', 'external-search-save', 'external-search-clear', 'external-search-test', 'custom-base', 'custom-model', 'custom-images', 'save-custom', 'auto-context', 'info-model', 'info-interval']) setAssistantControlDisabled(s.getElementById(id),busy,busyReason);
+            for (const id of ['extract', 'solve', 'models', 'detect-model', 'detect-images', 'provider', 'model', 'thinking', 'effort', 'search', 'stream-output', 'allow-incomplete-options', 'force-best-option', 'request-timeout', 'thinking-protocol', 'search-protocol', 'search-params', 'external-search-provider', 'external-search-url', 'external-search-count', 'external-search-continue', 'external-search-save', 'external-search-clear', 'external-search-test', 'custom-base', 'custom-model', 'custom-images', 'save-custom', 'auto-context', 'info-model', 'info-interval']) setAssistantControlDisabled(s.getElementById(id),busy,busyReason);
+            setAssistantControlDisabled(panelView.searchKey,busy,busyReason);
             s.getElementById('cancel-images').hidden=!controller?.capabilityTest;
             setAssistantControlDisabled(s.getElementById('cancel-images'),controller?.capabilityTest?.signal.aborted===true,'正在取消图片检测');
             s.getElementById('external-search-cancel').hidden=!controller?.searchTest;

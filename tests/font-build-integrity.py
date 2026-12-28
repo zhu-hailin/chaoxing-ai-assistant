@@ -24,7 +24,7 @@ def isolated(case):
     shutil.copytree(ROOT / 'sources', directory / 'sources')
     shutil.copytree(ROOT / 'vendor/font', directory / 'vendor/font')
     (directory / 'assets').mkdir()
-    for name in ['logo.png', 'runtime-logo-manifest.json', 'logo-runtime.png', 'logo-metadata.png']:
+    for name in ['logo-blue.png', 'logo.png', 'runtime-logo-manifest.json', 'logo-runtime.png', 'logo-metadata.png']:
         shutil.copyfile(ROOT / 'assets' / name, directory / 'assets' / name)
     return directory
 

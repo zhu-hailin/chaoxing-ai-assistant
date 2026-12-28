@@ -9,7 +9,18 @@ function fixture(){
  w.GM_getValue=(key,fallback)=>fallback;w.GM_setValue=()=>{};w.GM_registerMenuCommand=()=>{};w.GM_getResourceText=()=>'{}';w.GM_xmlhttpRequest=()=>{throw Error('不应联网')};
  w.eval(source.replace(entry,'globalThis.speedAPI={courseVideoSpeedCapability,courseApplyVideoSpeed};'));
  const add=(config={},doc=w.document)=>{const task=doc.createElement('section');task.setAttribute('data-course-task','');task.setAttribute('data-completed',String(config.complete===true));doc.body.append(task);const video=doc.createElement('video');task.append(video);let ready=config.ready??4;Object.defineProperty(video,'readyState',{get:()=>ready});const model=installSpeedPlayer(video,config);return {...model,video,task,setReady:value=>ready=value};};
- return {w,add,api:w.speedAPI,close:()=>dom.window.close()};
+ // 实际播放器分次轮询打开菜单、点击档位并确认结果。
+ const apply=w.speedAPI.courseApplyVideoSpeed;
+ const api={...w.speedAPI,courseApplyVideoSpeed(video,attempts,options={}){
+  let now=0;
+  for(let i=0;i<22;i++){
+   const state=apply(video,attempts,{now:()=>now,confirmMs:100,...options});
+   if(!['waiting-menu','confirming'].includes(state.outcome))return state;
+   now+=150;
+  }
+  throw Error('档位选择没有结束');
+ }};
+ return {w,add,api,close:()=>dom.window.close()};
 }
 function run(name,fn){test(name,()=>{const f=fixture();try{fn(f);}finally{f.close();}});}
 run('四个播放器按实例独立检测，不从完成状态或人脸提示推测权限',f=>{
@@ -20,7 +31,7 @@ run('四个播放器按实例独立检测，不从完成状态或人脸提示推
 });
 run('未完成视频有原生档位即可使用2x，重复扫描不重复点击',f=>{const p=f.add(),attempts=new WeakMap();assert.equal(f.api.courseApplyVideoSpeed(p.video,attempts).outcome,'selected');assert.equal(p.video.playbackRate,2);f.api.courseApplyVideoSpeed(p.video,attempts);assert.deepEqual(p.clicks,[2]);assert.equal(p.menuNode.style.display,'none');assert.equal(p.task.getAttribute('data-completed'),'false');});
 run('实际最高1.5x使用1.5x，不选择超出2x的档位',f=>{for(const [rates,expected] of [[[1,1.5],1.5],[[1,1.5,3],1.5],[[1,3],1]]){const p=f.add({rates});f.api.courseApplyVideoSpeed(p.video,new WeakMap());assert.equal(p.video.playbackRate,expected);}});
-run('readyState从0变4后重新识别，未初始化不误判禁止',f=>{const p=f.add({ready:0});assert.equal(f.api.courseVideoSpeedCapability(p.video).status,'unknown');assert.equal(f.api.courseApplyVideoSpeed(p.video,new WeakMap()).outcome,'unchanged');p.setReady(4);assert.equal(f.api.courseApplyVideoSpeed(p.video,new WeakMap()).outcome,'selected');});
+run('readyState从0变4后重新识别，未初始化不误判禁止',f=>{const p=f.add({ready:0});assert.equal(f.api.courseVideoSpeedCapability(p.video).status,'unknown');assert.equal(f.api.courseApplyVideoSpeed(p.video,new WeakMap()).outcome,'preparing');p.setReady(4);assert.equal(f.api.courseApplyVideoSpeed(p.video,new WeakMap()).outcome,'selected');});
 run('配置false、缺失、空列表、非法值和菜单冲突均不改速',f=>{for(const config of [{rates:false},{rates:[]},{rates:[1,'2']},{rates:[1,2],menuRates:[1,1.5]}]){const p=f.add(config);assert.notEqual(f.api.courseApplyVideoSpeed(p.video,new WeakMap()).status,'allowed');assert.equal(p.clicks.length,0);assert.equal(p.video.playbackRate,1);}const p=f.add();delete p.options.playbackRates;assert.equal(f.api.courseVideoSpeedCapability(p.video).status,'unknown');});
 run('缺失菜单、禁用菜单、隐藏菜单按钮与未就绪实例降级unknown',f=>{for(const mode of ['missing','disabled','hidden','unready']){const p=f.add();if(mode==='missing')p.button.items=[];if(mode==='disabled')p.holder.setAttribute('aria-disabled','true');if(mode==='hidden')p.holder.style.display='none';if(mode==='unready')p.player.isReady_=false;assert.equal(f.api.courseApplyVideoSpeed(p.video,new WeakMap()).status,'unknown');assert.equal(p.clicks.length,0);}});
 run('配置false却有可见倍速菜单视为冲突',f=>{const p=f.add({rates:false});p.holder.classList.remove('vjs-hidden');assert.equal(f.api.courseVideoSpeedCapability(p.video).status,'unknown');});

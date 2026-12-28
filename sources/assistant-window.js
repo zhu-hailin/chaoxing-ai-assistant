@@ -8,6 +8,15 @@
         host.style.cssText = 'position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 26px)';
         const shadow = host.attachShadow({ mode: 'open' });
         /* PANEL_TEMPLATE */
+        const searchKey = shadow.getElementById('external-search-key');
+        const searchRoot = searchKey.parentElement.attachShadow({mode:'closed'});
+        // 跨越 Shadow 边界后仍沿用模型设置的紧凑表单样式。
+        const searchField=doc.createElement('div');
+        searchField.className='asr-controls';
+        searchField.style.display='contents';
+        searchField.append(searchKey);
+        searchRoot.append(shadow.querySelector('style').cloneNode(true),searchField);
+        initAssistantControlFeedback(searchRoot);
         const audioSettings = shadow.getElementById('asr-settings').attachShadow({ mode: 'closed' });
         const audioTemplate = shadow.getElementById('asr-template');
         audioSettings.append(shadow.querySelector('style').cloneNode(true), audioTemplate.content);
@@ -21,7 +30,7 @@
         }
         registerAssistantUiHost(host);
         doc.body.append(host);
-        panelView = { host, shadow, audioSettings, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
+        panelView = { host, shadow, searchKey, audioSettings, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
         initAssistantControlFeedback(shadow);
         initAssistantControlFeedback(audioSettings);
         initAssistantWindowCoordination(doc);
@@ -186,12 +195,18 @@
             renderModelSettings(ctl); changedModelSettings();
             const testStatus=el('external-search-test-status');testStatus.textContent='尚未测试';testStatus.dataset.state='idle';
         };
+        el('external-search-url').addEventListener('input',()=>{searchKey.value='';});
         const readSearchForm=()=>{
             const definition=getExternalSearchProvider(el('external-search-provider').value);
             const url=normalizeExternalSearchURL(el('external-search-url').value);
             const saved=readExternalSearchConfiguration(definition.id);
-            const newKey=el('external-search-key').value.trim();
+            const newKey=searchKey.value.trim();
             if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('外部搜索 API Key 过长或包含空白字符');
+            if(newKey) {
+                if(!credentialConfirm('请核对外部搜索密钥的目标地址：\n'+url))throw new Error('已取消使用外部搜索密钥');
+                if(definition.id!==el('external-search-provider').value||url!==normalizeExternalSearchURL(el('external-search-url').value)||newKey!==searchKey.value.trim())
+                    throw new Error('搜索配置已变化，请重新输入密钥');
+            }
             const key=newKey||(saved.url===url?saved.key:'');
             if(!key&&(definition.keyRequired||saved.keySaved))throw new Error('请为当前搜索接口地址填写 API Key');
             const count=Math.min(5,Math.max(1,Math.floor(Number(el('external-search-count').value)||3)));
@@ -274,6 +289,11 @@
             const newKey=el('asr-key').value.trim();
             if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('识别服务 API Key 过长或包含空白字符');
             const saved=readAudioTranscriptionConfiguration();
+            if(newKey) {
+                if(!credentialConfirm('请核对外部搜索密钥的目标地址：\n'+url))throw new Error('已取消使用外部搜索密钥');
+                if(definition.id!==el('external-search-provider').value||url!==normalizeExternalSearchURL(el('external-search-url').value)||newKey!==searchKey.value.trim())
+                    throw new Error('搜索配置已变化，请重新输入密钥');
+            }
             const key=newKey||(saved.baseURL===baseURL?saved.key:'');
             return {format,baseURL,model,key,language:el('asr-language').value,auth:el('asr-auth').value};
         };

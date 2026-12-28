@@ -23,6 +23,8 @@ function installSpeedPlayer(video, config={}) {
   return {el:()=>node,options:()=>config.omitItemRate?{label:speed+'x'}:{rate:speed+'x'},player:()=>player};
  });
  const button={el:()=>holder,items,player:()=>player,playbackRateSupported:()=>config.supported!==false,
+  pressButton(){this.buttonPressed_=true;this.menu.show();},
+  unpressButton(){this.buttonPressed_=false;this.menu.hide();},
   menu:{show:()=>menuNode.style.display='block',hide:()=>menuNode.style.display='none'},
   addClass:name=>holder.classList.add(name),removeClass:name=>holder.classList.remove(name)};
  const bar={getChild:name=>name==='playbackRateMenuButton'?button:null};

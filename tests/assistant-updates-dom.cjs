@@ -27,13 +27,13 @@ function fixture(initial={},strict=false,options={}){
   close(){w.dispatchEvent(new w.Event('pagehide'));dom.window.close();}};
 }
 (async()=>{
- await test('启动更新：未打开面板且当天有缓存也自动检查一次',async()=>{const f=fixture({cx_assistant_update:{source:'github-release-v1',status:'verified',latestVersion:currentVersion,version:currentVersion,checkedAt:Date.now(),attemptedAt:Date.now()}},false,{bare:true});try{
-  f.api.startQuizObserver();await delay();assert.equal(f.requests.length,1);assert.equal(f.w.document.getElementById('cx-ai-study-root'),null);f.reply(0,release(currentVersion));await f.api.startAssistantUpdateCheck();assert.equal(f.opened.length,0);
+ await test('启动更新：未打开面板且缓存有效时不重复检查',async()=>{const f=fixture({cx_assistant_update:{source:'github-release-v1',status:'verified',latestVersion:currentVersion,version:currentVersion,checkedAt:Date.now(),attemptedAt:Date.now()}},false,{bare:true});try{
+  f.api.startQuizObserver();await delay();assert.equal(f.requests.length,0);assert.equal(f.w.document.getElementById('cx-ai-study-root'),null);await f.api.startAssistantUpdateCheck();assert.equal(f.opened.length,0);
  }finally{f.close();}});
  await test('启动更新：重复初始化、面板初始化与pageshow不增加自动请求',async()=>{const f=fixture();try{
   const a=f.api.startAssistantUpdateCheck(),b=f.api.startAssistantUpdateCheck();assert.equal(a,b);f.api.initAssistantUpdates(f.s);f.api.initAssistantUpdates(f.s);await delay();assert.equal(f.requests.length,1);f.reply(0,release(currentVersion));await a;f.w.dispatchEvent(new f.w.Event('pageshow'));await f.api.startAssistantUpdateCheck();assert.equal(f.requests.length,1);
  }finally{f.close();}});
- await test('启动更新：刷新或重新打开的Document独立检查',async()=>{let cache;for(let i=0;i<2;i++){const f=fixture(cache?{cx_assistant_update:cache}:{},false,{bare:true});try{const p=f.api.startAssistantUpdateCheck();await delay();assert.equal(f.requests.length,1);f.reply(0,release(currentVersion));await p;cache=f.storage.get('cx_assistant_update');}finally{f.close();}}});
+ await test('启动更新：重新打开的Document沿用已核验缓存',async()=>{let cache;for(let i=0;i<2;i++){const f=fixture(cache?{cx_assistant_update:cache}:{},false,{bare:true});try{const p=f.api.startAssistantUpdateCheck();await delay();assert.equal(f.requests.length,i===0?1:0);if(i===0)f.reply(0,release(currentVersion));await p;cache=f.storage.get('cx_assistant_update');}finally{f.close();}}});
  await test('启动更新：iframe不启动请求，父页面的同一次启动去重',async()=>{const f=fixture({},false,{bare:true,frame:true});try{await f.api.startAssistantUpdateCheck();await f.api.startAssistantUpdateCheck();assert.equal(f.requests.length,0);}finally{f.close();}});
  await test('启动更新：失败与超时不自动重试，手动检查仍可重试',async()=>{for(const mode of ['onerror','ontimeout']){const f=fixture();try{const p=f.api.startAssistantUpdateCheck();await delay();f.requests[0][mode]();await p;await f.api.startAssistantUpdateCheck();assert.equal(f.requests.length,1);assert(!f.s.getElementById('check-update').disabled);const manual=f.api.checkAssistantUpdates(true);assert.equal(f.requests.length,2);f.reply(1,release(currentVersion));await manual;}finally{f.close();}}});
  await test('启动更新：新版需完整核验后显示，始终等待用户安装',async()=>{const f=fixture();try{const p=f.api.startAssistantUpdateCheck();await delay();f.reply(0,release());await delay();assert.equal(f.requests.length,2);assert(f.s.getElementById('download-update').hidden);f.reply(1,script());await p;assert(!f.s.getElementById('download-update').hidden);assert.equal(f.opened.length,0);}finally{f.close();}});
@@ -47,7 +47,7 @@ function fixture(initial={},strict=false,options={}){
   const done=f.api.checkAssistantUpdates(true);f.reply(0,release());await delay();assert.equal(f.requests.length,2);assert(f.s.getElementById('download-update').hidden);
   const target=new URL(f.requests[1].url);assert(target.searchParams.has('_cx_update'));target.search='';assert.equal(target.href,f.api.assistantUpdateDownloadURL('1.35'));f.reply(1,script());await done;
   assert(!f.s.getElementById('download-update').hidden);assert(!f.s.getElementById('install-update').hidden);assert.match(f.s.getElementById('download-update').title,/1\.35/);
-  f.s.getElementById('download-update').click();assert.equal(f.opened[0].url,f.requests[1].url);assert.match(f.opened[0].features,/noopener,noreferrer/);
+  f.s.getElementById('download-update').click();assert.equal(f.opened[0].url,target.href);assert.match(f.opened[0].features,/noopener,noreferrer/);
  }finally{f.close();}});
  await test('公开检查匿名发送且不含模型 Key、账号、课程参数或请求体',async()=>{const f=fixture();try{await f.newer();for(const request of f.requests){assert.equal(request.method,'GET');assert.equal(request.anonymous,true);assert(!Object.hasOwn(request.headers,'Authorization'));assert(!Object.hasOwn(request,'data'));assert(!JSON.stringify(request).includes('mock-private-key'));assert.match(request.url,/^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//);assert(!request.url.includes('courseid'));}}finally{f.close();}});
  await test('重复检查共享同一请求，手动入口可以绕过一天缓存',async()=>{const f=fixture();try{const a=f.api.checkAssistantUpdates(true),b=f.api.checkAssistantUpdates(true);assert.equal(a,b);assert.equal(f.requests.length,1);f.reply(0,release(currentVersion));await a;await f.api.checkAssistantUpdates();assert.equal(f.requests.length,1);const c=f.api.checkAssistantUpdates(true);assert.equal(f.requests.length,2);f.reply(1,release(currentVersion));await c;}finally{f.close();}});
@@ -68,7 +68,7 @@ function fixture(initial={},strict=false,options={}){
    assert(!/已是最新|暂无新版/.test(f.s.getElementById('update-status').textContent));
    const p=f.api.checkAssistantUpdates();assert.equal(f.requests.length,1);const url=new URL(f.requests[0].url);assert.equal(url.origin,'https://api.github.com');assert.equal(url.pathname,'/repos/zhu-hailin/chaoxing-ai-assistant/releases/latest');assert(url.searchParams.has('_cx_update'));
    f.reply(0,release());await delay();assert.equal(f.requests.length,2);assert(!f.requests.some(r=>new URL(r.url).pathname.includes('/main/')));f.reply(1,script());await p;
-   assert.equal(f.storage.get('cx_assistant_update').source,'github-release-v1');assert.match(f.s.getElementById('update-status').textContent,/当前版本 v1\.34\.5.*最新发行版 v1\.35.*上次检查/);
+   assert.equal(f.storage.get('cx_assistant_update').source,'github-release-v1');assert.match(f.s.getElementById('update-status').textContent,new RegExp('当前版本 v'+currentVersion.replaceAll('.','\\.')+'.*最新发行版 v1\\.35.*上次检查'));
   }finally{f.close();}
  });
  await test('下载核验失败保留发现版本和此前已核验入口，不误报暂无新版',async()=>{

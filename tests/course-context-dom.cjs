@@ -17,6 +17,7 @@ function integration(f){
  const end=implementation.length;
  assert(start>=0&&end>start,'课程资料接入函数未找到');
  let documents=[f.d],scope='course:c1';
+ f.w.courseStudyContext=doc=>({chapterId:doc.querySelector('#curChapterId')?.value});
  f.w.studyOwnerDocument=()=>f.d;f.w.courseScoreKey=()=>scope;
  f.w.courseFrameTree=()=>({documents});f.w.courseDocumentReader=()=>null;
  f.w.eval(implementation.slice(start,end)+'\nglobalThis.contextIntegration={chapterContextIdentity,chapterContextStore,captureCurrentCourseContext};');

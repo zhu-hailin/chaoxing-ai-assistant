@@ -89,10 +89,21 @@
             node.append(text);
         };
         function refresh(currentProvider = provider) {
-            provider = currentProvider;
-            entries = [...select.options].filter(option => !option.hidden).map(option => ({
+            const nextEntries = [...select.options].filter(option => !option.hidden).map(option => ({
                 value:option.value, label:option.label || option.textContent, disabled:option.disabled, reason:option.dataset.disabledReason || '此项为说明，请选择其他可用项'
             }));
+            const changed=provider!==currentProvider || nextEntries.length!==entries.length || nextEntries.some((item,i)=>{
+                const old=entries[i];
+                return old.value!==item.value || old.label!==item.label || old.disabled!==item.disabled || old.reason!==item.reason;
+            });
+            provider=currentProvider;
+            if(changed) {
+                entries=nextEntries;
+                rebuildOptions();
+            }
+            syncSelection();
+        }
+        function rebuildOptions() {
             list.replaceChildren();
             for (const [index, entry] of entries.entries()) {
                 const row = doc.createElement('div'); row.id = `${id}-option-${index}`;
@@ -103,6 +114,8 @@
                 row.addEventListener('pointermove', () => {if (!entry.disabled) {active = index; paintActive();}});
                 row.addEventListener('click', () => {active = index; commit();}); list.append(row);
             }
+        }
+        function syncSelection() {
             content(value, entries.find(entry => entry.value === select.value) || {value:'',label:'请选择模型'});
             setAssistantControlDisabled(button,select.disabled || !available().length,select.disabled ? select.dataset.disabledReason : entries[0]?.reason || '暂无可选项，请先获取模型列表');
             if (button.disabled) close();

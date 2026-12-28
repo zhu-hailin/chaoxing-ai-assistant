@@ -149,7 +149,7 @@
         assistantUpdateStarted = true;
         const generation = assistantUpdateGeneration;
         assistantUpdateStartup = Promise.resolve().then(() => {
-            if (generation === assistantUpdateGeneration) return checkAssistantUpdates(true);
+            if (generation === assistantUpdateGeneration) return checkAssistantUpdates();
         }).catch(() => null);
         return assistantUpdateStartup;
     }

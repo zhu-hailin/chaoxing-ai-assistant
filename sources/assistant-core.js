@@ -262,6 +262,9 @@
         const cxCode = code === 'HTTP' && Number.isInteger(status) && status >= 100 && status <= 599 ? `CX-HTTP-${status}` : codes[code] || 'CX-EXE-001';
         return createCxError(cxCode, {module:'request',operation:'request',httpStatus:status,...context}, {legacyCode:code,status});
     }
+    function rejectedRedirect(context) {
+        return Object.assign(requestFailure('','NETWORK',undefined,context),{redirectRejected:true});
+    }
     function requestRetryAfterMs(headers) {
         const value = String(headers || '').match(/^retry-after\s*:\s*([^\r\n]+)/im)?.[1]?.trim();
         if (!value) return 0;
@@ -290,7 +293,7 @@
                 onload(response) {
                     if(settled)return;
                     if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                        return finish(reject,requestFailure('','NETWORK',undefined,context));
+                        return finish(reject,rejectedRedirect(context));
                     const status = Number(response.status);
                     // HTTP failure is primary even when its body is HTML or invalid JSON.
                     if (Number.isInteger(status) && status >= 100 && (status < 200 || status >= 300)) {
@@ -459,7 +462,7 @@
             const complete=(response)=>{
                 if(settled)return;
                 if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                    return fail(requestFailure('','NETWORK',undefined,context));
+                    return fail(rejectedRedirect(context));
                 loadResponse=response;
                 const status=Number(response.status);
                 if(Number.isInteger(status) && status>=100 && (status<200 || status>=300)) {
@@ -484,7 +487,7 @@
                 onloadstart(response) {
                     if(settled)return;
                     if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                        return fail(requestFailure('','NETWORK',undefined,context));
+                        return fail(rejectedRedirect(context));
                     startStatus=Number(response.status)||0;
                     startHeaders=response.responseHeaders||'';
                     const stream=response.response;

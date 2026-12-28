@@ -31,6 +31,7 @@ function fixture(html = '', options = {}) {
   w.confirm = () => true;
   w.alert = message => alerts.push(message);
   let aborts = 0;
+  require('./model-fixture.cjs').installBrowserFixture(w,DATA);
   w.GM_getValue = (key, fallback) => storage.has(key) ? storage.get(key) : fallback;
   w.GM_setValue = (key, value) => { storage.set(key, value); writes.push({key, value}); };
   w.GM_deleteValue = key => storage.delete(key);
@@ -731,14 +732,16 @@ async function main() {
     const f=fixture(Array.from({length:11},(_,i)=>essay(`q${i+1}`)).join(''));
     try {
       config(f,'openai','gpt-4.1-mini');f.api.initQuizAssistant();const firstFlow=f.api.runAnswerFlow({autoPrefill:false});
-      respondAnswers(await requestAt(f,0));const failed=await requestAt(f,1);
+      for(let i=0;i<10;i++)respondAnswers(await requestAt(f,i));const failed=await requestAt(f,10);
       failed.onload({status:401,responseText:JSON.stringify({error:{message:'invalid mock key'}})});await firstFlow;
       assert.equal(f.api.controller.task.status,'failed');assert.equal(f.api.controller.result.analyzedCount,10);assert.equal(f.api.controller.last,null);
       f.api.credentialEditor.input.value='corrected-key';f.api.credentialEditor.save.click();
       assert.equal(f.api.controller.task.status,'failed');assert.equal(f.api.readProviderConfiguration().key,'corrected-key');
-      const resumed=f.api.resumeAnalysisTask(),request=await requestAt(f,2);assert.equal(request.headers.Authorization,'Bearer corrected-key');
+      await f.api.resumeAnalysisTask();
+      assert.equal(f.requests.length,11,'密钥变化后需明确使用新设置重试');
+      const resumed=f.api.resumeAnalysisTask(new Set(['q11']),{useCurrentSettings:true}),request=await requestAt(f,11);assert.equal(request.headers.Authorization,'Bearer corrected-key');
       const {sent}=respondAnswers(request);assert.equal(sent.questions.length,1);assert.equal(sent.questions[0].id,'q11');await resumed;
-      assert.equal(f.requests.length,3);assert.equal(f.api.controller.result.analyzedCount,11);assert.equal(f.api.controller.task.status,'complete');
+      assert.equal(f.requests.length,12);assert.equal(f.api.controller.result.analyzedCount,11);assert.equal(f.api.controller.task.status,'complete');
       assert.equal(f.api.controller.result.answers.map(a=>a.id).join(','),Array.from({length:11},(_,i)=>`q${i+1}`).join(','));
       assert.equal(f.api.controller.state.busy,false);
     } finally {f.close();}
