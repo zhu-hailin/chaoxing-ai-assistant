@@ -5,12 +5,12 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const logs=[],failures=[];
 (async()=>{
  for(const mode of ['layout','running']){
-  let dom;const label=mode==='layout'?'章节双页：默认学习控制、右侧目录数据、键盘切换和状态保留':'运行中切换章节双页不重复启动，仍可返回停止';
+  let dom;const label=mode==='layout'?'章节三页：默认学习控制、右侧目录数据、键盘切换和状态保留':'运行中切换章节三页不重复启动，仍可返回停止';
   try{
    const errors=[],console=new VirtualConsole();console.on('jsdomError',e=>errors.push(e.message));
    dom=new JSDOM(html,{url:'https://offline-demo.invalid/course-demo.html?scene=no-task',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:console});
    const w=dom.window;for(let i=0;i<100&&!w.courseDemo;i++)await delay(10);
-   const f=w.courseDemo,s=w.document.getElementById('cx-ai-study-root').shadowRoot,run=s.getElementById('chapter-run-page'),catalog=s.getElementById('chapter-catalog-page');
+   const f=w.courseDemo,s=w.document.getElementById('cx-ai-study-root').shadowRoot,run=s.getElementById('chapter-queue-page'),catalog=s.getElementById('chapter-catalog-page');
    assert(!run.hidden&&catalog.hidden);assert(run.contains(s.getElementById('course-start')));assert(!run.contains(s.getElementById('course-report')));assert(s.getElementById('settings-developer-page').contains(s.getElementById('course-report')));
    for(const id of ['catalog-search','catalog-status','catalog-list'])assert(catalog.contains(s.getElementById(id)));
    assert(s.getElementById('catalog-refresh').hidden);
@@ -21,7 +21,7 @@ const logs=[],failures=[];
    }
    s.getElementById('chapter-tab-catalog').click();assert(run.hidden&&!catalog.hidden);assert(!s.getElementById('catalog-refresh').hidden);assert.equal(s.getElementById('chapter-tab-catalog').getAttribute('aria-selected'),'true');
    const search=s.getElementById('catalog-search');search.value='后续';search.dispatchEvent(new w.Event('input'));assert(s.getElementById('catalog-list').textContent.includes('后续视频'));
-   s.getElementById('chapter-tab-catalog').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert(!run.hidden&&catalog.hidden);assert.equal(s.activeElement.id,'chapter-tab-run');
+   s.getElementById('chapter-tab-catalog').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert(run.hidden&&catalog.hidden&&!s.getElementById('chapter-run-page').hidden);assert.equal(s.activeElement.id,'chapter-tab-run');
    if(mode==='running'){
     assert(f.runner.busy);assert.equal(f.events.filter(x=>x.startsWith('play:')).length,1);s.getElementById('course-stop').click();assert(f.runner.busy);assert.equal(s.getElementById('course-stop').textContent,'确认停止（5s）');s.getElementById('course-stop').click();
     for(let i=0;i<50&&f.runner.report?.status==='running';i++)await delay(10);assert(!f.runner.busy);assert.equal(f.runner.report.status,'stopped');assert(s.getElementById('video-progress-wrap').hidden);
@@ -38,15 +38,15 @@ const logs=[],failures=[];
    dom=new JSDOM(html,{url:'https://offline-demo.invalid/course-demo.html?scene=normal',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:console});
    const w=dom.window;for(let i=0;i<100&&!w.courseDemo;i++)await delay(10);
    const f=w.courseDemo,s=w.document.getElementById('cx-ai-study-root').shadowRoot,model=s.getElementById('settings-model-page'),developer=s.getElementById('settings-developer-page'),nav=s.getElementById('nav-model');
-   assert.equal(nav.getAttribute('aria-label'),'设置');assert(nav.querySelector('svg circle'));assert.equal(s.getElementById('chapter-tab-run').textContent,'自动刷课');assert(model.contains(s.getElementById('api-key-status')));assert(developer.contains(s.getElementById('course-copy-report')));assert(!s.getElementById('chapter-run-page').contains(s.getElementById('course-copy-report')));assert(developer.hidden&&!model.hidden);
+   assert.equal(nav.getAttribute('aria-label'),'设置');assert(nav.querySelector('svg circle'));assert.equal(s.getElementById('chapter-tab-run').textContent,'刷课设置');assert(model.contains(s.getElementById('api-key-status')));assert(developer.contains(s.getElementById('course-copy-report')));assert(!s.getElementById('chapter-run-page').contains(s.getElementById('course-copy-report')));assert(developer.hidden&&model.hidden);
    if(mode==='running'){s.getElementById('course-start').click();for(let i=0;i<80&&s.getElementById('video-progress-wrap').hidden;i++)await delay(10);assert(f.runner.busy);}
-   nav.click();assert(!s.getElementById('view-model').hidden);assert(!model.hidden&&developer.hidden);const input=s.getElementById('custom-model'),value=input.value;
+   nav.click();assert(!s.getElementById('view-model').hidden);s.getElementById('settings-tab-model').click();assert(!model.hidden&&developer.hidden);const input=s.getElementById('custom-model'),value=input.value;
    s.getElementById('settings-tab-model').dispatchEvent(new w.KeyboardEvent('keydown',{key:'End',bubbles:true}));assert(model.hidden&&!developer.hidden);assert.equal(s.activeElement.id,'settings-tab-developer');assert.equal(s.getElementById('settings-tab-developer').getAttribute('aria-selected'),'true');
    let copied;Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text}},configurable:true});s.getElementById('course-copy-report').click();await delay(5);
    const safe=JSON.parse(copied);assert.equal(safe.schemaVersion,1);assert.equal(safe.summary.status,f.runner.report?.status || 'unknown');assert.equal(safe.summary.videos,f.runner.report?.videos || 0);assert(Array.isArray(safe.diagnostics.diagnostics));assert(!copied.includes('mock-preview-key'));assert(!copied.includes('多视频与测验'));
    s.getElementById('copy-error-report').click();await delay(5);assert(Array.isArray(JSON.parse(copied).diagnostics));assert(!copied.includes('mock-preview-key'));
    s.getElementById('nav-questions').click();nav.click();assert(!developer.hidden);s.getElementById('close').click();f.api.controller.openPanel();assert(!developer.hidden);
-   s.getElementById('settings-tab-developer').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert(model.hidden&&developer.hidden);assert(!s.getElementById('settings-learning-page').hidden);assert.equal(s.activeElement.id,'settings-tab-learning');s.getElementById('settings-tab-learning').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert(!model.hidden&&developer.hidden);assert.equal(input.value,value);assert.equal(s.activeElement.id,'settings-tab-model');
+   s.getElementById('settings-tab-developer').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));assert(!model.hidden&&developer.hidden);assert.equal(input.value,value);assert.equal(s.activeElement.id,'settings-tab-model');
    s.getElementById('settings-tab-developer').click();f.api.controller.openPanel('model');assert(!model.hidden&&developer.hidden);
    if(mode==='running'){assert(input.disabled);assert(f.runner.busy);assert.equal(f.events.filter(e=>e.startsWith('play:')).length,1);assert(!s.getElementById('video-progress-wrap').hidden);s.getElementById('nav-chapters').click();s.getElementById('course-stop').click();assert(f.runner.busy);assert.equal(s.getElementById('course-stop').textContent,'确认停止（5s）');s.getElementById('course-stop').click();for(let i=0;i<50&&f.runner.report?.status==='running';i++)await delay(10);assert(!f.runner.busy);assert.equal(f.runner.report.status,'stopped');assert(s.getElementById('video-progress-wrap').hidden);assert(!input.disabled);}
    assert.equal(f.requests.length,0);assert.deepEqual(errors,[]);logs.push(`PASS ${label}`);

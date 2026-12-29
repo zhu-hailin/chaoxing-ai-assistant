@@ -52,6 +52,9 @@ async function test(name, action) { await action(); checks.push(name); console.l
   const browser = await chromium.launch({headless:true,executablePath:process.env.CHAOXING_BROWSER_EXECUTABLE || '/usr/bin/chromium',args:['--no-sandbox']});
   const context = await browser.newContext({viewport:{width:1280,height:900}});
   await context.route('**/*', route => route.fulfill({status:200,contentType:'text/html',body:route.request().url().includes('studentstudy') ? studyHTML : standaloneHTML}));
+  async function revealSolve(host) {
+    if(!await host.locator('#solve').isVisible())await host.locator('#question-more summary').click();
+  }
   const errors = [];
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
@@ -81,11 +84,13 @@ async function test(name, action) { await action(); checks.push(name); console.l
       assert.equal(await page.evaluate(() => smokeRequests.length),0);
     });
     await test('Genuine assistant model click performs mock analysis', async () => {
+      await revealSolve(page.locator('#cx-ai-study-root'));
       await page.locator('#cx-ai-study-root').locator('#solve').click();
       await page.waitForFunction(() => !nativeSmokeAPI.controller.state.busy && nativeSmokeAPI.controller.result?.answers?.length === 1);
       assert.equal(await page.evaluate(() => smokeRequests.length),1);
     });
     await test('Genuine keyboard Enter activation performs mock analysis', async () => {
+      await revealSolve(page.locator('#cx-ai-study-root'));
       await page.locator('#cx-ai-study-root').locator('#solve').focus();
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => !nativeSmokeAPI.controller.state.busy && smokeRequests.length === 2);
@@ -94,6 +99,7 @@ async function test(name, action) { await action(); checks.push(name); console.l
     await mockGlobals(page);
     await page.addScriptTag({content:code});
     await page.evaluate(() => { nativeSmokeAPI.initStudyAssistant(); nativeSmokeAPI.controller.openPanel('chapters'); });
+    await page.locator('#cx-ai-study-root').locator('#chapter-tab-run').click();
     await test('Forwarded genuine unrelated checkbox change cannot authorize submit', async () => {
       let dialogs = 0;
       const unexpected = async dialog => { dialogs++; await dialog.dismiss(); };
@@ -148,6 +154,7 @@ async function test(name, action) { await action(); checks.push(name); console.l
     await test('Adopted child panel mouse activation passes native Event guard across realms', async () => {
       const child = page.frames().find(frame => frame !== page.mainFrame());
       await child.evaluate(() => nativeSmokeAPI.controller.openPanel('questions'));
+      await revealSolve(page.locator('#cx-ai-quiz-panel'));
       await page.locator('#cx-ai-quiz-panel').locator('#solve').click();
       await child.waitForFunction(() => !nativeSmokeAPI.controller.state.busy && nativeSmokeAPI.controller.result?.answers?.length === 1);
       assert.equal(await child.evaluate(() => smokeRequests.length),1);

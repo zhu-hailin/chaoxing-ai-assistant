@@ -7,7 +7,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 # 正式发布版本；每次升级增加 0.01。
-VERSION = '1.34.6'
+VERSION = '1.35'
 
 def bundled_logo_icons():
     directory = ROOT / 'assets'
@@ -92,6 +92,9 @@ SOURCE_FILES = (
     'sources/course-page-adapter.js',
     'sources/course-verification.js',
     'sources/course-video-quiz.js',
+    'sources/course-task-media.js',
+    'sources/course-task-document.js',
+    'sources/course-task-quiz.js',
     'sources/course-runner.js',
     'sources/course-unlock.js',
     'sources/course-home-launch.js',

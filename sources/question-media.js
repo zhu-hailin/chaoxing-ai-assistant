@@ -136,7 +136,7 @@
     function questionImageIds(question) { return [...new Set([...(question.imageIds || []), ...(question.contextImageIds || [])])]; }
     function modelSupportsImages(model, settings = {provider:'deepseek'}) {
         const provider=getModelProvider(settings.provider || 'deepseek').id;
-        return provider==='custom' ? settings.images===true : providerModelCapabilities(provider,model).images;
+        return editableModelEndpoint(provider) ? settings.images===true : providerModelCapabilities(provider,model).images;
     }
     function resolveQuestionModel(selectedModel) { return selectedModel; }
     function mediaAddressAllowed(value, doc = document) {

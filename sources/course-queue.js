@@ -21,7 +21,7 @@
     }
     function courseQueueNotify() {
         const runtime=courseQueueRuntime;
-        if(!runtime||runtime.closed)return;
+        if(!runtime||runtime.closed||!window.document)return;
         document.dispatchEvent(new Event('cx-ai-course-queue-update'));
     }
     function courseQueuePacing(value) {
@@ -90,7 +90,7 @@
             const chapters=report.chapters||[],complete=chapters.length>0&&chapters.every(item=>['already','done','no-tasks'].includes(item.status));
             return {advance:true,status:complete?'completed':'pending',reason:complete?'任务点已完成':'本轮已处理，仍有待办'};
         }
-        if(['COURSE_TIMEOUT','TIMEOUT'].includes(report.stopCode)&&record.options.continueOnTimeout)
+        if(courseTimeoutAdvances(report.stopCode,record.options))
             return {advance:true,status:'pending',reason:report.reason};
         return {advance:false,status:'failed',reason:report.reason||'自动学习已停止'};
     }
@@ -260,7 +260,7 @@
                 }
                 if(Date.now()>record.deadline)throw new Error('课程启动或恢复超时，请检查当前页面');
             }catch(error){courseQueueStop(error.message);courseRunController(doc)?.stop(error.message);}
-            finally{runtime.working=false;courseQueueNotify();}
+            finally{runtime.working=false;}
         };
         runtime.timer=setInterval(tick,500);
         runtime.ready.then(()=>{tick();courseQueueNotify();});

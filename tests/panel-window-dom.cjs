@@ -150,10 +150,12 @@ async function main() {
   await check('隐藏头像默认关闭，通用图标不会被资料刷新或图片错误覆盖且设置同步',async()=>{
     const a=fixture(),b=fixture({hub:a.hub});try{
       a.setURL('https://i.chaoxing.com/base');a.d.cookie='UID=100001';a.d.body.insertAdjacentHTML('beforeend','<div class="user-block"><img class="head-img" src="https://photo.chaoxing.com/p/100001_80"><p class="user-name">示例用户</p></div><h3 id="siteName">示例大学(学生)</h3>');a.s.getElementById('nav-account').click();
-      const control=a.s.getElementById('account-hide-avatar'),nav=a.s.getElementById('nav-account'),generic=a.s.getElementById('account-nav-generic'),image=a.s.getElementById('account-nav-image');assert(!control.checked);assert.equal(a.w.getComputedStyle(generic).display,'none');
-      control.checked=true;control.dispatchEvent(new a.w.Event('change'));assert.equal(a.storage.get('cx_account_hide_avatar'),true);assert(b.s.getElementById('account-hide-avatar').checked);assert.equal(a.w.getComputedStyle(generic).display,'flex');assert.equal(a.w.getComputedStyle(image).display,'none');assert.equal(nav.title,'账号信息');assert.equal(a.s.getElementById('account-name').textContent,'示例用户');assert.notEqual(a.w.getComputedStyle(a.s.getElementById('account-image')).display,'none');
-      image.dispatchEvent(new a.w.Event('error'));a.w.dispatchEvent(new a.w.Event('focus'));assert.equal(a.w.getComputedStyle(generic).display,'flex');assert.equal(a.w.getComputedStyle(image.nextElementSibling).display,'none');
-      control.checked=false;control.dispatchEvent(new a.w.Event('change'));assert.equal(a.w.getComputedStyle(generic).display,'none');assert(!b.s.getElementById('account-hide-avatar').checked);assert(nav.title.includes('示例用户'));assertNoErrors(a);assertNoErrors(b);
+      // jsdom 不应用 ShadowRoot 样式，使用相同样式和节点副本核对显示规则。
+      const display=node=>{const host=a.d.createElement('div');host.append(a.s.querySelector('style').cloneNode(true),nav.cloneNode(true));a.d.body.append(host);const value=a.w.getComputedStyle(host.querySelector('#nav-account').children[[...nav.children].indexOf(node)]).display;host.remove();return value;};
+      const control=a.s.getElementById('account-hide-avatar'),nav=a.s.getElementById('nav-account'),generic=a.s.getElementById('account-nav-generic'),image=a.s.getElementById('account-nav-image');assert(!control.checked);assert.equal(display(generic),'none');
+      control.checked=true;control.dispatchEvent(new a.w.Event('change'));assert.equal(a.storage.get('cx_account_hide_avatar'),true);assert(b.s.getElementById('account-hide-avatar').checked);assert.equal(display(generic),'flex');assert.equal(display(image),'none');assert.equal(nav.title,'账号信息');assert.equal(a.s.getElementById('account-name').textContent,'示例用户');assert.notEqual(a.w.getComputedStyle(a.s.getElementById('account-image')).display,'none');
+      image.dispatchEvent(new a.w.Event('error'));a.w.dispatchEvent(new a.w.Event('focus'));assert.equal(display(generic),'flex');assert.equal(display(image.nextElementSibling),'none');
+      control.checked=false;control.dispatchEvent(new a.w.Event('change'));assert.equal(display(generic),'none');assert(!b.s.getElementById('account-hide-avatar').checked);assert(nav.title.includes('示例用户'));assertNoErrors(a);assertNoErrors(b);
     }finally{b.close();a.close();}
   });
   await check('账号资料按 UID 持久化，缓存命中不请求且同内容不重复写入',async()=>{
@@ -441,7 +443,7 @@ async function main() {
   });
   await check('全隐藏清除停止确认倒计时，恢复后仍须重新两次确认',async()=>{
     const n=await nestedFixture();try {
-      n.parent.getElementById('course-start').click();await until(()=>n.f.runner.busy);const stop=n.parent.getElementById('course-stop');stop.click();assert.match(stop.textContent,/确认停止/);
+      n.parent.getElementById('course-start').click();await until(()=>n.f.runner.busy&&n.f.d.getElementById('cx-ai-course-lease')?.getAttribute('data-run-id')&&!n.parent.getElementById('course-stop').disabled);const stop=n.parent.getElementById('course-stop');stop.click();assert.match(stop.textContent,/确认停止/);
       n.f.menus.get('隐藏助手全部界面')();assert.equal(stop.textContent,'停止');assert(n.f.runner.busy);n.f.menus.get('显示助手界面')();stop.click();assert(n.f.runner.busy);assert.match(stop.textContent,/确认停止/);stop.click();await until(()=>n.f.runner.report.status==='stopped');assert(!n.f.runner.busy);assert.deepEqual(n.errors,[]);
     }finally{await n.close();}
   });

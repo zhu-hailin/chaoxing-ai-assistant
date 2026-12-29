@@ -322,6 +322,10 @@
     }
     function analysisSettingsChanged(reason='分析配置已变化') {
         const task=controller?.task;
+        if(task?.status==='complete' && !task.active && JSON.stringify(task.configuration)!==JSON.stringify(analysisConfiguration(currentAnalysisSettings()))) {
+            invalidateAnalysisTask(reason);
+            return;
+        }
         if(task?.snapshot && !task.active && task.resultsByQuestion.size) {
             try {checkSnapshot(task.snapshot);task.configurationChanged=JSON.stringify(task.configuration)!==JSON.stringify(analysisConfiguration(currentAnalysisSettings()));}
             catch {invalidateAnalysisTask('题目已变化，请重新分析');return;}

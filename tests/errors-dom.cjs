@@ -10,11 +10,11 @@ const requestSource=core.slice(core.indexOf('    let assistantRequestSequence'),
 let passed=0,failed=0;
 function fixture() {
   const requests=[];
-  const runtime={URL,Blob,Map,Set,WeakMap,Math,Date,Object,Number,String,JSON,
+  const runtime={setTimeout,clearTimeout,URL,Blob,Map,Set,WeakMap,Math,Date,Object,Number,String,JSON,
     PROVIDER_LOGOS:{},DEEPSEEK_BASE:'https://api.deepseek.com',KEY_DS:'key',KEY_MODEL:'model',KEY_THINKING:'thinking',KEY_EFFORT:'effort',KEY_SEARCH:'search',
     get:(_key,fallback)=>fallback,set(){},clean:value=>String(value??'').replace(/\s+/g,' ').trim(),
     throwIfAborted(signal){if(signal?.aborted){const error=new Error('cancelled');error.name='AbortError';error.code='ABORTED';throw error;}},
-    assertRequestSize(){},questionLocalAnswerPolicy:q=>q.answerPolicy || {status:'needs-classification'},
+    configuredRequestTimeout:ms=>ms,assertRequestSize(){},questionLocalAnswerPolicy:q=>q.answerPolicy || {status:'needs-classification'},
     requestJSON:async request=>{requests.push(request);return runtime.response;}};
   vm.runInNewContext(source+'\n'+providers+'\nthis.api={createCxError,normalizeCxError,recordCxDiagnostic,exportCxDiagnostics,CX_ERROR_CATALOG,configuredModelJSON,detectConfiguredModelConnection,fetchConfiguredModels,normalizeAnswerPolicies,assertConfiguredCredentials};',runtime);
   return {api:runtime.api,runtime,requests};
@@ -25,7 +25,7 @@ async function test(name,run) {try{await run();passed++;console.log('PASS '+name
 function exported(f){return JSON.parse(f.api.exportCxDiagnostics()).diagnostics;}
 function requestFixture() {
   const requests=[];let aborts=0;
-  const runtime={URL,Blob,Map,Set,WeakMap,Math,Date,Object,Number,String,JSON,assertRequestSize(){},
+  const runtime={setTimeout,clearTimeout,URL,Blob,Map,Set,WeakMap,Math,Date,Object,Number,String,JSON,assertRequestSize(){},
     GM_xmlhttpRequest(request){requests.push(request);return {abort(){aborts++;request.onabort?.();}};}};
   vm.runInNewContext(source+'\n'+requestSource+'\nthis.api={requestJSON,normalizeCxError};',runtime);
   return {api:runtime.api,requests,get aborts(){return aborts;}};
@@ -81,10 +81,10 @@ async function main() {
   await test('只保留可靠显式网络证据对应的已分类错误',()=>{
     const f=fixture();for(let n=3;n<=7;n++){const code=`CX-NET-00${n}`;assert.equal(f.api.normalizeCxError(f.api.createCxError(code)).code,code);}
   });
-  await test('取消和人工处理不是普通失败，429 不扩大自动重试范围',()=>{
+  await test('取消和人工处理不是普通失败，429 与服务器暂时不可用均标记为可重试',()=>{
     const f=fixture();const cancelled=f.api.createCxError('CX-EXE-005',{}, {legacyCode:'ABORTED'});assert.equal(cancelled.name,'AbortError');assert.equal(f.api.normalizeCxError(cancelled).severity,'info');
     assert.equal(f.api.normalizeCxError({code:'COURSE_MANUAL_ANSWER_REQUIRED'}).severity,'info');
-    assert.equal(f.api.normalizeCxError({code:'HTTP',status:429}).retryable,false);
+    assert.equal(f.api.normalizeCxError({code:'HTTP',status:429}).retryable,true);
     for(const status of [502,503,504])assert.equal(f.api.normalizeCxError({code:'HTTP',status}).retryable,true);
   });
   await test('完整和部分 Key/账号/URL 参数/题目/答案/响应/HTML 均不导出',()=>{

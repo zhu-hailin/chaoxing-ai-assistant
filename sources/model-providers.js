@@ -12,6 +12,7 @@
         {id:'gemini',name:'Google Gemini',baseURL:'https://generativelanguage.googleapis.com/v1beta/openai',models:[]},
         {id:'groq',name:'Groq',baseURL:'https://api.groq.com/openai/v1',models:[]},
         {id:'openrouter',name:'OpenRouter',baseURL:'https://openrouter.ai/api/v1',models:[]},
+        {id:'local',name:'本地 / 局域网',baseURL:'',models:[]},
         {id:'custom',name:'自定义',baseURL:'',models:[]}
     ]);
     // 思考与网络检索的参数协议。不同 OpenAI 兼容平台字段不同，按平台默认并允许自定义接口覆盖。
@@ -30,7 +31,7 @@
         custom:['none','qwen','glm','openrouter','xai','custom-json','external']
     });
     function providerProtocolOptions(provider,kind) {
-        const id=getModelProvider(provider).id;
+        const id=provider==='local'?'custom':getModelProvider(provider).id;
         return [...((kind==='search'?SEARCH_PROTOCOLS_BY_PROVIDER:THINKING_PROTOCOLS_BY_PROVIDER)[id] || [])];
     }
     function defaultThinkingProtocol(provider) {
@@ -71,6 +72,8 @@
     }
     function rememberProviderModelList(settings,models) {
         fetchedProviderModelLists.set(settings.provider,{baseURL:settings.baseURL,key:settings.key,models});
+        // 本地网关可能只列出部分模型，保留手动指定的 ID。
+        if(settings.provider==='local')return;
         if(settings.model && !models.some(item=>item.id===settings.model))saveProviderSetting('model','',settings.provider);
         if(settings.infoModel && !models.some(item=>item.id===settings.infoModel))saveProviderSetting('infoModel','',settings.provider);
     }
@@ -100,15 +103,31 @@
     function readProviderSetting(provider, field, fallback = '') {
         return get(providerSettingKey(provider,field),fallback);
     }
-    function normalizeModelBaseURL(value) {
+    function editableModelEndpoint(id) {
+        return id==='custom' || id==='local';
+    }
+    function localModelHost(host) {
+        if(['localhost','127.0.0.1','[::1]'].includes(host))return true;
+        // URL 已校验 IPv4 各段。只接受数字地址，避免通过普通域名猜测是否位于局域网。
+        if(!/^\d+\.\d+\.\d+\.\d+$/.test(host))return false;
+        const [a,b]=host.split('.').map(Number);
+        return a===10 || a===192 && b===168 || a===172 && b>=16 && b<=31;
+    }
+    function normalizeModelBaseURL(value,provider='custom') {
+        const local=provider==='local';
+        let text=String(value ?? '').trim();
+        if(local && !text.includes('://'))text='http://'+text;
+        const invalid=()=>createCxError(local?'CX-CFG-007':'CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
         let url;
-        try {url=new URL(String(value ?? '').trim());}
-        catch {throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});}
-        if(url.protocol!=='https:' || !url.hostname || url.username || url.password || url.search || url.hash)
-            throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
+        try {url=new URL(text);} catch {throw invalid();}
+        if(!url.hostname || url.username || url.password || /[?#\\\r\n\t]/.test(text))throw invalid();
+        if(local) {
+            const host=text.match(/^https?:\/\/(\[[^\]]+\]|[^/:]+)(?::\d+)?(?:\/|$)/i)?.[1].toLowerCase();
+            if(host!==url.hostname || !localModelHost(host) || url.port==='0')throw invalid();
+        } else if(url.protocol!=='https:')throw invalid();
         const base=url.href.replace(/\/+$/,'');
         if(/\/(?:chat\/completions|models)$/i.test(url.pathname.replace(/\/+$/,'')))
-            throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
+            throw invalid();
         return base;
     }
     function readProviderConfiguration(provider = get(KEY_PROVIDER,'deepseek')) {
@@ -116,15 +135,15 @@
         const savedKey=String(readProviderSetting(id,'key','') ?? '').trim();
         const model=String(readProviderSetting(id,'model','') ?? '').trim();
         let baseURL=platform.baseURL;
-        if(id==='custom') {
-            try {baseURL=normalizeModelBaseURL(readProviderSetting(id,'baseURL',''));}
+        if(editableModelEndpoint(id)) {
+            try {baseURL=normalizeModelBaseURL(readProviderSetting(id,'baseURL',''),id);}
             catch {baseURL='';}
         }
         // 自定义地址可在页面中编辑；旧 Key 仅能用于Key 输入控件明确授权的同一基础地址。
-        const credentialNeedsApproval=id==='custom' && Boolean(savedKey) && (!baseURL || readProviderSetting(id,'keyBaseURL','')!==baseURL);
+        const credentialNeedsApproval=editableModelEndpoint(id) && Boolean(savedKey) && (!baseURL || readProviderSetting(id,'keyBaseURL','')!==baseURL);
         const key=credentialNeedsApproval ? '' : savedKey;
         const capabilities=providerModelCapabilities(id,model);
-        const images=id==='custom' ? readProviderSetting(id,'images',false)===true || Boolean(baseURL && typeof verifiedModelImages==='function' && verifiedModelImages(id,model,baseURL)) : capabilities.images;
+        const images=capabilities.images || editableModelEndpoint(id) && readProviderSetting(id,'images',false)===true;
         const thinking=capabilities.thinkingRequired || capabilities.thinking && Boolean(readProviderSetting(id,'thinking',false));
         const effortRaw=readProviderSetting(id,'effort','high');
         const effort=['low','high','max'].includes(effortRaw) ? effortRaw : 'high';
@@ -143,8 +162,8 @@
         else if(field==='videoInfoIntervalSeconds') {
             value=Number(value);if(!Number.isFinite(value)||value<5||value>300)throw new Error('识别间隔请输入 5–300 秒');
         } else if(field==='baseURL') {
-            if(id!=='custom')throw new Error('预置平台的 API 地址无需修改');
-            value=normalizeModelBaseURL(value);
+            if(!editableModelEndpoint(id))throw new Error('预置平台的 API 地址无需修改');
+            value=normalizeModelBaseURL(value,id);
         } else if(field==='thinkingProtocol') {
             value=String(value ?? '').trim();
             if(!THINKING_PROTOCOLS.includes(value) || !providerProtocolOptions(id,'thinking').includes(value))throw new Error('不支持的思考参数格式');
@@ -166,8 +185,8 @@
     }
     function saveProviderKey(key,provider = get(KEY_PROVIDER,'deepseek')) {
         const id=getModelProvider(provider).id,value=String(key ?? '').trim();
-        const baseURL=id==='custom' && value ? normalizeModelBaseURL(readProviderSetting(id,'baseURL','')) : '';
-        if(id==='custom')set(providerSettingKey(id,'keyBaseURL'),baseURL);
+        const baseURL=editableModelEndpoint(id) && value ? normalizeModelBaseURL(readProviderSetting(id,'baseURL',''),id) : '';
+        if(editableModelEndpoint(id))set(providerSettingKey(id,'keyBaseURL'),baseURL);
         set(providerSettingKey(id,'key'),value);
     }
     function endpointFingerprint(value) {
@@ -195,7 +214,7 @@
                 format:audio.format,baseURLFingerprint:endpointFingerprint(audio.baseURL),model:audio.model,
                 language:audio.language,auth:audio.auth,keyFingerprint:endpointFingerprint(audio.key)
             } : {})}} : {}),
-            endpointFingerprint:endpointFingerprint(provider==='custom' ? settings.baseURL : getModelProvider(provider).baseURL),
+            endpointFingerprint:endpointFingerprint(editableModelEndpoint(provider) ? settings.baseURL : getModelProvider(provider).baseURL),
             videoInfoEnabled:settings.videoInfoEnabled===true,infoModel:String(settings.infoModel || ''),videoInfoIntervalSeconds:Number(settings.videoInfoIntervalSeconds || 30)};
     }
     function configuredSearchMode(settings) {
@@ -352,10 +371,10 @@
         if(getModelProvider(settings.provider || 'deepseek').id==='qwen' && new Blob([JSON.stringify(payload)]).size > 16*1024*1024)
             throw new Error('通义千问请求超过 16 MiB，请减少单题或同题组的图片材料');
     }
-    function configuredEndpoint(settings,path) {
+    function configuredModelTarget(settings,path='chat/completions',fixedEndpoint=false) {
         const platform=getModelProvider(settings.provider || 'deepseek');
-        const baseURL=platform.id==='custom' ? normalizeModelBaseURL(settings.baseURL) : platform.baseURL;
-        return `${baseURL}/${path}`;
+        const baseURL=editableModelEndpoint(platform.id) ? normalizeModelBaseURL(settings.baseURL,platform.id) : platform.baseURL;
+        return {url:`${baseURL}/${path}`,key:settings.key,fixedEndpoint:fixedEndpoint || platform.id==='local'};
     }
     function isListedChatModel(provider, item, id) {
         if(provider==='qianfan') {
@@ -375,7 +394,7 @@
     }
     async function fetchConfiguredModels(settings,signal) {
         assertConfiguredCredentials(settings,false);
-        const data=await requestJSON({method:'GET',url:configuredEndpoint(settings,'models'),key:settings.key,timeout:30000,signal,diagnosticTaskId:settings.diagnosticTaskId});
+        const data=await requestJSON({method:'GET',...configuredModelTarget(settings,'models'),timeout:30000,signal,diagnosticTaskId:settings.diagnosticTaskId});
         if(data?.error)throw createCxError('CX-RES-007',{module:'provider',operation:'models',hasBusinessError:true},{legacyCode:'MODEL_ERROR'});
         if(!Array.isArray(data?.data) || !data.data.length)throw createCxError('CX-RES-002',{module:'provider',operation:'models',count:0},{legacyCode:'BAD_RESPONSE'});
         const models=new Map();
@@ -395,8 +414,8 @@
         if(settings.credentialNeedsApproval)throw createCxError('CX-CFG-005',context,{legacyCode:'ENDPOINT_NOT_APPROVED'});
         if(!settings.key)throw createCxError('CX-CFG-001',context,{legacyCode:'NO_API_KEY'});
         if(requireModel && !settings.model)throw createCxError('CX-CFG-002',context,{legacyCode:'NO_MODEL'});
-        if(getModelProvider(settings.provider || 'deepseek').id==='custom' && !settings.baseURL)
-            throw createCxError('CX-CFG-003',context,{legacyCode:'NO_ENDPOINT'});
+        if(editableModelEndpoint(settings.provider) && !settings.baseURL)
+            throw createCxError(settings.provider==='local'?'CX-CFG-007':'CX-CFG-003',context,{legacyCode:'NO_ENDPOINT'});
     }
     function configuredResponseContext(response,settings) {
         return {...(typeof requestContextForResponse==='function'?requestContextForResponse(response):{}),taskId:settings.diagnosticTaskId};
@@ -407,7 +426,7 @@
         if(!settings.baseURL)throw createCxError('CX-CFG-003',{module:'provider',operation:'detect'},{legacyCode:'NO_ENDPOINT'});
         const payload=adaptConfiguredPayload({...settings,thinking:false,search:false},{model:settings.model,messages:[{role:'user',content:'Hi'}]});
         assertConfiguredRequestSize(settings,payload);
-        const response=await requestJSON({method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
+        const response=await requestJSON({method:'POST',...configuredModelTarget(settings),
             data:payload,timeout:60000,signal,diagnosticTaskId:settings.diagnosticTaskId});
         throwIfAborted(signal);
         if(response?.error)throw createCxError('CX-RES-007',{...configuredResponseContext(response,settings),module:'provider',operation:'detect',hasBusinessError:true},{legacyCode:'MODEL_ERROR'});
@@ -458,8 +477,8 @@
         assertConfiguredRequestSize(settings,payload);
         settings.onModelRequest?.();
         const fixedEndpoint=payload.messages.some(message=>Array.isArray(message.content) && message.content.some(part=>part.type==='input_audio'));
-        const request={method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
-            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId,fixedEndpoint};
+        const request={method:'POST',...configuredModelTarget(settings,'chat/completions',fixedEndpoint),
+            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId};
         let response;
         if(payload.stream===true && typeof settings.onStream==='function') {
             let receivedDelta=false;

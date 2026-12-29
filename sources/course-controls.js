@@ -95,9 +95,16 @@
             s.getElementById('course-learning-message').textContent=cfg[field]!==value?'请输入范围内的整数，已恢复默认值。':'学习设置已保存';
             set(key,cfg[field]);renderLearningFields();
         };
-        for(const [control,key,fallback] of [[skipLearned,'cx_course_skip_learned',true],[fromCurrent,'cx_course_from_current',false],[timeoutNext,'cx_course_timeout_next',true],[muteVideo,'cx_course_mute_video',true],[skipUnanswerable,'cx_course_skip_unanswerable',false],[videoQuizAuto,'cx_course_video_quiz_auto',true],[speedEnabled,'cx_course_speed_enabled',false]]) {
-            control.checked=get(key,fallback)===true;
-            control.onchange=()=>{if(courseRunActive(doc)||queue?.active||ctl.state.busy){render();return;}set(key,control.checked);render();};
+        const optionsControls={skipLearned,fromCurrent,continueOnTimeout:timeoutNext,muteVideo,skipUnanswerable,videoQuizAuto,speedEnabled};
+        for(const [name,control] of Object.entries(optionsControls)) {
+            const [key]=coursePreferences[name];
+            control.checked=coursePreference(name);
+            control.onchange=event=>{
+                if(!trustedAssistantActivation(event,control,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){
+                    control.checked=coursePreference(name);return;
+                }
+                set(key,control.checked);render();
+            };
         }
         // 独立的新偏好键；不继承旧版一次性授权或运行记录。
         const submitPreferenceKey='cx_course_submit_preference_v1';
@@ -136,14 +143,6 @@
             homeworkSubmitArmed=enabling;
             render();
         };
-        skipUnanswerable.onchange=()=>{
-            if(courseRunActive(doc)||queue?.active||ctl.state.busy){skipUnanswerable.checked=get('cx_course_skip_unanswerable',false)===true;return;}
-            set('cx_course_skip_unanswerable',skipUnanswerable.checked);render();
-        };
-        videoQuizAuto.onchange=event=>{
-            if(!trustedAssistantActivation(event,videoQuizAuto,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){videoQuizAuto.checked=get('cx_course_video_quiz_auto',true)!==false;return;}
-            set('cx_course_video_quiz_auto',videoQuizAuto.checked);render();
-        };
         videoQuizAttemptsInput.value=courseVideoQuizAttemptLimit(get('cx_course_video_quiz_attempts',6));
         videoQuizRandomInput.checked=get('cx_course_video_quiz_random',false)===true;
         videoQuizAttemptsInput.onchange=event=>{
@@ -154,10 +153,6 @@
         videoQuizRandomInput.onchange=event=>{
             if(!trustedAssistantActivation(event,videoQuizRandomInput,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){videoQuizRandomInput.checked=get('cx_course_video_quiz_random',false)===true;return;}
             set('cx_course_video_quiz_random',videoQuizRandomInput.checked);render();
-        };
-        speedEnabled.onchange=event=>{
-            if(!trustedAssistantActivation(event,speedEnabled,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){speedEnabled.checked=get('cx_course_speed_enabled',false)===true;return;}
-            set('cx_course_speed_enabled',speedEnabled.checked);render();
         };
         const latestReport=()=>courseRunner?.report || (owner&&courseScoreKey(owner)?get(`cx_course_run:${courseScoreKey(owner)}`,null)?.report:null);
         const retryButton=s.getElementById('course-retry'),retryConfirm=s.getElementById('course-retry-confirm'),retryMessage=s.getElementById('course-retry-message');
@@ -254,13 +249,14 @@
             setAssistantControlDisabled(timeoutNext,locked,settingsReason);
             failureProtection.checked=running?report?.protection?.enabled===true:queue?.active?queue.record.options.failureProtectionEnabled===true:get('cx_course_failure_protection_enabled',false)===true;
             for(const control of [failureProtection,muteVideo,skipUnanswerable,videoQuizAuto,videoQuizAttemptsInput,videoQuizRandomInput,speedEnabled,restEnabled,studyMinutes,restMinutes])setAssistantControlDisabled(control,locked,settingsReason);
-            s.getElementById('course-report').textContent=courseReportText(report);
+            const reportNode=s.getElementById('course-report'),text=courseReportText(report);
+            if(reportNode.textContent!==text)reportNode.textContent=text;
             const skipCourse=s.getElementById('course-queue-skip');skipCourse.hidden=!queue?.active;
             setAssistantControlDisabled(skipCourse,!queue?.canSkip,'当前任务正在提交或结果待确认，暂不能跳过本课程');
             setAssistantControlDisabled(s.getElementById('chapter-tab-catalog'),Boolean(queue?.list),'请进入具体课程查看章节目录');
         };
         const renderPreview=initCourseRunPreview(doc,view,queue);
-        function readRunOptions(){return {submit:takeSubmitPermission(),submitScope:queue?.list?[...queue.selected].sort():null,homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:takeHomeworkSubmitPermission(),skipLearned:skipLearned.checked,fromCurrent:home||queue?.list?false:fromCurrent.checked,continueOnTimeout:timeoutNext.checked,failureProtectionEnabled:failureProtection.checked,muteVideo:muteVideo.checked,skipUnanswerable:skipUnanswerable.checked,videoQuizAuto:videoQuizAuto.checked,videoQuizAttempts:courseVideoQuizAttemptLimit(videoQuizAttemptsInput.value),videoQuizRandom:videoQuizRandomInput.checked,speedEnabled:speedEnabled.checked,...readCourseLearningSettings(),videoDelay:readCourseVideoDelaySettings()};}
+        function readRunOptions(){return {submit:takeSubmitPermission(),submitScope:queue?.list?[...queue.selected].sort():null,homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:takeHomeworkSubmitPermission(),...courseOptionValues(name=>optionsControls[name].checked),fromCurrent:!home&&!queue?.list&&fromCurrent.checked,failureProtectionEnabled:failureProtection.checked,videoQuizAttempts:courseVideoQuizAttemptLimit(videoQuizAttemptsInput.value),videoQuizRandom:videoQuizRandomInput.checked,...readCourseLearningSettings(),videoDelay:readCourseVideoDelaySettings()};}
         view.renderCourseRunControls=render;
         if(owner===doc) {
             courseRunner=createCourseRunner(owner,ctl);
@@ -318,7 +314,7 @@
                     ctl.state.message=lease.getAttribute('data-message')||'自动学习进行中';ctl.state.phase=lease.getAttribute('data-phase')||'course-running';
                 } else if(latestReport()) {ctl.state.message=courseReportText(latestReport());ctl.state.phase=latestReport().status==='done'?'done':'error';}
             }
-            render();renderRunState(ctl.state);
+            renderRunState(ctl.state);
         };
         owner?.addEventListener('cx-ai-course-update',update);
         doc.addEventListener('cx-ai-course-state',update);

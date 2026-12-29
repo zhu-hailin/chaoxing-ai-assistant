@@ -14,14 +14,14 @@
     }
     function analysisRetryPolicy(error, enabled) {
         const code = normalizeCxError(error).code;
-        const transient = ['CX-NET-001','CX-NET-002','CX-HTTP-429','CX-HTTP-502','CX-HTTP-503','CX-HTTP-504'].includes(code);
+        const transient = !error.redirectRejected && ['CX-NET-001','CX-NET-002','CX-HTTP-429','CX-HTTP-502','CX-HTTP-503','CX-HTTP-504'].includes(code);
         const format = ['CX-RES-001','CX-RES-002','CX-RES-005'].includes(code);
         return {code, transient, attempts:!enabled ? 1 : transient ? 3 : format ? 2 : 1};
     }
     function analysisFatalError(error) {
         const code = normalizeCxError(error).code;
         return error.code === 'ANALYSIS_CONFIG_CHANGED' || ['CX-EXE-005','CX-PAR-008','CX-CTL-006','CX-EXE-004','CX-SYS-003',
-            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
+            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-CFG-007','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
     }
     function analysisPausedError(gate) {
         const error = createCxError(gate.code || 'CX-HTTP-429', {module:'analysis',operation:'request'});

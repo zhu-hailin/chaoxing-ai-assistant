@@ -5,7 +5,7 @@
 // @icon         __ASSISTANT_ICON__
 // @updateURL    https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
 // @downloadURL  https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
-// @version      1.34.6
+// @version      1.35
 // @description  字体解密、后台播放优化、多平台 AI 分析与预填、课程自动学习
 // @match        *://*.chaoxing.com/*
 // @match        *://*.xuexitong.com/*
@@ -27,6 +27,8 @@
 // @grant        GM_notification
 // @grant        unsafeWindow
 // @connect      api.deepseek.com
+// @connect      127.0.0.1
+// @connect      localhost
 // @connect      api.tavily.com
 // @connect      api.bochaai.com
 // @connect      api.openai.com
@@ -83,7 +85,7 @@
 
     const ROOT_ID = 'cx-ai-study-root';
     const UI_HIDDEN_KEY = 'cx_ui_hidden';
-    const ASSISTANT_VERSION = '1.34.6';
+    const ASSISTANT_VERSION = '1.35';
     const QUESTION_SELECTOR = '.singleQuesId,.TiMu,.question-item[data-question-id],[data-questionid]';
     const DEEPSEEK_BASE = 'https://api.deepseek.com';
     const DEEPSEEK_SEARCH_URL = `${DEEPSEEK_BASE}/anthropic/v1/messages`;
@@ -260,6 +262,9 @@
         const cxCode = code === 'HTTP' && Number.isInteger(status) && status >= 100 && status <= 599 ? `CX-HTTP-${status}` : codes[code] || 'CX-EXE-001';
         return createCxError(cxCode, {module:'request',operation:'request',httpStatus:status,...context}, {legacyCode:code,status});
     }
+    function rejectedRedirect(context) {
+        return Object.assign(requestFailure('','NETWORK',undefined,context),{redirectRejected:true});
+    }
     function requestRetryAfterMs(headers) {
         const value = String(headers || '').match(/^retry-after\s*:\s*([^\r\n]+)/im)?.[1]?.trim();
         if (!value) return 0;
@@ -288,7 +293,7 @@
                 onload(response) {
                     if(settled)return;
                     if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                        return finish(reject,requestFailure('','NETWORK',undefined,context));
+                        return finish(reject,rejectedRedirect(context));
                     const status = Number(response.status);
                     // HTTP failure is primary even when its body is HTML or invalid JSON.
                     if (Number.isInteger(status) && status >= 100 && (status < 200 || status >= 300)) {
@@ -457,7 +462,7 @@
             const complete=(response)=>{
                 if(settled)return;
                 if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                    return fail(requestFailure('','NETWORK',undefined,context));
+                    return fail(rejectedRedirect(context));
                 loadResponse=response;
                 const status=Number(response.status);
                 if(Number.isInteger(status) && status>=100 && (status<200 || status>=300)) {
@@ -482,7 +487,7 @@
                 onloadstart(response) {
                     if(settled)return;
                     if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                        return fail(requestFailure('','NETWORK',undefined,context));
+                        return fail(rejectedRedirect(context));
                     startStatus=Number(response.status)||0;
                     startHeaders=response.responseHeaders||'';
                     const stream=response.response;

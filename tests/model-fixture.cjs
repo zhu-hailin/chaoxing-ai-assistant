@@ -6,3 +6,15 @@ function fixtureImageCapabilities(profiles=[['deepseek','deepseek-flash'],['deep
 }
 function withModelFixture(getValue){return (key,fallback)=>getValue(key,key==='cx_model'?'deepseek-flash':key==='cx_model_image_capabilities'?fixtureImageCapabilities():fallback);}
 module.exports={withModelFixture,fixtureImageCapabilities};
+
+// jsdom 不提供篡改猴监听器和原生 Canvas。图像转换单独使用固定 PNG。
+function installBrowserFixture(w,png) {
+ const listeners=new Map();let id=0;
+ w.GM_addValueChangeListener=(key,callback)=>{listeners.set(++id,{key,callback});return id;};
+ w.GM_removeValueChangeListener=handle=>listeners.delete(handle);
+ if(png){
+  w.HTMLCanvasElement.prototype.getContext=()=>({fillRect(){},drawImage(){}});
+  w.HTMLCanvasElement.prototype.toDataURL=()=>png;
+ }
+}
+module.exports.installBrowserFixture=installBrowserFixture;

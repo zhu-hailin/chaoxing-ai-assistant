@@ -11,7 +11,8 @@ function fixture({course=false,model='saved-model',provider='deepseek'}={}) {
  const html=course?'<div id="mainid"><div id="prev_tab"></div><iframe id="iframe"></iframe></div>':'<div class="TiMu" questionid="test"><h3 class="stem">【简答题】解释概念</h3><textarea></textarea></div>';
  const dom=new JSDOM(html,{url:course?'https://mooc1.chaoxing.com/mycourse/studentstudy?courseId=mock&clazzid=mock&cpi=mock':'https://mooc1.chaoxing.com/work/doHomeWorkNew',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:console});
  const w=dom.window,storage=new Map([['deepseek_api_key','fixture-key'],['cx_model',model],['cx_provider',provider]]),requests=[];
- w.GM_getValue=(k,f)=>storage.has(k)?storage.get(k):f;w.GM_setValue=(k,v)=>storage.set(k,v);w.GM_getResourceText=()=>'{}';
+ require('./model-fixture.cjs').installBrowserFixture(w);
+  w.GM_getValue=(k,f)=>storage.has(k)?storage.get(k):f;w.GM_setValue=(k,v)=>storage.set(k,v);w.GM_getResourceText=()=>'{}';
  w.GM_registerMenuCommand=()=>{};w.GM_xmlhttpRequest=r=>{requests.push(r);return{abort(){r.onabort?.();}};};
  w.eval(code);if(course)w.uiAPI.initStudyAssistant();else w.uiAPI.initQuizAssistant();
  const api=w.uiAPI,host=w.document.getElementById('cx-ai-study-root'),s=host.shadowRoot,panel=s.getElementById('panel'),ball=s.getElementById('floating-launcher');

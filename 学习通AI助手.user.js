@@ -5,7 +5,7 @@
 // @icon         data:image/png;base64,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
 // @updateURL    https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
 // @downloadURL  https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
-// @version      1.34.6
+// @version      1.35
 // @description  字体解密、后台播放优化、多平台 AI 分析与预填、课程自动学习
 // @match        *://*.chaoxing.com/*
 // @match        *://*.xuexitong.com/*
@@ -27,6 +27,8 @@
 // @grant        GM_notification
 // @grant        unsafeWindow
 // @connect      api.deepseek.com
+// @connect      127.0.0.1
+// @connect      localhost
 // @connect      api.tavily.com
 // @connect      api.bochaai.com
 // @connect      api.openai.com
@@ -2934,7 +2936,7 @@ Typr["U"] = {
 
     const ROOT_ID = 'cx-ai-study-root';
     const UI_HIDDEN_KEY = 'cx_ui_hidden';
-    const ASSISTANT_VERSION = '1.34.6';
+    const ASSISTANT_VERSION = '1.35';
     const QUESTION_SELECTOR = '.singleQuesId,.TiMu,.question-item[data-question-id],[data-questionid]';
     const DEEPSEEK_BASE = 'https://api.deepseek.com';
     const DEEPSEEK_SEARCH_URL = `${DEEPSEEK_BASE}/anthropic/v1/messages`;
@@ -3111,6 +3113,9 @@ Typr["U"] = {
         const cxCode = code === 'HTTP' && Number.isInteger(status) && status >= 100 && status <= 599 ? `CX-HTTP-${status}` : codes[code] || 'CX-EXE-001';
         return createCxError(cxCode, {module:'request',operation:'request',httpStatus:status,...context}, {legacyCode:code,status});
     }
+    function rejectedRedirect(context) {
+        return Object.assign(requestFailure('','NETWORK',undefined,context),{redirectRejected:true});
+    }
     function requestRetryAfterMs(headers) {
         const value = String(headers || '').match(/^retry-after\s*:\s*([^\r\n]+)/im)?.[1]?.trim();
         if (!value) return 0;
@@ -3139,7 +3144,7 @@ Typr["U"] = {
                 onload(response) {
                     if(settled)return;
                     if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                        return finish(reject,requestFailure('','NETWORK',undefined,context));
+                        return finish(reject,rejectedRedirect(context));
                     const status = Number(response.status);
                     // HTTP failure is primary even when its body is HTML or invalid JSON.
                     if (Number.isInteger(status) && status >= 100 && (status < 200 || status >= 300)) {
@@ -3308,7 +3313,7 @@ Typr["U"] = {
             const complete=(response)=>{
                 if(settled)return;
                 if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                    return fail(requestFailure('','NETWORK',undefined,context));
+                    return fail(rejectedRedirect(context));
                 loadResponse=response;
                 const status=Number(response.status);
                 if(Number.isInteger(status) && status>=100 && (status<200 || status>=300)) {
@@ -3333,7 +3338,7 @@ Typr["U"] = {
                 onloadstart(response) {
                     if(settled)return;
                     if(fixedEndpoint&&response.finalUrl&&response.finalUrl!==url)
-                        return fail(requestFailure('','NETWORK',undefined,context));
+                        return fail(rejectedRedirect(context));
                     startStatus=Number(response.status)||0;
                     startHeaders=response.responseHeaders||'';
                     const stream=response.response;
@@ -3695,6 +3700,7 @@ Typr["U"] = {
         'CX-CFG-004':'所选模型不支持请求的能力',
         'CX-CFG-005':'自定义接口尚未获得必要授权，请重新保存 Key',
         'CX-CFG-006':'缺少运行所需权限或依赖',
+        'CX-CFG-007':'请填写本机或局域网的 HTTP(S) 接口前缀，例如 http://127.0.0.1:15722/v1',
         'CX-RES-001':'服务响应不是合法 JSON',
         'CX-RES-002':'接口没有返回有效的必要响应字段',
         'CX-RES-003':'模型返回空答案或空消息',
@@ -3854,14 +3860,14 @@ Typr["U"] = {
     }
     function analysisRetryPolicy(error, enabled) {
         const code = normalizeCxError(error).code;
-        const transient = ['CX-NET-001','CX-NET-002','CX-HTTP-429','CX-HTTP-502','CX-HTTP-503','CX-HTTP-504'].includes(code);
+        const transient = !error.redirectRejected && ['CX-NET-001','CX-NET-002','CX-HTTP-429','CX-HTTP-502','CX-HTTP-503','CX-HTTP-504'].includes(code);
         const format = ['CX-RES-001','CX-RES-002','CX-RES-005'].includes(code);
         return {code, transient, attempts:!enabled ? 1 : transient ? 3 : format ? 2 : 1};
     }
     function analysisFatalError(error) {
         const code = normalizeCxError(error).code;
         return error.code === 'ANALYSIS_CONFIG_CHANGED' || ['CX-EXE-005','CX-PAR-008','CX-CTL-006','CX-EXE-004','CX-SYS-003',
-            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
+            'CX-CFG-001','CX-CFG-002','CX-CFG-003','CX-CFG-005','CX-CFG-007','CX-HTTP-401','CX-HTTP-402','CX-HTTP-403'].includes(code);
     }
     function analysisPausedError(gate) {
         const error = createCxError(gate.code || 'CX-HTTP-429', {module:'analysis',operation:'request'});
@@ -4305,6 +4311,7 @@ Typr["U"] = {
         {id:'gemini',name:'Google Gemini',baseURL:'https://generativelanguage.googleapis.com/v1beta/openai',models:[]},
         {id:'groq',name:'Groq',baseURL:'https://api.groq.com/openai/v1',models:[]},
         {id:'openrouter',name:'OpenRouter',baseURL:'https://openrouter.ai/api/v1',models:[]},
+        {id:'local',name:'本地 / 局域网',baseURL:'',models:[]},
         {id:'custom',name:'自定义',baseURL:'',models:[]}
     ]);
     // 思考与网络检索的参数协议。不同 OpenAI 兼容平台字段不同，按平台默认并允许自定义接口覆盖。
@@ -4323,7 +4330,7 @@ Typr["U"] = {
         custom:['none','qwen','glm','openrouter','xai','custom-json','external']
     });
     function providerProtocolOptions(provider,kind) {
-        const id=getModelProvider(provider).id;
+        const id=provider==='local'?'custom':getModelProvider(provider).id;
         return [...((kind==='search'?SEARCH_PROTOCOLS_BY_PROVIDER:THINKING_PROTOCOLS_BY_PROVIDER)[id] || [])];
     }
     function defaultThinkingProtocol(provider) {
@@ -4364,6 +4371,8 @@ Typr["U"] = {
     }
     function rememberProviderModelList(settings,models) {
         fetchedProviderModelLists.set(settings.provider,{baseURL:settings.baseURL,key:settings.key,models});
+        // 本地网关可能只列出部分模型，保留手动指定的 ID。
+        if(settings.provider==='local')return;
         if(settings.model && !models.some(item=>item.id===settings.model))saveProviderSetting('model','',settings.provider);
         if(settings.infoModel && !models.some(item=>item.id===settings.infoModel))saveProviderSetting('infoModel','',settings.provider);
     }
@@ -4393,15 +4402,31 @@ Typr["U"] = {
     function readProviderSetting(provider, field, fallback = '') {
         return get(providerSettingKey(provider,field),fallback);
     }
-    function normalizeModelBaseURL(value) {
+    function editableModelEndpoint(id) {
+        return id==='custom' || id==='local';
+    }
+    function localModelHost(host) {
+        if(['localhost','127.0.0.1','[::1]'].includes(host))return true;
+        // URL 已校验 IPv4 各段。只接受数字地址，避免通过普通域名猜测是否位于局域网。
+        if(!/^\d+\.\d+\.\d+\.\d+$/.test(host))return false;
+        const [a,b]=host.split('.').map(Number);
+        return a===10 || a===192 && b===168 || a===172 && b>=16 && b<=31;
+    }
+    function normalizeModelBaseURL(value,provider='custom') {
+        const local=provider==='local';
+        let text=String(value ?? '').trim();
+        if(local && !text.includes('://'))text='http://'+text;
+        const invalid=()=>createCxError(local?'CX-CFG-007':'CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
         let url;
-        try {url=new URL(String(value ?? '').trim());}
-        catch {throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});}
-        if(url.protocol!=='https:' || !url.hostname || url.username || url.password || url.search || url.hash)
-            throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
+        try {url=new URL(text);} catch {throw invalid();}
+        if(!url.hostname || url.username || url.password || /[?#\\\r\n\t]/.test(text))throw invalid();
+        if(local) {
+            const host=text.match(/^https?:\/\/(\[[^\]]+\]|[^/:]+)(?::\d+)?(?:\/|$)/i)?.[1].toLowerCase();
+            if(host!==url.hostname || !localModelHost(host) || url.port==='0')throw invalid();
+        } else if(url.protocol!=='https:')throw invalid();
         const base=url.href.replace(/\/+$/,'');
         if(/\/(?:chat\/completions|models)$/i.test(url.pathname.replace(/\/+$/,'')))
-            throw createCxError('CX-CFG-003',{module:'provider',operation:'configure'},{legacyCode:'NO_ENDPOINT'});
+            throw invalid();
         return base;
     }
     function readProviderConfiguration(provider = get(KEY_PROVIDER,'deepseek')) {
@@ -4409,15 +4434,15 @@ Typr["U"] = {
         const savedKey=String(readProviderSetting(id,'key','') ?? '').trim();
         const model=String(readProviderSetting(id,'model','') ?? '').trim();
         let baseURL=platform.baseURL;
-        if(id==='custom') {
-            try {baseURL=normalizeModelBaseURL(readProviderSetting(id,'baseURL',''));}
+        if(editableModelEndpoint(id)) {
+            try {baseURL=normalizeModelBaseURL(readProviderSetting(id,'baseURL',''),id);}
             catch {baseURL='';}
         }
         // 自定义地址可在页面中编辑；旧 Key 仅能用于Key 输入控件明确授权的同一基础地址。
-        const credentialNeedsApproval=id==='custom' && Boolean(savedKey) && (!baseURL || readProviderSetting(id,'keyBaseURL','')!==baseURL);
+        const credentialNeedsApproval=editableModelEndpoint(id) && Boolean(savedKey) && (!baseURL || readProviderSetting(id,'keyBaseURL','')!==baseURL);
         const key=credentialNeedsApproval ? '' : savedKey;
         const capabilities=providerModelCapabilities(id,model);
-        const images=id==='custom' ? readProviderSetting(id,'images',false)===true || Boolean(baseURL && typeof verifiedModelImages==='function' && verifiedModelImages(id,model,baseURL)) : capabilities.images;
+        const images=capabilities.images || editableModelEndpoint(id) && readProviderSetting(id,'images',false)===true;
         const thinking=capabilities.thinkingRequired || capabilities.thinking && Boolean(readProviderSetting(id,'thinking',false));
         const effortRaw=readProviderSetting(id,'effort','high');
         const effort=['low','high','max'].includes(effortRaw) ? effortRaw : 'high';
@@ -4436,8 +4461,8 @@ Typr["U"] = {
         else if(field==='videoInfoIntervalSeconds') {
             value=Number(value);if(!Number.isFinite(value)||value<5||value>300)throw new Error('识别间隔请输入 5–300 秒');
         } else if(field==='baseURL') {
-            if(id!=='custom')throw new Error('预置平台的 API 地址无需修改');
-            value=normalizeModelBaseURL(value);
+            if(!editableModelEndpoint(id))throw new Error('预置平台的 API 地址无需修改');
+            value=normalizeModelBaseURL(value,id);
         } else if(field==='thinkingProtocol') {
             value=String(value ?? '').trim();
             if(!THINKING_PROTOCOLS.includes(value) || !providerProtocolOptions(id,'thinking').includes(value))throw new Error('不支持的思考参数格式');
@@ -4459,8 +4484,8 @@ Typr["U"] = {
     }
     function saveProviderKey(key,provider = get(KEY_PROVIDER,'deepseek')) {
         const id=getModelProvider(provider).id,value=String(key ?? '').trim();
-        const baseURL=id==='custom' && value ? normalizeModelBaseURL(readProviderSetting(id,'baseURL','')) : '';
-        if(id==='custom')set(providerSettingKey(id,'keyBaseURL'),baseURL);
+        const baseURL=editableModelEndpoint(id) && value ? normalizeModelBaseURL(readProviderSetting(id,'baseURL',''),id) : '';
+        if(editableModelEndpoint(id))set(providerSettingKey(id,'keyBaseURL'),baseURL);
         set(providerSettingKey(id,'key'),value);
     }
     function endpointFingerprint(value) {
@@ -4488,7 +4513,7 @@ Typr["U"] = {
                 format:audio.format,baseURLFingerprint:endpointFingerprint(audio.baseURL),model:audio.model,
                 language:audio.language,auth:audio.auth,keyFingerprint:endpointFingerprint(audio.key)
             } : {})}} : {}),
-            endpointFingerprint:endpointFingerprint(provider==='custom' ? settings.baseURL : getModelProvider(provider).baseURL),
+            endpointFingerprint:endpointFingerprint(editableModelEndpoint(provider) ? settings.baseURL : getModelProvider(provider).baseURL),
             videoInfoEnabled:settings.videoInfoEnabled===true,infoModel:String(settings.infoModel || ''),videoInfoIntervalSeconds:Number(settings.videoInfoIntervalSeconds || 30)};
     }
     function configuredSearchMode(settings) {
@@ -4645,10 +4670,10 @@ Typr["U"] = {
         if(getModelProvider(settings.provider || 'deepseek').id==='qwen' && new Blob([JSON.stringify(payload)]).size > 16*1024*1024)
             throw new Error('通义千问请求超过 16 MiB，请减少单题或同题组的图片材料');
     }
-    function configuredEndpoint(settings,path) {
+    function configuredModelTarget(settings,path='chat/completions',fixedEndpoint=false) {
         const platform=getModelProvider(settings.provider || 'deepseek');
-        const baseURL=platform.id==='custom' ? normalizeModelBaseURL(settings.baseURL) : platform.baseURL;
-        return `${baseURL}/${path}`;
+        const baseURL=editableModelEndpoint(platform.id) ? normalizeModelBaseURL(settings.baseURL,platform.id) : platform.baseURL;
+        return {url:`${baseURL}/${path}`,key:settings.key,fixedEndpoint:fixedEndpoint || platform.id==='local'};
     }
     function isListedChatModel(provider, item, id) {
         if(provider==='qianfan') {
@@ -4668,7 +4693,7 @@ Typr["U"] = {
     }
     async function fetchConfiguredModels(settings,signal) {
         assertConfiguredCredentials(settings,false);
-        const data=await requestJSON({method:'GET',url:configuredEndpoint(settings,'models'),key:settings.key,timeout:30000,signal,diagnosticTaskId:settings.diagnosticTaskId});
+        const data=await requestJSON({method:'GET',...configuredModelTarget(settings,'models'),timeout:30000,signal,diagnosticTaskId:settings.diagnosticTaskId});
         if(data?.error)throw createCxError('CX-RES-007',{module:'provider',operation:'models',hasBusinessError:true},{legacyCode:'MODEL_ERROR'});
         if(!Array.isArray(data?.data) || !data.data.length)throw createCxError('CX-RES-002',{module:'provider',operation:'models',count:0},{legacyCode:'BAD_RESPONSE'});
         const models=new Map();
@@ -4688,8 +4713,8 @@ Typr["U"] = {
         if(settings.credentialNeedsApproval)throw createCxError('CX-CFG-005',context,{legacyCode:'ENDPOINT_NOT_APPROVED'});
         if(!settings.key)throw createCxError('CX-CFG-001',context,{legacyCode:'NO_API_KEY'});
         if(requireModel && !settings.model)throw createCxError('CX-CFG-002',context,{legacyCode:'NO_MODEL'});
-        if(getModelProvider(settings.provider || 'deepseek').id==='custom' && !settings.baseURL)
-            throw createCxError('CX-CFG-003',context,{legacyCode:'NO_ENDPOINT'});
+        if(editableModelEndpoint(settings.provider) && !settings.baseURL)
+            throw createCxError(settings.provider==='local'?'CX-CFG-007':'CX-CFG-003',context,{legacyCode:'NO_ENDPOINT'});
     }
     function configuredResponseContext(response,settings) {
         return {...(typeof requestContextForResponse==='function'?requestContextForResponse(response):{}),taskId:settings.diagnosticTaskId};
@@ -4700,7 +4725,7 @@ Typr["U"] = {
         if(!settings.baseURL)throw createCxError('CX-CFG-003',{module:'provider',operation:'detect'},{legacyCode:'NO_ENDPOINT'});
         const payload=adaptConfiguredPayload({...settings,thinking:false,search:false},{model:settings.model,messages:[{role:'user',content:'Hi'}]});
         assertConfiguredRequestSize(settings,payload);
-        const response=await requestJSON({method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
+        const response=await requestJSON({method:'POST',...configuredModelTarget(settings),
             data:payload,timeout:60000,signal,diagnosticTaskId:settings.diagnosticTaskId});
         throwIfAborted(signal);
         if(response?.error)throw createCxError('CX-RES-007',{...configuredResponseContext(response,settings),module:'provider',operation:'detect',hasBusinessError:true},{legacyCode:'MODEL_ERROR'});
@@ -4751,8 +4776,8 @@ Typr["U"] = {
         assertConfiguredRequestSize(settings,payload);
         settings.onModelRequest?.();
         const fixedEndpoint=payload.messages.some(message=>Array.isArray(message.content) && message.content.some(part=>part.type==='input_audio'));
-        const request={method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
-            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId,fixedEndpoint};
+        const request={method:'POST',...configuredModelTarget(settings,'chat/completions',fixedEndpoint),
+            timeout:configuredRequestTimeout(180000),signal:signal || settings.signal,diagnosticTaskId:settings.diagnosticTaskId};
         let response;
         if(payload.stream===true && typeof settings.onStream==='function') {
             let receivedDelta=false;
@@ -4847,6 +4872,13 @@ Typr["U"] = {
             const key = input.value.trim();
             if (!key || key.length > 4096 || /[\s\x00-\x1f\x7f]/.test(key)) return reportCredentialSettings('API Key 为空或包含空白字符，原配置已保留');
             if (!cfg.baseURL) return reportCredentialSettings('请先保存有效的自定义接口地址，再保存 API Key');
+            if(cfg.provider==='local') {
+                if(host.getRootNode().getElementById('custom-base').value!==cfg.baseURL)
+                    return reportCredentialSettings('接口地址有改动，请先保存接口，再保存 Key');
+                if(!credentialConfirm('将此 Key 用于以下接口，请核对地址：\n'+cfg.baseURL))return;
+                const after=current();
+                if(!after || after.provider!==cfg.provider || after.baseURL!==cfg.baseURL)return;
+            }
             saveProviderKey(key, cfg.provider); clearCredentialInput();
             refreshCredentialStatus(cfg.provider); reportCredentialSettings(`${getModelProvider(cfg.provider).name} Key 已保存`);
         };
@@ -5141,7 +5173,7 @@ Typr["U"] = {
         assistantUpdateStarted = true;
         const generation = assistantUpdateGeneration;
         assistantUpdateStartup = Promise.resolve().then(() => {
-            if (generation === assistantUpdateGeneration) return checkAssistantUpdates(true);
+            if (generation === assistantUpdateGeneration) return checkAssistantUpdates();
         }).catch(() => null);
         return assistantUpdateStartup;
     }
@@ -5176,7 +5208,7 @@ Typr["U"] = {
         const exactModel=typeof model==='string'?model.trim():'';
         if(!platform || !exactModel)return null;
         try {
-            const endpoint=platform.id==='custom' ? normalizeModelBaseURL(baseURL === undefined ? readProviderSetting('custom','baseURL','') : baseURL) : platform.baseURL;
+            const endpoint=editableModelEndpoint(platform.id) ? normalizeModelBaseURL(baseURL ?? readProviderSetting(platform.id,'baseURL',''),platform.id) : platform.baseURL;
             return {provider:platform.id,model:exactModel,endpointFingerprint:endpointFingerprint(endpoint)};
         } catch {return null;}
     }
@@ -5263,7 +5295,7 @@ Typr["U"] = {
         try {
             assertConfiguredRequestSize(settings,payload);
             active();
-            const response=await requestJSON({method:'POST',url:configuredEndpoint(settings,'chat/completions'),key:settings.key,
+            const response=await requestJSON({method:'POST',...configuredModelTarget(settings),
                 data:payload,timeout:90000,signal});
             active();
             const choice=response?.choices?.[0];
@@ -6600,7 +6632,7 @@ Typr["U"] = {
     function questionImageIds(question) { return [...new Set([...(question.imageIds || []), ...(question.contextImageIds || [])])]; }
     function modelSupportsImages(model, settings = {provider:'deepseek'}) {
         const provider=getModelProvider(settings.provider || 'deepseek').id;
-        return provider==='custom' ? settings.images===true : providerModelCapabilities(provider,model).images;
+        return editableModelEndpoint(provider) ? settings.images===true : providerModelCapabilities(provider,model).images;
     }
     function resolveQuestionModel(selectedModel) { return selectedModel; }
     function mediaAddressAllowed(value, doc = document) {
@@ -7939,7 +7971,7 @@ Typr["U"] = {
     }
     function createCourseVideoInfo(settings,{signal,now=Date.now,guard=()=>{},onItems=()=>{},onStatus=()=>{},capture=captureCourseVideoFrame}={}) {
         const provider=getModelProvider(settings.provider || 'deepseek');
-        const model=provider.id==='custom' ? settings.model : settings.infoModel ||
+        const model=editableModelEndpoint(provider.id) ? settings.model : settings.infoModel ||
             (modelSupportsImages(settings.model,settings) ? settings.model : '');
         const infoSettings={...settings,provider:provider.id,model,thinking:false,search:false,courseContext:[]};
         const intervalRaw=Number(settings.videoInfoIntervalSeconds);
@@ -8018,7 +8050,7 @@ Typr["U"] = {
             const payload=payloadFor(frames);
             if(!alive())return;
             requests++;status(`正在识别 ${frames.length} 个视频画面的文字`);
-            const response=await requestJSON({method:'POST',url:configuredEndpoint(infoSettings,'chat/completions'),key:infoSettings.key,
+            const response=await requestJSON({method:'POST',...configuredModelTarget(infoSettings),
                 data:payload,timeout:90000,signal:abort.signal});
             if(!alive())return;
             const items=normalizeSegments(response,frames);
@@ -8118,8 +8150,9 @@ Typr["U"] = {
 
     function courseURLContext(url) {
         let conflict = false;
+        const params = [...(url?.searchParams || [])];
         const read = names => {
-            const values = new Set([...(url?.searchParams || [])].filter(([key]) => names.includes(key.toLowerCase())).map(([,value]) => value.trim()).filter(Boolean));
+            const values = new Set(params.filter(([key]) => names.includes(key.toLowerCase())).map(([,value]) => value.trim()).filter(Boolean));
             if (values.size > 1) conflict = true;
             return values.size === 1 ? [...values][0] : '';
         };
@@ -8880,8 +8913,8 @@ Typr["U"] = {
     }
     const courseProbeStores=new WeakMap();
     const courseProbeEpoch=chapter=>JSON.stringify([chapter.chapterId,chapter.pending,chapter.completed,chapter.navigation?.status,chapter.navigation?.evidence]);
-    function courseProbeChapterState(owner,chapter) {
-        return readCourseCatalog(owner)?.entries.find(entry=>entry.id===chapter.id&&!entry.isGroup)||null;
+    function courseProbeChapterState(owner,chapter,catalog=readCourseCatalog(owner)) {
+        return catalog?.entries.find(entry=>entry.id===chapter.id&&!entry.isGroup)||null;
     }
     function courseProbeStore(owner) {
         const scope=courseScoreKey(owner);let store=courseProbeStores.get(owner);
@@ -8913,8 +8946,8 @@ Typr["U"] = {
         });
     }
     function courseProbeCached(owner,chapter,key,options,load) {
-        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter);};check();
-        chapter=courseRequireChapterAccess(owner,chapter);
+        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();return courseRequireChapterAccess(owner,chapter,options.catalog?.());};
+        chapter=check();
         const store=courseProbeStore(owner),epoch=courseProbeEpoch(chapter),clock=options.now||Date.now;
         let bucket=store.chapters.get(chapter.id);
         if(bucket&&bucket.epoch!==epoch){courseInvalidateTaskProbe(owner,chapter.id);bucket=null;}
@@ -8926,8 +8959,8 @@ Typr["U"] = {
         if(pending?.abort.signal.aborted){bucket.pending.delete(key);pending=null;}
         if(!pending) {
             pending={abort:new owner.defaultView.AbortController(),users:new Set(),settled:false};bucket.pending.set(key,pending);
-            pending.promise=Promise.resolve().then(()=>{courseRequireChapterAccess(owner,chapter);return load(pending.abort.signal);}).then(result=>{
-                courseRequireChapterAccess(owner,chapter);
+            pending.promise=Promise.resolve().then(()=>{courseRequireChapterAccess(owner,chapter,options.catalog?.());return load(pending.abort.signal);}).then(result=>{
+                courseRequireChapterAccess(owner,chapter,options.catalog?.());
                 if(result?.known&&!pending.abort.signal.aborted&&store.chapters.get(chapter.id)===bucket&&courseScoreKey(owner)===store.scope)
                     bucket.values.set(key,{result,expires:clock()+60000});
                 return result;
@@ -8969,7 +9002,7 @@ Typr["U"] = {
         } finally {owner.defaultView.clearTimeout(timer);signal?.removeEventListener('abort',abort);}
     }
     async function courseTaskProbe(owner, chapter, options={}) {
-        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter);};
+        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());};
         const unknown=reason=>({known:false,reason,tabs:[]});
         check();
         try {
@@ -8991,8 +9024,12 @@ Typr["U"] = {
                 }
                 return !tabs.length||new Set(tabs.map(tab=>tab.id)).size!==tabs.length?unknown('missing-tabs'):{known:true,tabs,url:cardTemplate.href};
             };
-            const network=(url,signal,priority=options.priority,validate=check)=>courseProbeSchedule(owner,signal,()=>courseProbeReadText(owner,url,{signal,check:validate,onRequest:options.onRequest,timeoutMs:options.timeoutMs}),priority);
-            const active=courseProbeChapterState(owner,chapter)?.active;
+            // 共享请求只接受缓存层的取消信号，每个调用方在等待前后独立校验自身状态。
+            const network=(url,signal,priority=options.priority)=>courseProbeSchedule(owner,signal,()=>courseProbeReadText(owner,url,{
+                signal,onRequest:options.onRequest,timeoutMs:options.timeoutMs,
+                check:()=>{if(courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());}
+            }),priority);
+            const active=courseProbeChapterState(owner,chapter,options.catalog?.())?.active;
             let header;
             if(active) {
                 header=parseHeader(owner,template);
@@ -9011,9 +9048,9 @@ Typr["U"] = {
             // Cache only normalized summaries for 60s; visible state is checked again on entry.
             return {known:true,tabs,async read(tab,runtime={}) {
                 const readOptions={...defaults,...runtime};
-                const assert=()=>{readOptions.check?.();if(readOptions.signal?.aborted||courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter);};
+                const assert=()=>{readOptions.check?.();if(readOptions.signal?.aborted||courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());};
                 assert();if(!tab)return {known:false,reason:'missing-tab'};
-                const live=courseProbeChapterState(owner,chapter);
+                const live=courseProbeChapterState(owner,chapter,options.catalog?.());
                 if(live?.active&&courseTabs(owner).find(item=>item.active)?.id===tab.id) {
                     const doc=courseContentFingerprint(owner).doc;
                     if(doc){
@@ -9030,7 +9067,7 @@ Typr["U"] = {
                     }
                 }
                 const url=new URL(cardTemplate);url.searchParams.set('num',String(tab.index));
-                const summary=await courseProbeCached(owner,live||chapter,'tab:'+tab.id+':'+tab.cardId,readOptions,async signal=>courseProbeSummary(courseProbeMarkup(owner,await network(url,signal,readOptions.priority,assert))));
+                const summary=await courseProbeCached(owner,live||chapter,'tab:'+tab.id+':'+tab.cardId,readOptions,async signal=>courseProbeSummary(courseProbeMarkup(owner,await network(url,signal,readOptions.priority))));
                 assert();return summary;
             }};
         } catch(error) {check();if(error.navigationBoundary)throw error;return unknown('probe-unavailable');}
@@ -9039,11 +9076,27 @@ Typr["U"] = {
         const skipped=[],owner=settings.owner,scan=new owner.defaultView.AbortController(),lanes=new Map();
         const abort=()=>scan.abort(),check=()=>{settings.check?.();if(signal?.aborted)throw cancelledError();};
         const unavailable=error=>({known:false,reason:error.navigationBoundary?'navigation-boundary':'probe-unavailable',boundary:error.navigationBoundary});
+        // 仅在本次预读中复用目录。同步读取尚未投递的变更，避免在同一轮使用失效的入口。
+        let snapshot;
+        const observer=new owner.defaultView.MutationObserver(()=>{snapshot=null;});
+        const liveCatalog=()=>{
+            if(scan.signal.aborted)return readCourseCatalog(owner);
+            if(observer.takeRecords().length)snapshot=null;
+            if(!snapshot?.root?.isConnected||snapshot.structure!=='pos-catalog'||
+                snapshot.entries.some(entry=>entry.navigation.evidence==='onclick-property'
+                    && typeof entry.target.onclick!=='function'&&typeof entry.node.onclick!=='function')) {
+                observer.disconnect();
+                snapshot=readCourseCatalog(owner);
+                if(snapshot?.root)observer.observe(snapshot.root,{subtree:true,childList:true,characterData:true,attributes:true});
+            }
+            return snapshot;
+        };
         const accessAt=index=>{
-            check();const catalog=readCourseCatalog(owner);
+            check();const catalog=liveCatalog();
             for(let before=0;before<=index;before++) {
                 const entry=catalog?.entries.find(item=>item.id===range[before].id);
                 if((settings.skipLearned||settings.retrying)&&entry?.completed)continue;
+                if(entry?.navigation?.status==='available'&&entry.target?.isConnected&&catalog.sourceDoc===owner)continue;
                 courseRequireChapterAccess(owner,range[before],catalog);
             }
         };
@@ -9061,7 +9114,7 @@ Typr["U"] = {
             lane.header=(async()=>{
                 check();if((settings.skipLearned||settings.retrying)&&entry.completed)return {known:true,already:true};
                 accessAt(index);
-                const probe=await courseTaskProbe(owner,entry,{signal:scan.signal,contextSignal:signal,check:()=>accessAt(index),readCheck:settings.check,
+                const probe=await courseTaskProbe(owner,entry,{catalog:liveCatalog,signal:scan.signal,contextSignal:signal,check:()=>accessAt(index),readCheck:settings.check,
                     onRequest:settings.onRequest,onCacheHit:settings.onCacheHit,onDeduplicated:settings.onDeduplicated,now:settings.now,timeoutMs:settings.timeoutMs,priority:[index,-1]});
                 if(!probe.known)return probe;
                 let tabs=probe.tabs;
@@ -9087,7 +9140,7 @@ Typr["U"] = {
                 if(probe.already){skipped.push({entry,reason:'already',tabs:[]});lanes.delete(index);continue;}
                 if(!probe.known)return {entry,tab:null,skipped,probe};
                 const excluded=[];
-                const changed=()=>{const current=courseProbeChapterState(owner,entry);return !current||courseProbeEpoch(current)!==courseProbeEpoch(entry);};
+                const changed=()=>{const current=courseProbeChapterState(owner,entry,liveCatalog());return !current||courseProbeEpoch(current)!==courseProbeEpoch(entry);};
                 for(const tab of lane.tabs) {
                     const summary=await lane.columns.get(tab.id);check();
                     if(summary?.boundary)return {entry,skipped,boundary:summary.boundary};
@@ -9102,7 +9155,7 @@ Typr["U"] = {
                 skipped.push({entry,reason:'excluded',tabs:excluded});lanes.delete(index);
             }
             return {entry:null,tab:null,skipped};
-        }finally{scan.abort();signal?.removeEventListener('abort',abort);}
+        }finally{observer.disconnect();snapshot=null;scan.abort();signal?.removeEventListener('abort',abort);}
     }
     function courseTaskContains(container, node) {
         // contains 只能比较同一 DOM 树；通过 frameElement 将内层节点投影到祖先文档。
@@ -9357,9 +9410,28 @@ Typr["U"] = {
     function courseContentChanged(before, after) {
         return before.root !== after.root || before.doc !== after.doc || before.body !== after.body || before.src !== after.src;
     }
-    function courseContentReady(owner) {
+    function courseEmptyQuizShell(node) {
+        if(!node || !courseElementVisible(node) || courseTaskRequired(node)!==true || courseTaskComplete(node)!==false)return false;
+        let quizTitle=false;
+        const blank=root=>{
+            if(!root || root.ownerDocument.readyState==='loading' ||
+                root.querySelector('.singleQuesId,.TiMu,.question-stem,.Zy_TItle,[data-question-text],.fanyaMarking_left,textarea,input:not([type="hidden"]),[contenteditable],button,video,audio,canvas,[aria-busy="true"],.ans-loading,[data-loading]'))return false;
+            const text=clean(root.innerText??root.textContent).replace(/\s/g,'');
+            if(/章节测验|课堂测验|单元测试/.test(text))quizTitle=true;
+            return /^(?:任务点|章节测验|课堂测验|单元测试|待完成)*$/.test(text);
+        };
+        if(!blank(node))return false;
+        for(const frame of node.querySelectorAll('iframe')) {
+            if(!courseElementVisible(frame))continue;
+            const doc=frame.contentDocument;
+            if(!blank(doc?.body)||doc.querySelector('iframe')||hasQuestionNodes(doc)||courseQuizComplete(doc))return false;
+        }
+        return quizTitle;
+    }
+    function courseContentReady(owner,allowEmptyQuiz=false) {
         const tree=courseFrameTree(owner);
-        return !tree.inaccessible.length && tree.documents.length>1 && tree.documents.slice(1).every(doc=>doc.body && (doc.body.children.length || clean(doc.body.textContent)));
+        return !tree.inaccessible.length && tree.documents.length>1 && tree.documents.slice(1).every(doc=>doc.body && (doc.body.children.length || clean(doc.body.textContent)
+            || allowEmptyQuiz && courseEmptyQuizShell(courseTaskContainer(doc.body))));
     }
     function courseTaskTargetReady(owner,target) {
         if(!target||!['video','document','quiz','homework'].includes(target.type))return false;
@@ -9931,7 +10003,7 @@ Typr["U"] = {
     function courseVideoQuizReadOnlyControls(snapshot) {
         // 首版仅接管原生 radio/checkbox 和单个简单文本框。选择即提交的已知结构不试点。
         return [...snapshot.bindings.values()].some(binding=>binding.writer==='unsupported'||
-            [...binding.optionTargets.values(),...binding.inputs].some(node=>!node.matches('input,textarea')||
+            [...binding.optionTargets.values(),...binding.inputs].some(node=>!node.matches('input,textarea')||node.disabled||node.readOnly||
                 /submit|confirm|提交|确认/i.test((node.getAttribute('onclick')||'')+(node.getAttribute('onchange')||''))));
     }
     function courseVideoQuizAttemptLimit(value) {
@@ -10164,7 +10236,995 @@ Typr["U"] = {
         };
         return {handle,close(){closed=true;hooks.wake();}};
     }
-    const COURSE_RUN_LIMITS = Object.freeze({ pollMs:250, unlockWaitMs:15000, settleMs:200, frameReadDelayMs:500, maxFrameReadRetries:120, loadMs:30000, videoLoadMs:60000, completionMs:30000, emptyTailWaitMs:2500,
+    async function playCourseVideo({run,context,stepGuard,owner,now,limits,race,emit,wait,report,until,settings,verification,scope,entry,diagnosticTaskId,save,ctl,pausePacing,resumePacing,taskNow,verificationReady,queue,taskDone,isCurrent}, video, task) {
+        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
+        // 音频复用媒体播放流程；仅跳过视频画面识别、弹题和倍速菜单。
+        const isAudio=video.tagName==='AUDIO',mediaLabel=isAudio?'音频':'视频';
+        let contextCapturedAt=-Infinity;
+        run.activeVideo=video;
+        if ((run.skipLearned||run.retrying) && courseTaskComplete(video) === true) {task.status='already';return;}
+        video.muted=run.muteVideo;
+        task.startSeconds=Number(video.currentTime);task.resumes=0;task.unstableResumes=0;task.pauseCount=0;task.playbackEvents=[];task.startedAt=now();task.seekCount=0;task.rollbackCount=0;
+        let wakeMedia=null,pendingSeek=null,fatalError=null,replay=null,requiredReplay=null;
+        let excludedWaitMs=0,waitingStartedAt=null,foregroundWaitingStartedAt=null,manualWaitingStartedAt=null,quizWaitingStartedAt=null;
+        let verificationOverlapMs=0,verificationOverlapStart=0;
+        let foregroundPausePending=false,policyPauseExpected=false,playingEventCount=0;
+        const pauseControl={manualIntentUntil:0,manualPaused:false,scriptPaused:false,resumeRequested:false,pausedAt:null,lastAttemptAt:-Infinity,recoveryBlocked:false};
+        let playRequestPending=false;
+        const speedAttempts=new WeakMap();
+        let speedGeneration=0;
+        const suspendSpeed=()=>{
+            courseReleaseVideoSpeed(video,speedAttempts,true);
+            const state=speedAttempts.get(video)?.state;if(state)task.speedState={...state};
+        };
+        const syncVideoWaitBudget=()=>{
+            const waiting=foregroundWaitingStartedAt!==null||manualWaitingStartedAt!==null||quizWaitingStartedAt!==null;
+            if(waiting&&waitingStartedAt===null){waitingStartedAt=now();verificationOverlapStart=verification.excludedMs;}
+            else if(!waiting&&waitingStartedAt!==null){excludedWaitMs+=Math.max(0,now()-waitingStartedAt);verificationOverlapMs+=Math.max(0,verification.excludedMs-verificationOverlapStart);waitingStartedAt=null;}
+        };
+        const verificationBudgetStart=verification.excludedMs;
+        const videoBudgetNow=()=>{const at=now();return at-excludedWaitMs-(verification.excludedMs-verificationBudgetStart)+verificationOverlapMs
+            -(waitingStartedAt===null?0:Math.max(0,at-waitingStartedAt)-Math.max(0,verification.excludedMs-verificationOverlapStart));};
+        task.pauseState={waiting:false,waitCount:0,waitMs:0,reason:null};
+        task.backgroundState={installed:Boolean(backgroundPlaybackGuard),installedAt:backgroundPlaybackGuard?.installedAt??null,
+            installedReadyState:backgroundPlaybackGuard?.installedReadyState??null,interceptedMouseouts:0,recoveryAttempts:0,category:'playing',reason:null};
+        task.foregroundState={required:false,evidence:null,waitCount:0,waitMs:0,waiting:false};
+        const playbackRate=()=>{const rate=Number(video.playbackRate);return Number.isFinite(rate)&&rate>0?rate:1;};
+        // 被动记录公开媒体事件；不修改播放器回调、页面可见性或平台上报。
+        const snapshot=event=>({event,at:now(),budgetAt:videoBudgetNow(),seconds:Number(video.currentTime),duration:Number(video.duration),paused:video.paused,
+            readyState:video.readyState,networkState:video.networkState,seeking:Boolean(video.seeking),rate:playbackRate(),
+            visibility:owner.visibilityState || 'unknown',focused:typeof owner.hasFocus==='function'?owner.hasFocus():null,errorCode:video.error?.code ?? null});
+        let trustedSample=snapshot('initial'),lastMotionAt=videoBudgetNow(),resumeProgress=0,frontierSeconds=task.startSeconds;
+        const replayDeadline=at=>replay.deadline+(replay.requiredPauseAt===undefined?0:Math.max(0,at-replay.requiredPauseAt));
+        const finishRequiredReplay=at=>{
+            if(replay?.requiredPauseAt!==undefined){
+                const excluded=Math.max(0,at-replay.requiredPauseAt);replay.startedBudgetAt+=excluded;replay.deadline+=excluded;delete replay.requiredPauseAt;
+            }
+            requiredReplay=null;
+        };
+        const startRequiredReplay=(grant,current)=>{
+            finishRequiredReplay(current.budgetAt);
+            const distance=Math.max(0,grant.from-current.seconds),rate=Math.min(pendingSeek?.anchor.rate||current.rate,current.rate);
+            requiredReplay={record:grant.record,attempt:grant.attempt,from:grant.from,startedBudgetAt:current.budgetAt,distance,lowestRate:rate,
+                deadline:current.budgetAt+(distance+limits.resumeProgressSeconds)/rate*1000+limits.videoReplayGraceMs};
+            if(replay)replay.requiredPauseAt=current.budgetAt;
+            grant.record.rewatch={attempt:grant.attempt,from:grant.from,to:current.seconds,distance,deadline:requiredReplay.deadline};
+        };
+        const recordReplay=(current,outcome='replaying')=>{
+            if(!replay)return;
+            task.replayState={startedAt:replay.startedAt,startSeconds:replay.startSeconds,frontierAtStart:replay.frontierAtStart,
+                frontierSeconds,deadline:current.at+Math.max(0,replayDeadline(current.budgetAt)-current.budgetAt),elapsed:Math.max(0,(current.at-replay.startedAt)/1000),remaining:Math.max(0,(replayDeadline(current.budgetAt)-current.budgetAt)/1000),outcome};
+        };
+        const recordSeek=(current,outcome,decision)=>{
+            const anchor=pendingSeek.anchor;
+            task.seekState={from:anchor.seconds,to:current.seconds,elapsed:Math.max(0,(current.at-anchor.at)/1000),
+                allowedForward:decision.allowedForward,delta:decision.delta,rollbackSeconds:Math.max(0,-decision.delta),
+                direction:decision.delta < -limits.videoProgressEpsilonSeconds?'backward':decision.delta>limits.videoProgressEpsilonSeconds?'forward':'same',
+                evidence:decision.evidence,outcome,seeking:current.seeking,readyState:current.readyState};
+        };
+        const seekTimeout=current=>{
+            recordSeek(current,'timeout',courseVideoPositionDecision(pendingSeek.anchor,current,courseVideoPlayedRanges(video),limits));
+            fatalError ||= courseTimeoutError('视频定位长时间未恢复，请检查播放器或网络');
+        };
+        const beginSeek=current=>{
+            if(!pendingSeek){pendingSeek={startedAt:current.at,startedBudgetAt:current.budgetAt,anchor:{...trustedSample},stableSince:null,finalSettleDeadline:null};task.seekCount++;}
+            else if(pendingSeek.finalSettleDeadline!==null)seekTimeout(current);
+            // 重复定位只重置稳定窗口，不延长起点或截止时间。
+            pendingSeek.stableSince=null;
+        };
+        const commitSample=(current,natural)=>{
+            const delta=current.seconds-trustedSample.seconds;
+            if(replay&&!current.paused){
+                replay.lowestRate=Math.min(replay.lowestRate,current.rate);
+                replay.deadline=replay.startedBudgetAt+(replay.initialDistance+limits.resumeProgressSeconds)/replay.lowestRate*1000+limits.videoReplayGraceMs;
+            }
+            if(requiredReplay&&!current.paused){
+                requiredReplay.lowestRate=Math.min(requiredReplay.lowestRate,current.rate);
+                requiredReplay.deadline=requiredReplay.startedBudgetAt+(requiredReplay.distance+limits.resumeProgressSeconds)/requiredReplay.lowestRate*1000+limits.videoReplayGraceMs;
+                requiredReplay.record.rewatch.deadline=requiredReplay.deadline;
+            }
+            if(natural&&delta>limits.videoProgressEpsilonSeconds&&!(trustedSample.paused&&current.paused)){
+                lastMotionAt=current.budgetAt;resumeProgress+=delta;
+                if(resumeProgress>=limits.resumeProgressSeconds){task.unstableResumes=0;resumeProgress=0;pauseControl.recoveryBlocked=false;}
+                frontierSeconds=Math.max(frontierSeconds,current.seconds);
+                if(replay){
+                    if(frontierSeconds>=replay.frontierAtStart+limits.resumeProgressSeconds){recordReplay(current,'advanced');replay=null;}
+                }
+            }
+            trustedSample=current;
+            task.progressState={lastMotionAt,resumeProgressSeconds:resumeProgress,frontierSeconds};
+            recordReplay(current);
+        };
+        // 所有媒体事件和轮询先校验位置再提交采样。回调仅登记，主循环统一判定/抛错。
+        const observe=(current,canFinalize=false)=>{
+            if(fatalError || foregroundWaitingStartedAt!==null)return;
+            const played=courseVideoPlayedRanges(video);
+            const decision=courseVideoPositionDecision(pendingSeek?.anchor||trustedSample,current,played,limits);
+            if(current.event==='seeking'||current.seeking)beginSeek(current);
+            else if(!pendingSeek&&(current.event==='seeked'||decision.kind==='rollback'||decision.kind==='replay-seek'||decision.kind==='forward-jump'||
+                decision.kind==='unready'&&(!Number.isFinite(current.seconds)||Math.abs(decision.delta)>limits.videoProgressEpsilonSeconds||current.event==='ended')))beginSeek(current);
+            if(fatalError)return;
+            // 普通缓冲且位置未变不属于定位，沿用原停滞等待。
+            if(!pendingSeek&&decision.kind==='unready')return;
+            if(!pendingSeek){commitSample(current,true);return;}
+            const check=courseVideoPositionDecision(pendingSeek.anchor,current,played,limits);
+            recordSeek(current,'pending',check);
+            const expired=current.budgetAt-pendingSeek.startedBudgetAt>=limits.videoSeekTimeoutMs;
+            if(check.kind==='unready'){
+                pendingSeek.stableSince=null;
+                if(expired||pendingSeek.finalSettleDeadline!==null)seekTimeout(current);
+                return;
+            }
+            if(pendingSeek.stableSince===null)pendingSeek.stableSince=current.budgetAt;
+            // 已恢复的状态先复查；晚唤醒最多获得一次最终稳定窗口。
+            if(expired&&pendingSeek.finalSettleDeadline===null)pendingSeek.finalSettleDeadline=current.budgetAt+limits.videoSeekStableMs;
+            if(!canFinalize)return;
+            if(current.budgetAt-pendingSeek.stableSince<limits.videoSeekStableMs){
+                if(pendingSeek.finalSettleDeadline!==null&&current.budgetAt>=pendingSeek.finalSettleDeadline)seekTimeout(current);
+                return;
+            }
+            if(check.kind==='forward-jump'){
+                recordSeek(current,'forward-jump',check);
+                fatalError=new Error(`检测到视频进度跳转（${Number.isFinite(pendingSeek.anchor.seconds)?pendingSeek.anchor.seconds.toFixed(2):'未知'} → ${current.seconds.toFixed(2)} 秒），${check.evidence==='played-gap'?'存在未播区间，':''}无法确认完整播放`);
+                return;
+            }
+            if(check.kind==='rollback'){
+                task.rollbackCount++;
+                if(rewatchGrant){
+                    startRequiredReplay(rewatchGrant,current);
+                    rewatchGrant=null;
+                }
+                if(!replay&&!requiredReplay){
+                    const lowestRate=Math.min(pendingSeek.anchor.rate,current.rate),initialDistance=Math.max(0,frontierSeconds-current.seconds);
+                    replay={startedAt:current.at,startedBudgetAt:current.budgetAt,startSeconds:current.seconds,frontierAtStart:frontierSeconds,initialDistance,lowestRate,
+                        deadline:current.budgetAt+(initialDistance+limits.resumeProgressSeconds)/lowestRate*1000+limits.videoReplayGraceMs};
+                }
+            }
+            recordSeek(current,check.kind,check);pendingSeek=null;
+            // 定位位移不计播放进展，不清零失败计时或恢复预算。
+            commitSample(current,false);
+        };
+        const materialRecord=settings.videoInfoEnabled&&!isAudio?chapterContextStore(owner):null;
+        const videoInfo=isAudio?{observe(){},flush:async()=>{},close(){}}:createCourseVideoInfo(settings,{signal,now,guard:()=>{
+            guard();
+            if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频页面已切换');
+        },
+            onItems:items=>{guard();if(materialRecord)mergeCourseContext(materialRecord.store,materialRecord.identity.id,items);},
+            onStatus:message=>{task.infoStatus=String(message).slice(0,240);}});
+        const sampling=videoInfo.state?.enabled===true;
+        task.speedState={status:'unknown',rates:[],evidence:'not-checked',selectedRate:null,outcome:!run.speedEnabled?'switch-off':sampling?'recognition-enabled':'unchanged'};
+        const collectVideoInfo=(forceText=false)=>{
+            if(isAudio)return;
+            if(verification.pending||!settings.videoInfoEnabled||quizWaitingStartedAt!==null||courseVideoQuizCandidate(video))return;
+            try {
+                videoInfo.observe(video);
+                if(forceText || now()-contextCapturedAt>=5000){captureCurrentCourseContext(owner,{video,expectedIdentity:materialRecord?.identity.id});contextCapturedAt=now();}
+            } catch {task.infoStatus='当前课程资料无法读取，正常播放继续';}
+        };
+        const onMediaEvent=event=>{
+            if(context.skipped || run.cancelled || event.type==='pause' && video.ended)return;
+            if(['pause','seeking','loadstart','emptied'].includes(event.type))suspendSpeed();
+            if(['loadstart','emptied'].includes(event.type))speedGeneration++;
+            const state=snapshot(event.type);observe(state);
+            if(state.paused&&!policyPauseExpected&&courseManualPausePending(pauseControl,state.at))pauseControl.manualPaused=true;
+            if(event.type==='playing'&&pauseControl.scriptPaused&&!video.paused){policyPauseExpected=true;video.pause();}
+            if(event.type==='playing'&&foregroundWaitingStartedAt!==null&&!video.paused){foregroundPausePending=true;policyPauseExpected=true;video.pause();}
+            collectVideoInfo();
+            // timeupdate 只维护可信采样，不占用最近 12 条关键事件日志。
+            if(event.type==='timeupdate'){wakeMedia?.();return;}
+            task.playbackState=state;
+            if(event.type==='pause'){
+                task.pauseCount++;task.lastPause=state;
+                if(!policyPauseExpected&&courseManualPausePending(pauseControl,state.at))pauseControl.manualPaused=true;
+                if(!policyPauseExpected&&!pauseControl.scriptPaused)pauseControl.pausedAt??=now();
+                policyPauseExpected=false;
+            }
+            if(event.type==='playing'&&!video.paused){foregroundPausePending=false;playingEventCount++;pauseControl.manualPaused=false;pauseControl.manualIntentUntil=0;pauseControl.pausedAt=null;}
+            task.playbackEvents.push(state);if(task.playbackEvents.length>12)task.playbackEvents.shift();
+            wakeMedia?.();
+        };
+        // 媒体事件唤醒当前轮询；避免暂停后只能等后台定时器恢复调度。
+        const waitForMedia=async(ms=limits.pollMs)=>{
+            let wake;const mediaEvent=new Promise(resolve=>{wake=resolve;wakeMedia=resolve;});
+            try {await race(Promise.race([wait(ms),mediaEvent]));}
+            finally {if(wakeMedia===wake)wakeMedia=null;}
+        };
+        const popupKey=`cx_video_quiz:${scope}:${entry.id}:${run.expectedTab || 'current'}:${task.number || 1}`;
+        task.videoQuizzes=get(popupKey,[]);
+        if(!Array.isArray(task.videoQuizzes))task.videoQuizzes=[];
+        let rewatchGrant=null;
+        const quizHandler=isAudio?{handle:async()=>false,close(){}}:createCourseVideoQuizHandler(video,task.videoQuizzes,{
+            settings:{...settings,diagnosticTaskId,videoQuizAttempts:run.videoQuizAttempts,videoQuizRandom:run.videoQuizRandom},signal,now,confirmMs:limits.videoQuizConfirmMs,
+            guard:()=>{guard();if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');},
+            wake:()=>wakeMedia?.(),wait:waitForMedia,playingCount:()=>playingEventCount,
+            status:message=>emit(message,'course-video-quiz'),
+            save:()=>{set(popupKey,task.videoQuizzes);save();},
+            font:ensureFontDecoded,solve:(snapshot,config,status)=>solveQuestionBatches(snapshot,config,status,{retryTransient:true,
+                onProgress:result=>{guard();ctl.output({version:ASSISTANT_VERSION,schemaVersion:snapshot.schemaVersion,questions:snapshot.questions,media:snapshot.media,total:snapshot.questions.length,...result,model:config.model});}}),
+            prefill:prefillChecked,submitting:value=>{context.submitting=value;task.videoQuizUnconfirmed=value;},
+            waiting:value=>{
+                if(value)suspendSpeed();
+                if(value&&quizWaitingStartedAt===null){quizWaitingStartedAt=now();syncVideoWaitBudget();pausePacing();}
+                if(!value&&quizWaitingStartedAt!==null){quizWaitingStartedAt=null;syncVideoWaitBudget();if(foregroundWaitingStartedAt===null&&manualWaitingStartedAt===null)resumePacing();}
+            },
+            rewatch:record=>{
+                const history=record.history.at(-1);if(!history?.wrong||history.rewatchGranted)return;
+                const from=Number.isFinite(history.beforeSeconds)?history.beforeSeconds:pendingSeek?.anchor.seconds??trustedSample.seconds;
+                history.rewatchGranted=true;rewatchGrant={record,attempt:record.attempts,from,issuedAt:videoBudgetNow()};
+                // 原生回退事件可能先于结果 DOM 到达；确认判错后只给该轮一次额度。
+                if(!pendingSeek&&Number.isFinite(video.currentTime)&&video.currentTime<=from&&!video.seeking&&video.readyState>=2){
+                    startRequiredReplay(rewatchGrant,snapshot('rewatch'));rewatchGrant=null;
+                }
+            }
+        });
+        const handleVideoQuiz=async()=>{
+            if(!run.videoQuizAuto)return false;
+            const handled=await quizHandler.handle();
+            if(requiredReplay?.record.phase==='passed')finishRequiredReplay(videoBudgetNow());
+            return handled;
+        };
+        const enterForegroundWait=()=>{
+            const policy=courseVideoForegroundPolicy(video);
+            if(policy.required){task.foregroundState.required=true;task.foregroundState.evidence=policy.evidence;}
+            const state=courseOwnerForegroundState(owner);
+            if(courseForcePlaybackEnabled()||!task.foregroundState.required || state.visible&&state.focused)return false;
+            if(foregroundWaitingStartedAt===null){
+                suspendSpeed();foregroundWaitingStartedAt=now();task.foregroundState.waitCount++;task.foregroundState.waiting=true;
+                syncVideoWaitBudget();pausePacing();
+            }
+            if(!video.paused&&!video.ended){foregroundPausePending=true;policyPauseExpected=true;video.pause();}
+            return true;
+        };
+        const onForegroundChange=()=>{if(!run.cancelled&&!context.skipped){enterForegroundWait();wakeMedia?.();}};
+        const finishForegroundWait=()=>{
+            if(foregroundWaitingStartedAt===null)return;
+            const elapsed=Math.max(0,now()-foregroundWaitingStartedAt);
+            task.foregroundState.waitMs+=elapsed;task.foregroundState.waiting=false;foregroundWaitingStartedAt=null;syncVideoWaitBudget();
+            if(pendingSeek)pendingSeek.stableSince=null;
+            if(manualWaitingStartedAt===null&&quizWaitingStartedAt===null)resumePacing();
+        };
+        const waitForVideoForeground=async()=>{
+            await handleVideoQuiz();
+            try {
+                while(enterForegroundWait()){
+                    await handleVideoQuiz();guard();
+                    if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
+                    emit('本任务要求前台观看，等待返回课程页','course-foreground');
+                    await waitForMedia();
+                }
+            } finally {finishForegroundWait();}
+        };
+        const waitForManualPlayback=async()=>{
+            suspendSpeed();
+            if(manualWaitingStartedAt===null){
+                manualWaitingStartedAt=now();task.pauseState.waitCount++;task.pauseState.waiting=true;
+                task.pauseState.reason=pauseControl.scriptPaused?'已通过脚本暂停，点击继续':pauseControl.recoveryBlocked?'连续恢复无效，请返回课程页手动播放':'已手动暂停，请手动播放后继续';
+                task.backgroundState.category=pauseControl.recoveryBlocked?'recovery-blocked':'manual';task.backgroundState.reason=task.pauseState.reason;
+                syncVideoWaitBudget();pausePacing();
+            }
+            try {
+                while((video.paused||pauseControl.scriptPaused)&&!video.ended){
+                    if(!pauseControl.scriptPaused&&(pauseControl.resumeRequested||courseForcePlaybackEnabled()&&!pauseControl.manualPaused&&!pauseControl.recoveryBlocked))break;
+                    await handleVideoQuiz();guard();await waitForVideoForeground();
+                    if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
+                    if(video.error)throw new Error(`视频加载/播放失败（错误 ${video.error.code}）`);
+                    emit(pauseControl.scriptPaused?`${mediaLabel}已暂停，点击脚本“继续”`:`${mediaLabel}已暂停，等待你手动播放后继续`,'course-paused');await waitForMedia();
+                }
+                foregroundPausePending=false;pauseControl.manualPaused=false;pauseControl.manualIntentUntil=0;
+                task.backgroundState.category='playing';task.backgroundState.reason=null;
+            } finally {
+                if(manualWaitingStartedAt!==null)task.pauseState.waitMs+=Math.max(0,now()-manualWaitingStartedAt);
+                manualWaitingStartedAt=null;task.pauseState.waiting=false;syncVideoWaitBudget();
+                if(foregroundWaitingStartedAt===null&&quizWaitingStartedAt===null)resumePacing();
+            }
+        };
+        const onPlayerInput=event=>{
+            if(!context.skipped&&!run.cancelled)courseTrackPauseInput(event,video,pauseControl,now(),limits.videoManualPauseIntentMs);
+        };
+        const pauseDocuments=[...new Set([owner,video.ownerDocument])];
+        for(const doc of pauseDocuments)for(const type of ['pointerdown','click','keydown'])doc.addEventListener(type,onPlayerInput,true);
+        const releaseProtection=backgroundPlaybackGuard?.activate({video,
+            isPaused:()=>pauseControl.scriptPaused||video.paused,
+            canToggle:()=>!context.submitting&&quizWaitingStartedAt===null&&!courseVideoQuizCandidate(video),
+            wake:()=>wakeMedia?.(),
+            settingsChanged:()=>{
+                if(courseForcePlaybackEnabled()&&!pauseControl.scriptPaused){pauseControl.manualPaused=false;pauseControl.recoveryBlocked=false;pauseControl.manualIntentUntil=0;}
+                if(courseForcePlaybackEnabled())finishForegroundWait();
+                wakeMedia?.();
+            },
+            togglePause:()=>{
+                guard();
+                if(pauseControl.scriptPaused||video.paused){
+                    pauseControl.scriptPaused=false;pauseControl.manualPaused=false;pauseControl.recoveryBlocked=false;
+                    pauseControl.resumeRequested=true;pauseControl.manualIntentUntil=0;pauseControl.pausedAt=now()-500;
+                    task.unstableResumes=0;
+                } else {pauseControl.scriptPaused=true;policyPauseExpected=true;video.pause();}
+                wakeMedia?.();
+            },
+            canProtect:()=>{
+                if(!isCurrent()||run.cancelled||context!==run.chapter||context.skipped||context.submitting||run.resting
+                    ||fatalError||pendingSeek||video.seeking||video.error||video.readyState<2||pauseControl.scriptPaused||pauseControl.manualPaused||pauseControl.recoveryBlocked||courseManualPausePending(pauseControl,now())
+                    ||manualWaitingStartedAt!==null||foregroundWaitingStartedAt!==null||quizWaitingStartedAt!==null
+                    ||!courseForcePlaybackEnabled()||courseVideoQuizCandidate(video))return false;
+                guard();return courseFrameTree(owner).documents.includes(video.ownerDocument);
+            },onSuppressed:()=>{task.backgroundState.interceptedMouseouts++;}})||(()=>{});
+        run.releaseVideoProtection=releaseProtection;
+        const eventTypes=['pause','playing','waiting','stalled','error','ended','timeupdate','seeking','seeked','canplay','loadeddata','ratechange','loadstart','emptied'];
+        for(const type of eventTypes)video.addEventListener(type,onMediaEvent);
+        owner.addEventListener('visibilitychange',onForegroundChange);
+        owner.defaultView.addEventListener('blur',onForegroundChange);
+        owner.defaultView.addEventListener('focus',onForegroundChange);
+        try {
+            const videoUntil=async(test,message)=>{
+                const end=videoBudgetNow()+limits.videoLoadMs;
+                while(true){
+                    guard();await waitForVideoForeground();
+                    const value=test();if(value)return value;
+                    if(videoBudgetNow()>=end)throw courseTimeoutError(message);
+                    await waitForMedia();
+                }
+            };
+            const startPlayback=async(recovery=false)=>{
+                guard();
+                await waitForVideoForeground();
+                try {
+                    video.muted=run.muteVideo;
+                    const startDeadline=videoBudgetNow()+limits.videoLoadMs,playingAtStart=playingEventCount;
+                    let lastAttemptAt=-Infinity,playError=null,foregroundWaitCount=task.foregroundState.waitCount;
+                    while(true){
+                        guard();await waitForVideoForeground();
+                        if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
+                        if(video.error)throw new Error(`视频加载/播放失败（错误 ${video.error.code}）`);
+                        if(recovery){
+                            observe(snapshot('recovery-review'),true);if(fatalError)throw fatalError;
+                            if(pendingSeek){await waitForMedia();continue;}
+                        }
+                        // 明确手动暂停交给人工等待；未知中断可有限重试，浏览器拒绝不能绕过。
+                        if(pauseControl.scriptPaused||pauseControl.manualPaused){await waitForManualPlayback();continue;}
+                        if(pauseControl.manualPaused&&video.paused&&(!playError||playError.name==='AbortError'))break;
+                        if(playError?.name==='AbortError'&&(task.foregroundState.waitCount>foregroundWaitCount
+                            ||!pauseControl.manualPaused))playError=null;
+                        if(playError)throw playError;
+                        // 已收到真正开始播放的事件，随后暂停交给人工暂停流程，不能抢播。
+                        if(playingEventCount>playingAtStart||video.ended||!video.paused&&video.readyState>=2)break;
+                        if(recovery&&task.unstableResumes>=limits.maxResumes){
+                            if(courseForcePlaybackEnabled())throw courseTimeoutError('视频连续恢复无效，已结束本次恢复');
+                            pauseControl.recoveryBlocked=true;return;
+                        }
+                        if(videoBudgetNow()>=startDeadline)throw courseTimeoutError('视频启动超时，播放入口重试后仍未开始播放');
+                        const retryButton=playRequestPending&&video.paused?courseVideoStartButton(video):null;
+                        if(video.paused&&(!playRequestPending||retryButton)&&videoBudgetNow()-lastAttemptAt>=(recovery?(courseForcePlaybackEnabled()?500:limits.resumeMs):limits.videoStartRetryMs)
+                            &&(!recovery||now()-pauseControl.lastAttemptAt>=(courseForcePlaybackEnabled()?500:limits.resumeMs))) {
+                            lastAttemptAt=videoBudgetNow();pauseControl.lastAttemptAt=now();foregroundWaitCount=task.foregroundState.waitCount;
+                            task.startAttempts=(task.startAttempts||0)+1;
+                            if(recovery){
+                                if(task.unstableResumes===0)resumeProgress=0;
+                                task.resumes++;task.unstableResumes++;task.backgroundState.recoveryAttempts++;task.backgroundState.category='recovering';
+                            }
+                            // 原生入口尚未响应时重试点击，复用正在等待的播放请求及取消监听。
+                            if(retryButton)retryButton.click();
+                            else {
+                                playRequestPending=true;
+                                requestCourseVideoPlayback(video,signal,limits.videoLoadMs,taskNow).then(()=>{
+                                    if(signal.aborted||run.cancelled||pauseControl.scriptPaused)video.pause();
+                                },error=>{playError=error;}).finally(()=>{playRequestPending=false;wakeMedia?.();});
+                            }
+                            if(playingEventCount>playingAtStart||video.ended||!video.paused&&video.readyState>=2)continue;
+                        }
+                        await verificationReady();
+                        emit(video.paused?`${mediaLabel}尚未开始播放，等待启动重试…`:`已请求播放，正在等待${mediaLabel}加载…`,'course-video-start');
+                        await waitForMedia();
+                    }
+                    guard();
+                } catch(error) {
+                    if(context.skipped || run.cancelled)throw error;
+                    throw Object.assign(new Error(error.name==='NotAllowedError'?'浏览器阻止自动播放，请手动启用播放后重新开始':`${mediaLabel}无法启动：${error.message}`),{code:error.code});
+                }
+            };
+            if(releaseProtection.settled)await race(releaseProtection.settled);
+            if(run.videoDelay.enabled&&run.videoDelayUntil!==null){
+                const deadline=run.videoDelayUntil;
+                const manualStart=event=>{if(courseVideoPauseInput(event,video))pauseControl.resumeRequested=true;};
+                step.skipWait=()=>{pauseControl.resumeRequested=true;wakeMedia?.();};
+                video.ownerDocument.addEventListener('pointerdown',manualStart,true);video.ownerDocument.addEventListener('keydown',manualStart,true);
+                pausePacing();
+                try {
+                    while(now()<deadline&&!pauseControl.resumeRequested){
+                        guard();await waitForVideoForeground();
+                        if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
+                        if(!video.paused){policyPauseExpected=true;video.pause();}
+                        emit(`下一段${mediaLabel}将在 ${Math.ceil(Math.max(0,deadline-now())/1000)} 秒后播放`,'course-video-delay');
+                        await waitForMedia(Math.min(limits.pollMs,Math.max(1,deadline-now())));
+                    }
+                    run.videoDelayUntil=null;save();
+                } finally {
+                    step.skipWait=null;
+                    video.ownerDocument.removeEventListener('pointerdown',manualStart,true);video.ownerDocument.removeEventListener('keydown',manualStart,true);resumePacing();
+                }
+            }
+            if(pauseControl.scriptPaused)await waitForManualPlayback();
+            pauseControl.resumeRequested=false;
+            if(video.paused)await startPlayback();
+            if(video.paused&&!video.ended&&pauseControl.manualPaused)await waitForManualPlayback();
+            emit(`已启动${mediaLabel}，正在读取时长…`,'course-video');
+            await videoUntil(()=>Number.isFinite(video.duration)&&video.duration>0,`${mediaLabel}时长无法读取或仍在加载`);
+            task.durationSeconds=Number(video.duration);lastMotionAt=videoBudgetNow();
+            while(true) {
+                guard();
+                if (!video.isConnected) throw new Error('视频节点已替换，已停止');
+                await waitForVideoForeground();
+                await handleVideoQuiz();
+                if(pauseControl.scriptPaused||pauseControl.manualPaused){await waitForManualPlayback();continue;}
+                collectVideoInfo();
+                if(!courseFrameTree(owner).documents.includes(video.ownerDocument)) throw new Error('视频页面已切换，已停止');
+                video.muted=run.muteVideo;
+                if (video.error) throw new Error(`视频加载/播放失败（错误 ${video.error.code}）`);
+                if(video.paused&&!foregroundPausePending&&courseManualPausePending(pauseControl,now()))pauseControl.manualPaused=true;
+                const wasPending=Boolean(pendingSeek),currentSample=snapshot('poll');observe(currentSample,true);
+                if(fatalError)throw fatalError;
+                // 先完成位置判定，再处理当前结束状态；后台晚唤醒不能把已正常结束的重播判为超时。
+                if(pendingSeek){
+                    if(video.paused){pauseControl.recoveryBlocked ||= task.unstableResumes>=limits.maxResumes;}
+                    if(video.paused&&(pauseControl.manualPaused||!courseForcePlaybackEnabled()&&pauseControl.recoveryBlocked))await waitForManualPlayback();
+                    else await waitForMedia();
+                    continue;
+                }
+                for(const quiz of task.videoQuizzes){
+                    if(quiz.phase==='replay-wait'&&quiz.rewatch&&video.currentTime>quiz.rewatch.from+limits.videoProgressEpsilonSeconds
+                        &&!video.paused&&!courseVideoQuizCandidate(video)){
+                        quiz.phase='passed';quiz.gateResult='回看后平台允许继续';
+                        if(requiredReplay?.record===quiz)finishRequiredReplay(currentSample.budgetAt);
+                        set(popupKey,task.videoQuizzes);save();
+                    }
+                }
+                if(video.ended){await handleVideoQuiz();guard();recordReplay(currentSample,'ended');break;}
+                if(requiredReplay&&currentSample.budgetAt>=requiredReplay.deadline)throw courseTimeoutError('视频弹题要求回看，长时间未恢复正常播放');
+                if(replay&&currentSample.budgetAt>=replayDeadline(currentSample.budgetAt)){recordReplay(currentSample,'timeout');throw courseTimeoutError('视频反复回退，长时间没有新增播放进展');}
+                if(!video.ended&&video.paused){
+                    // 未收到 pause 事件时也回读可信输入意图；不能因后台事件排队而抢播。
+                    if(courseManualPausePending(pauseControl,now())&&!foregroundPausePending)pauseControl.manualPaused=true;
+                    pauseControl.recoveryBlocked ||= task.unstableResumes>=limits.maxResumes;
+                    if(pauseControl.manualPaused){await waitForManualPlayback();continue;}
+                    if(courseForcePlaybackEnabled()){
+                        if(pauseControl.recoveryBlocked)throw courseTimeoutError('视频连续恢复无效，已结束本次恢复');
+                    } else if(pauseControl.manualPaused||pauseControl.recoveryBlocked){await waitForManualPlayback();continue;}
+                    if(videoBudgetNow()-lastMotionAt>=limits.stallMs)throw courseTimeoutError(`${mediaLabel}进度长时间没有变化，可能正在缓冲或暂停`);
+                    task.backgroundState.category='unknown';task.backgroundState.reason=courseForcePlaybackEnabled()?'强制连续播放：暂停后有限恢复':'暂停来源未确认，按旧版规则有限恢复';
+                    pauseControl.pausedAt??=now();
+                    const retryDelay=courseForcePlaybackEnabled()?500:limits.resumeMs;
+                    if(video.readyState>=2&&now()-pauseControl.pausedAt>=(courseForcePlaybackEnabled()?500:0)&&now()-pauseControl.lastAttemptAt>=retryDelay){
+                        pauseControl.resumeRequested=false;
+                        emit(`${mediaLabel}暂停，正在尝试恢复播放`,'course-video');await startPlayback(true);
+                    }else await waitForMedia();
+                    continue;
+                }
+                foregroundPausePending=false;task.backgroundState.category='playing';task.backgroundState.reason=null;
+                // 复用已通过弹题、前台、定位和媒体检查的播放入口；不在人工等待期间操作菜单。
+                if(video.readyState>=2&&!isAudio&&!courseVideoQuizCandidate(video))task.speedState=courseApplyVideoSpeed(video,speedAttempts,
+                    {enabled:run.speedEnabled&&!sampling,disabledReason:sampling&&run.speedEnabled?'recognition-enabled':'switch-off',now,readyMs:limits.speedReadyMs,confirmMs:limits.speedConfirmMs,generation:speedGeneration});
+                // 定位位移不刷新停滞时间。先给一次普通媒体采样机会，随后必检原停滞计时；
+                // 连续定位也不能反复续期，只有等待期间的真实普通播放进展能避免超时。
+                if(wasPending&&!video.ended){
+                    await waitForMedia();
+                    if(fatalError)throw fatalError;
+                    // 等待期间可能已结束；回到统一入口复查位置，再处理完成，不能先报停滞。
+                    if(video.ended)continue;
+                    if(videoBudgetNow()-lastMotionAt>=limits.stallMs)throw courseTimeoutError('视频进度长时间没有变化，可能正在缓冲或暂停');
+                    continue;
+                }
+                if (videoBudgetNow()-lastMotionAt>=limits.stallMs) throw courseTimeoutError(`${mediaLabel}进度长时间没有变化，可能正在缓冲或暂停`);
+                const remaining=Math.max(0,video.duration-video.currentTime);
+                emit(`第 ${run.chapterIndex+1}/${queue.length} 章：${mediaLabel} ${Math.floor(video.currentTime)}/${Math.floor(video.duration)} 秒，剩余约 ${Math.ceil(remaining)} 秒`,'course-video');
+                await waitForMedia();
+            }
+            if(isAudio)await until(()=>courseTaskComplete(video)===true,limits.completionMs,'音频已播放结束，平台尚未确认任务完成');
+            else await taskDone(video);
+            if(settings.videoInfoEnabled&&!isAudio){
+                collectVideoInfo(true);videoInfo.observe(video,{force:true});
+                emit('视频已结束，正在整理已采样的画面信息…','course-video');await race(videoInfo.flush());guard();
+            }
+            task.status='done';task.endedAt=now();report.videos++;
+            if(run.videoDelay.enabled){
+                const cfg=run.videoDelay,seconds=cfg.mode==='random'?cfg.minSeconds+Math.floor(Math.random()*(cfg.maxSeconds-cfg.minSeconds+1)):cfg.fixedSeconds;
+                run.videoDelayUntil=now()+seconds*1000;save();
+            }
+        } finally {
+            suspendSpeed();
+            releaseProtection();if(run.releaseVideoProtection===releaseProtection)run.releaseVideoProtection=null;
+            for(const doc of pauseDocuments)for(const type of ['pointerdown','click','keydown'])doc.removeEventListener(type,onPlayerInput,true);
+            quizHandler.close();videoInfo.close();
+            task.playbackState=snapshot('snapshot');
+            for(const type of eventTypes)video.removeEventListener(type,onMediaEvent);
+            owner.removeEventListener('visibilitychange',onForegroundChange);
+            owner.defaultView.removeEventListener('blur',onForegroundChange);
+            owner.defaultView.removeEventListener('focus',onForegroundChange);
+            finishForegroundWait();if(task.status==='done'||task.status==='already')run.activeVideo=null;
+        }
+    }
+
+    // 速课 / 微课按页处理音频。
+    async function playCourseAudioSlides({run,context,stepGuard,owner,now,limits,race,emit,wait,report,until,settings,verificationReady,taskNow,queue,save}, container, task, scopeDoc, audios) {
+        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
+        if((run.skipLearned||run.retrying)&&courseTaskComplete(container)===true){task.status='already';return;}
+        const wrappers=new Set(audios.map(audio=>audio.closest('.swiper-slide')?.parentElement||null));
+        if(wrappers.size!==1)throw new Error('音频任务包含多个无法唯一确认的播放区域，请手动处理');
+        const [wrapper]=wrappers;
+        const carousel=wrapper?.closest('.swiper,.swiper-container');
+        const viewport=carousel||wrapper?.parentElement;
+        const scopeURL=pageURL(scopeDoc);
+        const nativeMicroCourse=isCourseStudyOrigin(scopeURL?.origin)&&/^\/ananas\/modules\/zt\/microCourse(?:\/|$)/i.test(scopeURL.pathname);
+        const attachmentScope=container.ownerDocument===scopeDoc?container:nativeMicroCourse?scopeDoc.body:null;
+        const selector='.swiper-slide:not(.swiper-slide-duplicate)';
+        const slides=()=>wrapper?[...wrapper.children].filter(node=>node.matches(selector)):[];
+        const total=slides().length;
+        const ensureCurrent=()=>{
+            guard();
+            if(!container.isConnected||!courseFrameTree(owner).documents.includes(scopeDoc)
+                ||wrapper&&(!wrapper.isConnected||slides().length!==total))throw new Error('音频任务页面或页数已变化，请人工确认');
+        };
+        const activeIndex=()=>{
+            const list=slides();
+            const marked=list.filter(node=>node.classList.contains('swiper-slide-active')&&courseElementVisible(node));
+            if(marked.length)return marked.length===1?list.indexOf(marked[0]):-1;
+            const visible=list.filter(courseElementVisible);
+            if(visible.length===1)return list.indexOf(visible[0]);
+            if(!viewport)return -1;
+            // 幻灯片和视口始终同属音频文档。
+            const box=viewport.getBoundingClientRect();
+            if(box.width<=0||box.height<=0)return -1;
+            const x=box.left+box.width/2,y=box.top+box.height/2;
+            const centered=visible.filter(node=>{
+                const rect=node.getBoundingClientRect();
+                return rect.left<=x&&rect.right>x&&rect.top<=y&&rect.bottom>y;
+            });
+            return centered.length===1?list.indexOf(centered[0]):-1;
+        };
+        const findControls=scope=>[...(scope?.querySelectorAll('.swiper-button-next,a.next,button.next,[role="button"].next')||[])]
+            .filter(node=>courseElementVisible(node)&&!node.closest('.swiper-slide')
+                && (!node.closest('.swiper,.swiper-container')||node.closest('.swiper,.swiper-container')===carousel));
+        const advance=async(index)=>{
+            ensureCurrent();
+            if(activeIndex()!==index)throw new Error('音频所在页已变化，请人工确认');
+            const local=findControls(viewport!==scopeDoc.body?viewport:null);
+            const uniqueAttachment=attachmentScope&&[...attachmentScope.querySelectorAll(selector)].every(slide=>slide.parentElement===wrapper);
+            const candidates=local.length?local:uniqueAttachment?findControls(attachmentScope):[];
+            const [control]=candidates;
+            if(candidates.length!==1||control.matches(':disabled,[disabled],[aria-disabled="true"],.disabled,.swiper-button-disabled'))
+                throw new Error('无法唯一确认当前音频幻灯片的下一页控件');
+            control.click();
+            await until(()=>{
+                ensureCurrent();
+                const active=activeIndex();
+                if(active>index+1)throw new Error('音频幻灯片跳到了其他页，请人工确认');
+                return active===index+1;
+            },limits.loadMs,'音频任务无法确认已切换到下一页');
+            await race(wait(limits.slideMs));
+        };
+        task.startSeconds=0;task.resumes=0;task.pauseCount=0;task.progress=0;
+        const playOne=async(audio,label,index)=>{
+            const check=()=>{
+                ensureCurrent();
+                if(!audio.isConnected||courseTaskContainer(audio)!==container||wrapper&&activeIndex()!==index)
+                    throw new Error('当前播放的音频或幻灯片已变化，请人工确认');
+                if(audio.error)throw new Error(`${label}加载或播放失败（错误 ${audio.error.code}）`);
+            };
+            await verificationReady();check();
+            if(audio.ended)return;
+            run.activeVideo=audio;
+            try {
+                audio.muted=run.muteVideo;
+                if(audio.paused&&courseVideoForegroundPolicy(audio).required) {
+                    emit('该音频要求在前台播放，请返回课程页面','course-paused');
+                    await until(()=>{
+                        check();
+                        const {visible,focused}=courseOwnerForegroundState(owner);
+                        return visible&&focused;
+                    },limits.loadMs,'未返回前台，音频未开始播放');
+                }
+                if(audio.paused)await race(requestCourseVideoPlayback(audio,signal,limits.videoLoadMs,now));
+                let lastTime=Number(audio.currentTime),lastMotion=taskNow();
+                const duration=Number.isFinite(audio.duration)?audio.duration:0;
+                const deadline=taskNow()+duration*1000+120000;
+                while(!audio.ended) {
+                    check();
+                    const seconds=Number(audio.currentTime),time=taskNow();
+                    if(seconds>lastTime)lastMotion=time;
+                    lastTime=seconds;
+                    if(time-lastMotion>=limits.stallMs)throw courseTimeoutError(`${label}进度长时间没有变化`);
+                    if(time>=deadline)throw courseTimeoutError(`${label}播放超时`);
+                    emit(audio.paused?`${label}已暂停，等待继续播放`:`第 ${run.chapterIndex+1}/${queue.length} 章：${label} ${Math.floor(seconds)}/${Math.floor(duration)} 秒`,'course-video');
+                    await race(wait(limits.pollMs));
+                }
+                check();
+            } finally {
+                if(run.activeVideo===audio){
+                    if(!audio.ended&&!audio.paused)audio.pause();
+                    run.activeVideo=null;
+                }
+            }
+        };
+        if(!wrapper) {
+            for(let index=0;index<audios.length;index++) {
+                await playOne(audios[index],`音频 ${index+1}/${audios.length}`);
+                task.progress=index+1;
+            }
+        } else {
+            let firstIndex;
+            await until(()=>{ensureCurrent();firstIndex=activeIndex();return firstIndex>=0;},limits.loadMs,'无法确认音频幻灯片的当前页');
+            for(let index=firstIndex;index<total;index++) {
+                ensureCurrent();
+                if(activeIndex()!==index)throw new Error('音频所在页已变化，请人工确认');
+                const slide=slides()[index];
+                const pageAudios=[...slide.querySelectorAll('audio')].filter(audio=>courseAudioTaskContainer(audio)===container);
+                for(const audio of pageAudios)await playOne(audio,`音频 ${index+1}/${total} 页`,index);
+                task.progress=index+1;
+                if(index+1<total)await advance(index);
+            }
+        }
+        await until(()=>{ensureCurrent();return courseTaskComplete(container)===true;},limits.completionMs,'音频已播放结束，平台尚未确认任务完成');
+        task.status='done';task.endedAt=now();report.videos++;
+        if(run.videoDelay.enabled){
+            const cfg=run.videoDelay,seconds=cfg.mode==='random'?cfg.minSeconds+Math.floor(Math.random()*(cfg.maxSeconds-cfg.minSeconds+1)):cfg.fixedSeconds;
+            run.videoDelayUntil=now()+seconds*1000;save();
+        }
+    }
+    async function readCourseDocument({run,context,stepGuard,owner,now,limits,race,emit,wait,report,until,settings}, reader, task) {
+        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
+        if((run.skipLearned||run.retrying) && courseTaskComplete(reader.node)===true){task.status='already';return;}
+        const materialIdentity=chapterContextIdentity(owner)?.id;
+        const collectDocumentInfo=()=>{
+            if(!settings.videoInfoEnabled)return;
+            try {captureCurrentCourseContext(owner,{reader,expectedIdentity:materialIdentity});}
+            catch {task.infoStatus='当前课件文字无法读取，正常阅读继续';}
+        };
+        collectDocumentInfo();
+        const readingDeadline=now()+limits.documentMs;
+        if(reader.kind==='remote-scroll' || reader.kind==='scroll') {
+            const remote=reader.kind==='remote-scroll',contentRoot=reader.contentRoot||reader.node;
+            let previousTargets=[],signature='',stable=0,stableSince=null,confirmationSince=null;
+            let unavailableSince=null,lastProgress=now(),lastPosition='',fallbackPasses=0;
+            task.bottomCorrections=0;task.fallbackPasses=0;
+            const ensureCurrent=()=>{
+                guard();
+                if(!reader.node.isConnected || !courseFrameTree(owner).documents.includes(reader.doc))throw new Error('资料页面已切换，已停止');
+            };
+            const inspect=async op=>{
+                ensureCurrent();
+                collectDocumentInfo();
+                if(now()>=readingDeadline)throw courseTimeoutError('PPT 滚动阅读超时，请人工检查');
+                let states,targetsChanged=false;
+                if(remote) {
+                    const state=await race(reader.request(op,signal,Math.min(limits.loadMs,Math.max(1,readingDeadline-now()))));
+                    ensureCurrent();
+                    if(state.canBottom!==true)throw new Error('阅读器版本未同步，请更新脚本并刷新整个课程页');
+                    states=[state];
+                } else {
+                    const targets=reader.targets();
+                    targetsChanged=targets.length!==previousTargets.length || targets.some((node,i)=>node!==previousTargets[i]);
+                    previousTargets=targets;
+                    states=targets.map(target=>{
+                        if(op==='bottom')courseScrollToBottom(target);
+                        else if(op==='top')courseDocumentScrollTo(target,0);
+                        else if(op==='scan')courseDocumentScrollTo(target,Math.min(Math.max(0,target.scrollHeight-target.clientHeight),target.scrollTop+Math.max(1,Math.floor(target.clientHeight*0.9))));
+                        return courseDocumentScrollState(target,contentRoot);
+                    });
+                }
+                if(states.some(state=>!['top','height','total'].every(k=>Number.isFinite(state[k])&&state[k]>=0)))throw new Error('资料滚动尺寸无法读取');
+                const loaded=states.length>0 && states.every(state=>state.loaded&&state.height>0);
+                const bottom=loaded && states.every(state=>Math.abs(Math.max(0,state.total-state.height)-state.top)<=1);
+                const nextSignature=JSON.stringify(states.map(state=>[state.targetId||'',state.height,state.total,state.imageCount]));
+                const changed=targetsChanged||nextSignature!==signature;
+                if(changed)signature=nextSignature;
+                const position=JSON.stringify(states.map(state=>state.top));
+                if(changed || position!==lastPosition){lastProgress=now();lastPosition=position;}
+                const first=states[0];
+                task.documentState=first?{top:first.top,height:first.height,total:first.total,
+                    distance:Math.max(...states.map(state=>Math.abs(Math.max(0,state.total-state.height)-state.top))),
+                    imageCount:first.imageCount,pendingImages:first.pendingImages}:null;
+                return {loaded,bottom,changed,pending:states.some(state=>state.pendingImages>0)};
+            };
+            const reset=()=>{stable=0;stableSince=null;confirmationSince=null;};
+            let state=await inspect('read');
+            while(true) {
+                ensureCurrent();
+                if(!state.loaded) {
+                    reset();unavailableSince??=now();
+                    if(now()-unavailableSince>=limits.loadMs)throw courseTimeoutError('PPT 图片或阅读区域仍在加载，无法确认阅读区域');
+                } else {
+                    unavailableSince=null;
+                    task.bottomCorrections++;state=await inspect('bottom');
+                    if(state.changed || !state.bottom || !state.loaded)reset();
+                    if(state.bottom) {
+                        stableSince??=now();stable++;
+                        if(stable>=limits.documentBottomSamples && now()-stableSince>=limits.documentStableMs) {
+                            if(state.pending) {
+                                if(fallbackPasses>=limits.documentFallbackPasses)throw courseTimeoutError('PPT 快速遍历后仍有图片未加载，无法确认阅读完成');
+                                task.fallbackPasses=++fallbackPasses;reset();
+                                emit(`正在补载第 ${task.number||1} 份 PPT…`,'course-document');
+                                state=await inspect('top');
+                                while(!state.bottom || !state.loaded) {
+                                    await wait(limits.documentFallbackStepMs);state=await inspect('scan');
+                                    if(now()-lastProgress>=limits.loadMs)throw courseTimeoutError('资料滚动没有响应或图片仍未加载');
+                                }
+                                // 最后一页的懒加载也需要一个真实等待间隔。
+                                await wait(limits.documentCheckMs);state=await inspect('read');continue;
+                            }
+                            if(courseTaskComplete(reader.node)===true) {
+                                task.status='done';task.reader=reader.kind;report.documents++;return;
+                            }
+                            confirmationSince??=now();
+                            if(now()-confirmationSince>=limits.completionMs)throw courseTimeoutError('PPT 已确认到最底部，但平台尚未确认任务完成');
+                        }
+                    } else if(now()-lastProgress>=limits.loadMs)throw courseTimeoutError('资料滚动没有响应，无法确认到达底部');
+                }
+                emit(`正在确认第 ${task.number||1} 份 PPT 的底部与完成状态…`,'course-document');
+                await wait(limits.documentCheckMs);state=await inspect('read');
+                // read 捕捉等待期间的布局变化，不能让紧随其后的 bottom 覆盖该变化。
+                if(state.changed || !state.bottom || !state.loaded)reset();
+            }
+        }
+        const last=reader.last();
+        if (reader.current()<reader.total && last && courseElementVisible(last) && !last.disabled) {guard();last.click();}
+        else {
+            while(reader.current()<reader.total) {
+                guard();
+                if(now()>readingDeadline)throw courseTimeoutError('资料分页阅读超时，请人工检查');
+                const page=reader.current(),next=reader.next();
+                if(!Number.isInteger(page)||page<1||!next||!courseElementVisible(next)||next.disabled) throw new Error('资料缺少可确认的末页或下一页控件');
+                guard();next.click();
+                await until(()=>reader.current()>page,limits.loadMs,'资料翻页没有响应');await wait(limits.slideMs);
+            }
+        }
+        await until(()=>reader.current()===reader.total,limits.loadMs,'无法确认资料已到末页');
+        reader.node.scrollIntoView?.({block:'end'});await wait(limits.slideMs);
+        // 到末页只证明翻页，必须另外收到平台任务完成状态。
+        await until(()=>courseTaskComplete(reader.node)===true,limits.completionMs,'资料已到末页，但平台未确认任务完成');
+        task.status='done';task.totalPages=reader.total;report.documents++;
+    }
+    async function solveCourseQuiz({run,context,stepGuard,owner,now,limits,race,emit,wait,report,until,settings,verification,diagnosticTaskId,ctl,submissionReadbacks}, doc, task, chapter) {
+        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
+        const review=courseQuizReviewError;
+        const manualAnswer=(message,deferQuiz=false)=>Object.assign(new Error(message),{code:'COURSE_MANUAL_ANSWER_REQUIRED',deferQuiz});
+        const verificationPasses=verification.passes;
+        const homeworkRoot=doc.querySelector('.fanyaMarking_left');
+        const isHomework=Boolean(homeworkRoot);
+        const taskLabel=isHomework?'作业':'章节测验';
+        const complete=isHomework?courseHomeworkComplete(doc):courseQuizComplete(doc);
+        if (complete || courseTaskComplete(homeworkRoot||doc.querySelector('.CeYan,.singleQuesId,.TiMu,[data-quiz-status]')||doc.body)===true) {task.status='already';emit(`${taskLabel}已完成，跳过作答…`,'course-running');return;}
+        if(isHomework&&!run.homeworkAuto) {
+            task.status='manual-pending';task.reason='自动做作业已关闭，已跳过且未提交，需人工处理';
+            chapter.issues.push({number:null,reason:task.reason});
+            emit('自动做作业已关闭，跳过作业并继续…','course-running');return;
+        }
+        if(!isHomework&&!run.submit) {
+            task.status='manual-pending';task.reason='自动提交章节测验已关闭，已跳过且未提交，需人工处理';
+            chapter.issues.push({number:null,reason:task.reason});
+            emit('自动提交已关闭，跳过章节测验并继续…','course-running');
+            return;
+        }
+        context.stage='quiz-analysis';
+        emit('正在读取章节测验…','generating');await race(ensureFontDecoded(doc));guard();
+        const body=doc.body;
+        const checkQuiz=()=>{
+            guard();
+            if(verification.passes!==verificationPasses)throw courseVerificationWaitError();
+            if(!courseFrameTree(owner).documents.includes(doc)||doc.body!==body)throw new Error('测验页面已切换，已停止');
+        };
+        const runtime={taskId:diagnosticTaskId,checkCurrent:checkQuiz,signal};
+        const editorPending=graph=>[...graph.bindings.values()].some(binding=>binding.ueditor?.initializing);
+        let graph=parseQuestionGraph(doc);
+        if(editorPending(graph)) {
+            context.stage='quiz-editor';
+            emit('正在等待章节测验的答题编辑器就绪…','course-running');
+            const questions=graph.questions.map(question=>[question.id,question.type,question.question,question.options,graph.bindings.get(question.id).node]);
+            const pendingIds=[...graph.bindings].filter(([,binding])=>binding.ueditor?.initializing).map(([id])=>id);
+            let candidate;
+            try {
+                graph=await until(()=>{
+                    checkQuiz();
+                    const live=parseQuestionGraph(doc);
+                    if(live.questions.length!==questions.length||live.questions.some((q,index)=>{
+                        const [id,type,text,options,node]=questions[index];
+                        return q.id!==id||q.type!==type||q.question!==text||JSON.stringify(q.options)!==JSON.stringify(options)||live.bindings.get(q.id).node!==node;
+                    }))throw review('等待编辑器时测验题目已变化，请重新开始');
+                    if(editorPending(live)){candidate=null;return false;}
+                    if(pendingIds.some(id=>!live.bindings.get(id)?.ueditor?.valid))throw review('章节测验答题编辑器的绑定未能确认，请在当前页检查');
+                    if(candidate) {
+                        try {checkSnapshot(candidate);return live;}
+                        catch(error){if(!['CX-PAR-008','CX-CTL-006'].includes(error.cxCode||error.code))throw error;}
+                    }
+                    candidate=createQuestionSnapshot(live,{...runtime,doc});
+                    return false;
+                },limits.loadMs,'章节测验答题编辑器尚未就绪，请在当前页检查');
+            } catch(error) {
+                if(error.code==='COURSE_TIMEOUT')throw review(error.message,error);
+                throw error;
+            }
+        }
+        context.stage='quiz-analysis';
+        emit('正在分析章节测验…','generating');
+        const snapshot=extractQuestionSnapshot(doc,{},runtime,graph);
+        const checkPreparedQuiz=()=>{
+            guard();if(verification.passes!==verificationPasses)throw courseVerificationWaitError();
+            try {checkSnapshot(snapshot);}
+            catch(error){guard();throw review(`测验页面或作答控件已变化：${error.message}`,error);}
+        };
+        snapshot.courseContext=settings.videoInfoEnabled?captureCurrentCourseContext(owner):[];
+        const data={version:ASSISTANT_VERSION,schemaVersion:3,questions:snapshot.questions,media:snapshot.media,total:snapshot.questions.length};
+        ctl.output(data);
+        if(!data.questions.length) throw new Error(`${taskLabel}没有可提取的题目`);
+        const missingStems=data.questions.filter(q=>q.diagnostics.includes('缺少可读取题干'));
+        const missingStemReason=missingStems.length?`第 ${missingStems.map(q=>q.number).join('、')} 题缺少可读取题干` : '';
+        const known=data.questions.filter(q=>q.capabilities.analyze);
+        if(!known.length) {
+            chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:q.diagnostics.join('；')||'题型未适配'})));
+            throw manualAnswer(missingStemReason?`${missingStemReason}，测验未提交`:'测验题型尚未适配，无法自动填写',Boolean(missingStemReason));
+        }
+        if(!settings.key || !settings.model) {
+            chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:`${taskLabel}需要先配置模型和 API Key`})));
+            throw new Error(`${taskLabel}需要先配置模型和 API Key`);
+        }
+        let answers;
+        try { answers=await race(solveQuestionBatches(snapshot,{...settings,diagnosticTaskId,courseContext:snapshot.courseContext,signal},message=>emit(message,'generating'),
+            {retryTransient:true,onProgress:result=>{guard();ctl.output({...data,...result,model:settings.model});}})); }
+        catch(error) {guard();chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:`未完成分析：${error.message}`,code:normalizeCxError(error).code})));throw error;}
+        checkPreparedQuiz();
+        const payload={...data,...answers,model:settings.model};ctl.output(payload);
+        const byId=new Map(answers.answers.map(a=>[a.id,a])),units=questionAnswerSnapshot(snapshot).questions;
+        if(!units.length)throw review(`${taskLabel}缺少可核对的作答位置，未提交`);
+        const rememberPrefillDetails=summary=>{
+            for(const reason of summary.details) {
+                const number=/^第(\d+)题/.exec(reason)?.[1];
+                chapter.issues.push({number:number?Number(number):null,reason});
+            }
+        };
+        context.stage='quiz-prefill';
+        let summary;
+        try {
+            if(answers.answers.some(a=>a.answer.length)) {
+                emit('正在填写章节测验并核对原生答案…','generating');
+                summary=await race(prefillChecked(snapshot,answers.answers,{signal,recheckWrites:true,submitSyncedEditors:true}));
+            } else summary={filled:0,already:0,skipped:units.length,unverified:0,
+                details:answers.answers.map(a=>`第${a.number}题：${a.answerPolicy?.reason || a.reason || '需人工处理'}`)};
+        } catch(error) {
+            guard();if(verification.passes!==verificationPasses||error.code==='COURSE_VERIFICATION_WAIT')throw courseVerificationWaitError();
+            if(error.prefillSummary){ctl.output({...payload,prefill:error.prefillSummary});rememberPrefillDetails(error.prefillSummary);}
+            throw review(`章节测验填写中断：${error.message}，请在当前页核对`,error);
+        }
+        checkPreparedQuiz();ctl.output({...payload,prefill:summary});
+        const confirmedAnswers=summary.filled+summary.already;
+        const invalid=units.filter(q=>!questionCanAutoAnswer(q,byId.get(q.id)?.answerPolicy) || !questionPrefillAllowed(q) || !byId.get(q.id)?.answer?.length);
+        const writesNeedReview=summary.unverified||summary.requiresManualSave||!confirmedAnswers&&invalid.length<units.length;
+        if(!answers.analysisComplete) {
+            chapter.issues.push(...missingStems.map(q=>({number:q.number,reason:'缺少可读取题干'})));
+            chapter.issues.push(...answers.analysisFailures.map(item=>({number:units.find(q=>q.id===item.id)?.number || null,reason:`${item.reason}（${item.code}）`,code:item.code})));
+            rememberPrefillDetails(summary);
+            const message=`${missingStemReason||taskLabel+'有题目未完成分析'}，已核对 ${confirmedAnswers}/${units.length} 个作答位置，未提交`;
+            const questionFailures=answers.analysisFailures.length>0&&answers.analysisFailures.every(item=>
+                ['CX-PAR-004','CX-RES-001','CX-RES-002','CX-RES-003','CX-RES-004','CX-RES-005','CX-RES-006'].includes(item.code));
+            if(questionFailures)throw manualAnswer(message,true);
+            if(!confirmedAnswers&&!writesNeedReview&&answers.analysisFailures.length===units.length
+                && answers.analysisFailures.every(item=>item.code==='CX-NET-002')) {
+                context.stage='quiz-analysis';
+                throw courseTimeoutError(`${taskLabel}模型请求超时，未填写或提交`);
+            }
+            if(writesNeedReview)throw review(message);
+            const analysisFailure=answers.analysisFailures.find(item=>item.code!=='CX-RES-003');
+            if(analysisFailure||!answers.analysisFailures.length) {
+                context.stage='quiz-analysis';
+                throw review(message,analysisFailure?{cxCode:analysisFailure.code}:undefined);
+            }
+            throw manualAnswer(message);
+        }
+        if(invalid.length || summary.skipped || summary.unverified || confirmedAnswers!==units.length) {
+            chapter.issues.push(...invalid.map(q=>({number:q.number,reason:(byId.get(q.id)?.answerPolicy?.status!=='auto'?byId.get(q.id)?.answerPolicy?.reason:null) || byId.get(q.id)?.reason || q.diagnostics.join('；') || '无可靠答案或控件不可自动填写'})));
+            rememberPrefillDetails(summary);
+            if(missingStemReason)throw manualAnswer(`${missingStemReason}，已核对 ${confirmedAnswers}/${units.length} 个作答位置，未提交`,true);
+            const message=confirmedAnswers?`${taskLabel}已确认 ${confirmedAnswers}/${units.length} 个作答位置，仍需人工核对，未提交`:`${taskLabel}未确认写入答案，请在当前页核对`;
+            if(writesNeedReview)throw review(summary.unverified&&summary.details.length?`${message}。${summary.details[0]}`:message);
+            throw manualAnswer(message);
+        }
+        if(summary.requiresManualSave) {
+            chapter.issues.push({number:null,reason:'UEditor 答案已预填并同步到表单，请人工保存或提交'});
+            throw review(`富文本答案已预填，请在当前${taskLabel}手动保存或提交`);
+        }
+        const uncertain=units.filter(question=>questionSubmissionNeedsReview(question,byId.get(question.id)));
+        if(uncertain.length)throw review(`第 ${uncertain.map(question=>question.number).join('、')} 题使用了不完整选项或近似答案，已预填，请人工核对后提交`);
+        if(isHomework&&!run.homeworkSubmit) {
+            task.status='manual-pending';task.reason='作业已填写，请人工核对并提交';
+            chapter.issues.push({number:null,reason:task.reason});
+            throw review(task.reason);
+        }
+        if(!isHomework&&!run.submit) throw review('预填完成，请在当前测验手动提交');
+        context.stage='quiz-submit';
+        checkPreparedQuiz();
+        const buttons=courseSubmitButton(doc);
+        if(buttons.length!==1) throw review(`无法唯一确认${taskLabel}提交按钮，请在当前页核对已填答案`);
+        if(courseSubmitConfirmation(doc,owner).length) throw Object.assign(new Error('已有提交确认窗口，请人工核对后再开始'),{code:'COURSE_SUBMISSION_UNCONFIRMED'});
+        // 必须在第一次点击前保存原 frame/测验标识，点击可能同步触发文档导航。
+        const frame=doc.defaultView.frameElement;
+        const taskIdFor=target=>{
+            const parameters=pageURL(target)?.searchParams;
+            return parameters?.get('workId')||(isHomework?parameters?.get('workid'):null);
+        };
+        const submissionId=taskIdFor(doc);
+        const attachment=courseTaskContainer(buttons[0]);
+        const attachmentPending=attachment?.matches('.ans-attach-ct')&&courseTaskComplete(buttons[0])===false;
+        context.submissionFrames=new Set();
+        for(let current=frame,depth=0;current&&depth<12;depth++) {
+            context.submissionFrames.add(current);
+            if(current.ownerDocument===owner)break;
+            current=current.ownerDocument.defaultView?.frameElement;
+        }
+        context.submitting=true;task.submissionStarted=true;
+        let confirmationClicked=false;
+        const readSubmission=async()=>{await until(()=>{
+            const tree=courseFrameTree(owner);
+            // 不读取导航期间的旧完成页，也不把跨域/空文档当提交成功。
+            if(tree.inaccessible.length)return false;
+            let resultDoc;
+            try { resultDoc=frame?.isConnected?frame.contentDocument:doc; }
+            catch { return false; }
+            const resultInTree=resultDoc?.body&&tree.documents.includes(resultDoc);
+            const resultId=resultInTree?taskIdFor(resultDoc):null;
+            if(submissionId&&resultId&&resultId!==submissionId)throw new Error(`提交后跳到了其他${taskLabel}，无法确认结果`);
+            // 平台也会在原测验的外层附件上更新完成状态，答卷内页可能没有状态标签。
+            if(attachmentPending && tree.documents.includes(attachment.ownerDocument)
+                && attachment.matches('.ans-attach-ct.ans-job-finished') && courseElementVisible(attachment)) return true;
+            if(!resultInTree||submissionId&&resultId!==submissionId||isHomework&&!submissionId&&resultDoc!==doc)return false;
+            if(isHomework?courseHomeworkComplete(resultDoc):courseQuizComplete(resultDoc))return true;
+            const dialogs=courseSubmitConfirmation(resultDoc,owner);
+            if(dialogs.length>1) throw new Error('出现多个提交确认入口，请人工确认');
+            if(dialogs.length===1 && !confirmationClicked){guard();confirmationClicked=true;dialogs[0].click();}
+            return false;
+        },limits.submitMs,`${taskLabel}提交后未收到成功状态，请人工核对；不会重试提交`);
+        context.submitting=false;context.submissionFrames=null;
+        if(task.status!=='done'){task.status='done';task.questionCount=data.total;if(isHomework)report.homework=(report.homework||0)+1;else report.quizzes++;}};
+        submissionReadbacks.set(task,readSubmission);
+        emit('正在提交并等待平台确认…','course-submitting');buttons[0].click();
+        await readSubmission();submissionReadbacks.delete(task);
+    }
+
+    async function processCourseQuiz(env,doc,task,chapter) {
+        const issueStart=chapter.issues.length;
+        try {
+            await solveCourseQuiz(env,doc,task,chapter);
+            return task.status;
+        } catch(error) {
+            env.guard();
+            if(error.code!=='COURSE_MANUAL_ANSWER_REQUIRED' || !(error.deferQuiz||env.run.skipUnanswerable)
+                || env.context.submitting || courseChapterSubmissionPending(chapter))throw error;
+            task.status='manual-pending';task.reason=error.message;
+            if(error.deferQuiz)task.deferredQuiz=true;
+            task.manualQuestions=chapter.issues.slice(issueStart).map(issue=>({number:issue.number,reason:clean(issue.reason).slice(0,200)}));
+            env.emit(task.reason+'，继续后续任务…','course-running');
+            return 'deferred';
+        }
+    }
+    // 只收录普通偏好。测验和作业的提交授权有各自的生命周期。
+    const coursePreferences={
+        skipLearned:['cx_course_skip_learned',true],fromCurrent:['cx_course_from_current',false],
+        continueOnTimeout:['cx_course_timeout_next',true],muteVideo:['cx_course_mute_video',true],
+        skipUnanswerable:['cx_course_skip_unanswerable',false],videoQuizAuto:['cx_course_video_quiz_auto',true],
+        speedEnabled:['cx_course_speed_enabled',false]
+    };
+    function coursePreference(name) {
+        const [key,fallback]=coursePreferences[name];
+        return get(key,fallback)===true;
+    }
+    function courseOptionValues(read) {
+        return Object.fromEntries(Object.keys(coursePreferences).map(name=>[name,read(name)]));
+    }
+    function courseTimeoutCode(code) {return code==='COURSE_TIMEOUT'||code==='TIMEOUT';}
+    function courseTimeoutAdvances(code,options) {return courseTimeoutCode(code)&&options.continueOnTimeout===true;}
+    function courseChapterSubmissionPending(chapter) {
+        return chapter?.tasks.some(task=>(task.submissionStarted||task.videoQuizUnconfirmed)&&task.status!=='done');
+    }
+    function courseManualPausePending(state,at) {return state.manualIntentUntil>0&&at<=state.manualIntentUntil;}
+    function courseTrackPauseInput(event,video,state,at,windowMs) {
+        if(!video.paused&&!video.ended&&courseVideoPauseInput(event,video))state.manualIntentUntil=at+windowMs;
+    }
+    const COURSE_RUN_LIMITS = Object.freeze({ pollMs:250, unlockWaitMs:15000, settleMs:200, frameReadDelayMs:500, maxFrameReadRetries:120, loadMs:30000, videoLoadMs:60000, completionMs:30000, emptyTailWaitMs:2500, emptyQuizWaitMs:10000,
         stallMs:300000, resumeMs:3000, videoStartRetryMs:2000, maxResumes:8, resumeProgressSeconds:10, videoSeekToleranceSeconds:2, videoSeekStableMs:500, videoSeekTimeoutMs:60000,
         videoProgressEpsilonSeconds:0.05, videoPlayedRangeToleranceSeconds:0.25, videoReplayGraceMs:300000, videoQuizConfirmMs:30000, videoManualPauseIntentMs:2000,
         slideMs:250, documentMs:300000, documentCheckMs:500, documentStableMs:1000, documentBottomSamples:3, documentFallbackStepMs:200, documentFallbackPasses:2, submitMs:30000, maxConsecutiveChapterFailures:3, speedReadyMs:3000, speedConfirmMs:2000 });
@@ -10582,10 +11642,9 @@ Typr["U"] = {
                 if(retry) {
                     retryCandidate=courseRetryCandidate(owner,previous);
                     if(!retryCandidate.allowed||retryCandidate.token!==retryToken){ctl.report(retryCandidate.allowed?'运行记录已变化，请重新确认重试':retryCandidate.reason,'error');return;}
-                    skipLearned=get('cx_course_skip_learned',true)===true;
-                    skipUnanswerable=get('cx_course_skip_unanswerable',false)===true;videoQuizAuto=get('cx_course_video_quiz_auto',true)!==false;speedEnabled=get('cx_course_speed_enabled',false)===true;
+                    ({skipLearned,skipUnanswerable,videoQuizAuto,speedEnabled,continueOnTimeout,muteVideo}=courseOptionValues(coursePreference));
+                    fromCurrent=false;
                     videoQuizAttempts=courseVideoQuizAttemptLimit(get('cx_course_video_quiz_attempts',6));videoQuizRandom=get('cx_course_video_quiz_random',false)===true;
-                    continueOnTimeout=get('cx_course_timeout_next',true)===true;muteVideo=get('cx_course_mute_video',true)===true;fromCurrent=false;
                 }
                 if(resume&&previous?.protection?.triggered){ctl.report('已保护性停止，请确认重试未完成章节','error');return;}
                 if(resume && (!previous || previous.session!==session))return;
@@ -10640,6 +11699,7 @@ Typr["U"] = {
                 const savedDelay=resume?previous.videoDelayUntil:null;
                 const protection=courseRunProtection(resume?previous:null,report.chapters,resume?previous.chapterIndex:0,limits.maxConsecutiveChapterFailures,failureProtectionEnabled);
                 report.protection=protection;
+                const initialOptions={skipLearned,fromCurrent,continueOnTimeout,muteVideo,skipUnanswerable,videoQuizAuto,speedEnabled};
                 const run = {id:crypto.randomUUID(),mode:'study',queue,report,settings,protection,queueContext,
                     retrying:retry||resume&&previous.retrying===true,originalQueue:retry?previous.originalQueue||previous.queue:resume?previous.originalQueue||previous.queue:queue,
                     previousReport:retry?previous.report:resume?previous.previousReport||null:null,submit:resume ? false : submit===true,
@@ -10647,15 +11707,14 @@ Typr["U"] = {
                     homeworkSubmit:!resume&&homeworkAuto===true&&homeworkSubmit===true,
                     learning,videoDelay:delaySettings,videoDelayUntil:Number.isFinite(savedDelay)&&savedDelay>=0&&savedDelay<=now()+60000?savedDelay:null,
                     pacing:{activeMs:Number.isFinite(savedPacing?.activeMs)?Math.max(0,savedPacing.activeMs):0,activeStartedAt:now(),restUntil:learning.restEnabled&&Number.isFinite(savedPacing?.restUntil)?savedPacing.restUntil:null},
-                    skipLearned:resume ? previous.skipLearned!==false : skipLearned!==false,
-                    continueOnTimeout:resume ? previous.continueOnTimeout!==false : continueOnTimeout!==false,
-                    muteVideo:resume ? previous.muteVideo!==false : muteVideo!==false,
-                    skipUnanswerable:resume ? previous.skipUnanswerable===true : skipUnanswerable===true,
-                    videoQuizAuto:resume ? previous.videoQuizAuto===true : videoQuizAuto!==false,
+                    ...courseOptionValues(name=>{
+                        const value=resume?previous[name]:initialOptions[name];
+                        // 旧记录缺少视频弹题设置时不追加授权。
+                        return coursePreferences[name][1]&&!(resume&&name==='videoQuizAuto')?value!==false:value===true;
+                    }),
                     videoQuizAttempts:resume ? courseVideoQuizAttemptLimit(previous.videoQuizAttempts) : courseVideoQuizAttemptLimit(videoQuizAttempts),
                     videoQuizRandom:resume ? previous.videoQuizRandom===true : videoQuizRandom===true,
-                    speedEnabled:resume ? previous.speedEnabled===true : speedEnabled===true,
-                    fromCurrent:resume ? previous.fromCurrent===true : fromCurrent===true,startChapterId:resume ? previous.startChapterId||queue[0].id : queue[0].id,
+                    startChapterId:resume ? previous.startChapterId||queue[0].id : queue[0].id,
                     rangeStart,probeBlocked:(previous?.report?.chapters||[]).some(chapter=>chapter.tasks?.some(task=>(task.submissionStarted||task.videoQuizUnconfirmed)&&task.status!=='done')),
                     chapterIndex:resume ? previous.chapterIndex : 0,tabIndex:resume ? previous.tabIndex : 0,tabProgress:resume?previous.tabProgress||null:null,
                     cancelled:false,abort:new AbortController(),expected:null,navigating:false,lastSaved:0};
@@ -10681,7 +11740,7 @@ Typr["U"] = {
                     if(run.claimed && get(key,null)?.ownerId!==run.id)throw new Error('运行锁已失效');
                     if(run.pacing.activeStartedAt!==null){pausePacing();resumePacing();}
                     report.pacing={...run.pacing,restEnabled:run.learning.restEnabled};
-                    set(key,{status:report.status,session,ownerId:run.id,queueContext:run.queueContext,handoff:run.handoff===true,heartbeat:now(),settings:modelConfigurationSignature(settings),submit:run.submit,homeworkAuto:run.homeworkAuto,skipLearned:run.skipLearned,fromCurrent:run.fromCurrent,startChapterId:run.startChapterId,continueOnTimeout:run.continueOnTimeout,muteVideo:run.muteVideo,skipUnanswerable:run.skipUnanswerable,videoQuizAuto:run.videoQuizAuto,videoQuizAttempts:run.videoQuizAttempts,videoQuizRandom:run.videoQuizRandom,speedEnabled:run.speedEnabled,
+                    set(key,{status:report.status,session,ownerId:run.id,queueContext:run.queueContext,handoff:run.handoff===true,heartbeat:now(),settings:modelConfigurationSignature(settings),submit:run.submit,homeworkAuto:run.homeworkAuto,...courseOptionValues(name=>run[name]),startChapterId:run.startChapterId,videoQuizAttempts:run.videoQuizAttempts,videoQuizRandom:run.videoQuizRandom,
                         scope,retrying:run.retrying,protection:{...run.protection},originalQueue:run.originalQueue,previousReport:run.previousReport,
                         learning:run.learning,videoDelay:run.videoDelay,videoDelayUntil:run.videoDelayUntil,pacing:{...run.pacing},rangeStart:run.rangeStart,queue,chapterIndex:run.chapterIndex,tabIndex:run.tabIndex,tabProgress:run.tabProgress,report});
                     run.claimed=true;
@@ -10735,9 +11794,9 @@ Typr["U"] = {
                     if(verification.pending&&!allowVerification)throw courseVerificationWaitError();
                 };
                 const canContinueFailure=(error,context,chapter)=>Boolean(!run.protection.enabled && context && !context.skipped && !context.submitting
-                    && error.name!=='AbortError' && !error.navigationBoundary
+                    && !courseTimeoutCode(error.code) && error.name!=='AbortError' && !error.navigationBoundary
                     && !['COURSE_NATIVE_BLOCKER','COURSE_QUEUE_CANCELLED','COURSE_LOCATOR_CHANGED','COURSE_TAB_LOCKED','COURSE_SUBMISSION_UNCONFIRMED','COURSE_VERIFICATION_WAIT','COURSE_MANUAL_ANSWER_REQUIRED','COURSE_QUIZ_REVIEW_REQUIRED'].includes(error.code)
-                    && !chapter?.tasks.some(task=>(task.submissionStarted || task.videoQuizUnconfirmed) && task.status!=='done'));
+                    && !courseChapterSubmissionPending(chapter));
                 const recordFailure=(error,chapter,task=null)=>{
                     const diagnostic=recordCxDiagnostic(error,{module:'course',operation:'run',taskId:diagnosticTaskId});
                     chapter.issues.push({number:null,reason:error.message,code:diagnostic.code});
@@ -10828,7 +11887,7 @@ Typr["U"] = {
                     try {
                         await verificationReady();check();
                         if(settle){if(courseTaskTargetReady(owner,target))report.locator.readyHits++;else await delay();}
-                        while(!courseContentReady(owner)) {
+                        while(!courseContentReady(owner,true)) {
                             if(run.frameReadRetries>=limits.maxFrameReadRetries) {
                                 if(run.submit&&target?.type==='quiz')throw courseQuizReviewError('章节测验框架尚未就绪，已停在当前栏目');
                                 throw Object.assign(new Error(`任务 iframe 跨域或尚未加载，无法确认控件；等待后重试 ${limits.maxFrameReadRetries} 次仍不可读，请人工检查`),{code:'COURSE_FRAME_UNAVAILABLE'});
@@ -10927,942 +11986,10 @@ Typr["U"] = {
                     const taskDone = async node => {
                         if (courseTaskComplete(node) === false) await until(() => courseTaskComplete(node) === true,limits.completionMs,'播放/阅读结束，但平台未确认任务完成');
                     };
-                    const playVideo = async (video, task) => {
-                        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
-                        // 音频复用媒体播放流程；仅跳过视频画面识别、弹题和倍速菜单。
-                        const isAudio=video.tagName==='AUDIO',mediaLabel=isAudio?'音频':'视频';
-                        let contextCapturedAt=-Infinity;
-                        run.activeVideo=video;
-                        if ((run.skipLearned||run.retrying) && courseTaskComplete(video) === true) {task.status='already';return;}
-                        video.muted=run.muteVideo;
-                        task.startSeconds=Number(video.currentTime);task.resumes=0;task.unstableResumes=0;task.pauseCount=0;task.playbackEvents=[];task.startedAt=now();task.seekCount=0;task.rollbackCount=0;
-                        let wakeMedia=null,pendingSeek=null,fatalError=null,replay=null,requiredReplay=null;
-                        let excludedWaitMs=0,waitingStartedAt=null,foregroundWaitingStartedAt=null,manualWaitingStartedAt=null,quizWaitingStartedAt=null;
-                        let verificationOverlapMs=0,verificationOverlapStart=0;
-                        let foregroundPausePending=false,policyPauseExpected=false,playingEventCount=0;
-                        const pauseControl={manualIntentUntil:0,manualPaused:false,scriptPaused:false,resumeRequested:false,pausedAt:null,lastAttemptAt:-Infinity,recoveryBlocked:false};
-                        let playRequestPending=false;
-                        const speedAttempts=new WeakMap();
-                        let speedGeneration=0;
-                        const suspendSpeed=()=>{
-                            courseReleaseVideoSpeed(video,speedAttempts,true);
-                            const state=speedAttempts.get(video)?.state;if(state)task.speedState={...state};
-                        };
-                        task.speedState={status:'unknown',rates:[],evidence:'not-checked',selectedRate:null,outcome:!run.speedEnabled?'switch-off':settings.videoInfoEnabled?'recognition-enabled':'unchanged'};
-                        const syncVideoWaitBudget=()=>{
-                            const waiting=foregroundWaitingStartedAt!==null||manualWaitingStartedAt!==null||quizWaitingStartedAt!==null;
-                            if(waiting&&waitingStartedAt===null){waitingStartedAt=now();verificationOverlapStart=verification.excludedMs;}
-                            else if(!waiting&&waitingStartedAt!==null){excludedWaitMs+=Math.max(0,now()-waitingStartedAt);verificationOverlapMs+=Math.max(0,verification.excludedMs-verificationOverlapStart);waitingStartedAt=null;}
-                        };
-                        const verificationBudgetStart=verification.excludedMs;
-                        const videoBudgetNow=()=>{const at=now();return at-excludedWaitMs-(verification.excludedMs-verificationBudgetStart)+verificationOverlapMs
-                            -(waitingStartedAt===null?0:Math.max(0,at-waitingStartedAt)-Math.max(0,verification.excludedMs-verificationOverlapStart));};
-                        task.pauseState={waiting:false,waitCount:0,waitMs:0,reason:null};
-                        task.backgroundState={installed:Boolean(backgroundPlaybackGuard),installedAt:backgroundPlaybackGuard?.installedAt??null,
-                            installedReadyState:backgroundPlaybackGuard?.installedReadyState??null,interceptedMouseouts:0,recoveryAttempts:0,category:'playing',reason:null};
-                        task.foregroundState={required:false,evidence:null,waitCount:0,waitMs:0,waiting:false};
-                        const playbackRate=()=>{const rate=Number(video.playbackRate);return Number.isFinite(rate)&&rate>0?rate:1;};
-                        // 被动记录公开媒体事件；不修改播放器回调、页面可见性或平台上报。
-                        const snapshot=event=>({event,at:now(),budgetAt:videoBudgetNow(),seconds:Number(video.currentTime),duration:Number(video.duration),paused:video.paused,
-                            readyState:video.readyState,networkState:video.networkState,seeking:Boolean(video.seeking),rate:playbackRate(),
-                            visibility:owner.visibilityState || 'unknown',focused:typeof owner.hasFocus==='function'?owner.hasFocus():null,errorCode:video.error?.code ?? null});
-                        let trustedSample=snapshot('initial'),lastMotionAt=videoBudgetNow(),resumeProgress=0,frontierSeconds=task.startSeconds;
-                        const replayDeadline=at=>replay.deadline+(replay.requiredPauseAt===undefined?0:Math.max(0,at-replay.requiredPauseAt));
-                        const finishRequiredReplay=at=>{
-                            if(replay?.requiredPauseAt!==undefined){
-                                const excluded=Math.max(0,at-replay.requiredPauseAt);replay.startedBudgetAt+=excluded;replay.deadline+=excluded;delete replay.requiredPauseAt;
-                            }
-                            requiredReplay=null;
-                        };
-                        const startRequiredReplay=(grant,current)=>{
-                            finishRequiredReplay(current.budgetAt);
-                            const distance=Math.max(0,grant.from-current.seconds),rate=Math.min(pendingSeek?.anchor.rate||current.rate,current.rate);
-                            requiredReplay={record:grant.record,attempt:grant.attempt,from:grant.from,startedBudgetAt:current.budgetAt,distance,lowestRate:rate,
-                                deadline:current.budgetAt+(distance+limits.resumeProgressSeconds)/rate*1000+limits.videoReplayGraceMs};
-                            if(replay)replay.requiredPauseAt=current.budgetAt;
-                            grant.record.rewatch={attempt:grant.attempt,from:grant.from,to:current.seconds,distance,deadline:requiredReplay.deadline};
-                        };
-                        const recordReplay=(current,outcome='replaying')=>{
-                            if(!replay)return;
-                            task.replayState={startedAt:replay.startedAt,startSeconds:replay.startSeconds,frontierAtStart:replay.frontierAtStart,
-                                frontierSeconds,deadline:current.at+Math.max(0,replayDeadline(current.budgetAt)-current.budgetAt),elapsed:Math.max(0,(current.at-replay.startedAt)/1000),remaining:Math.max(0,(replayDeadline(current.budgetAt)-current.budgetAt)/1000),outcome};
-                        };
-                        const recordSeek=(current,outcome,decision)=>{
-                            const anchor=pendingSeek.anchor;
-                            task.seekState={from:anchor.seconds,to:current.seconds,elapsed:Math.max(0,(current.at-anchor.at)/1000),
-                                allowedForward:decision.allowedForward,delta:decision.delta,rollbackSeconds:Math.max(0,-decision.delta),
-                                direction:decision.delta < -limits.videoProgressEpsilonSeconds?'backward':decision.delta>limits.videoProgressEpsilonSeconds?'forward':'same',
-                                evidence:decision.evidence,outcome,seeking:current.seeking,readyState:current.readyState};
-                        };
-                        const seekTimeout=current=>{
-                            recordSeek(current,'timeout',courseVideoPositionDecision(pendingSeek.anchor,current,courseVideoPlayedRanges(video),limits));
-                            fatalError ||= courseTimeoutError('视频定位长时间未恢复，请检查播放器或网络');
-                        };
-                        const beginSeek=current=>{
-                            if(!pendingSeek){pendingSeek={startedAt:current.at,startedBudgetAt:current.budgetAt,anchor:{...trustedSample},stableSince:null,finalSettleDeadline:null};task.seekCount++;}
-                            else if(pendingSeek.finalSettleDeadline!==null)seekTimeout(current);
-                            // 重复定位只重置稳定窗口，不延长起点或截止时间。
-                            pendingSeek.stableSince=null;
-                        };
-                        const commitSample=(current,natural)=>{
-                            const delta=current.seconds-trustedSample.seconds;
-                            if(replay&&!current.paused){
-                                replay.lowestRate=Math.min(replay.lowestRate,current.rate);
-                                replay.deadline=replay.startedBudgetAt+(replay.initialDistance+limits.resumeProgressSeconds)/replay.lowestRate*1000+limits.videoReplayGraceMs;
-                            }
-                            if(requiredReplay&&!current.paused){
-                                requiredReplay.lowestRate=Math.min(requiredReplay.lowestRate,current.rate);
-                                requiredReplay.deadline=requiredReplay.startedBudgetAt+(requiredReplay.distance+limits.resumeProgressSeconds)/requiredReplay.lowestRate*1000+limits.videoReplayGraceMs;
-                                requiredReplay.record.rewatch.deadline=requiredReplay.deadline;
-                            }
-                            if(natural&&delta>limits.videoProgressEpsilonSeconds&&!(trustedSample.paused&&current.paused)){
-                                lastMotionAt=current.budgetAt;resumeProgress+=delta;
-                                if(resumeProgress>=limits.resumeProgressSeconds){task.unstableResumes=0;resumeProgress=0;pauseControl.recoveryBlocked=false;}
-                                frontierSeconds=Math.max(frontierSeconds,current.seconds);
-                                if(replay){
-                                    if(frontierSeconds>=replay.frontierAtStart+limits.resumeProgressSeconds){recordReplay(current,'advanced');replay=null;}
-                                }
-                            }
-                            trustedSample=current;
-                            task.progressState={lastMotionAt,resumeProgressSeconds:resumeProgress,frontierSeconds};
-                            recordReplay(current);
-                        };
-                        // 所有媒体事件和轮询先校验位置再提交采样。回调仅登记，主循环统一判定/抛错。
-                        const observe=(current,canFinalize=false)=>{
-                            if(fatalError || foregroundWaitingStartedAt!==null)return;
-                            const played=courseVideoPlayedRanges(video);
-                            const decision=courseVideoPositionDecision(pendingSeek?.anchor||trustedSample,current,played,limits);
-                            if(current.event==='seeking'||current.seeking)beginSeek(current);
-                            else if(!pendingSeek&&(current.event==='seeked'||decision.kind==='rollback'||decision.kind==='replay-seek'||decision.kind==='forward-jump'||
-                                decision.kind==='unready'&&(!Number.isFinite(current.seconds)||Math.abs(decision.delta)>limits.videoProgressEpsilonSeconds||current.event==='ended')))beginSeek(current);
-                            if(fatalError)return;
-                            // 普通缓冲且位置未变不属于定位，沿用原停滞等待。
-                            if(!pendingSeek&&decision.kind==='unready')return;
-                            if(!pendingSeek){commitSample(current,true);return;}
-                            const check=courseVideoPositionDecision(pendingSeek.anchor,current,played,limits);
-                            recordSeek(current,'pending',check);
-                            const expired=current.budgetAt-pendingSeek.startedBudgetAt>=limits.videoSeekTimeoutMs;
-                            if(check.kind==='unready'){
-                                pendingSeek.stableSince=null;
-                                if(expired||pendingSeek.finalSettleDeadline!==null)seekTimeout(current);
-                                return;
-                            }
-                            if(pendingSeek.stableSince===null)pendingSeek.stableSince=current.budgetAt;
-                            // 已恢复的状态先复查；晚唤醒最多获得一次最终稳定窗口。
-                            if(expired&&pendingSeek.finalSettleDeadline===null)pendingSeek.finalSettleDeadline=current.budgetAt+limits.videoSeekStableMs;
-                            if(!canFinalize)return;
-                            if(current.budgetAt-pendingSeek.stableSince<limits.videoSeekStableMs){
-                                if(pendingSeek.finalSettleDeadline!==null&&current.budgetAt>=pendingSeek.finalSettleDeadline)seekTimeout(current);
-                                return;
-                            }
-                            if(check.kind==='forward-jump'){
-                                recordSeek(current,'forward-jump',check);
-                                fatalError=new Error(`检测到视频进度跳转（${Number.isFinite(pendingSeek.anchor.seconds)?pendingSeek.anchor.seconds.toFixed(2):'未知'} → ${current.seconds.toFixed(2)} 秒），${check.evidence==='played-gap'?'存在未播区间，':''}无法确认完整播放`);
-                                return;
-                            }
-                            if(check.kind==='rollback'){
-                                task.rollbackCount++;
-                                if(rewatchGrant){
-                                    startRequiredReplay(rewatchGrant,current);
-                                    rewatchGrant=null;
-                                }
-                                if(!replay&&!requiredReplay){
-                                    const lowestRate=Math.min(pendingSeek.anchor.rate,current.rate),initialDistance=Math.max(0,frontierSeconds-current.seconds);
-                                    replay={startedAt:current.at,startedBudgetAt:current.budgetAt,startSeconds:current.seconds,frontierAtStart:frontierSeconds,initialDistance,lowestRate,
-                                        deadline:current.budgetAt+(initialDistance+limits.resumeProgressSeconds)/lowestRate*1000+limits.videoReplayGraceMs};
-                                }
-                            }
-                            recordSeek(current,check.kind,check);pendingSeek=null;
-                            // 定位位移不计播放进展，不清零失败计时或恢复预算。
-                            commitSample(current,false);
-                        };
-                        const materialRecord=settings.videoInfoEnabled&&!isAudio?chapterContextStore(owner):null;
-                        const videoInfo=isAudio?{observe(){},flush:async()=>{},close(){}}:createCourseVideoInfo(settings,{signal,now,guard:()=>{
-                            guard();
-                            if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频页面已切换');
-                        },
-                            onItems:items=>{guard();if(materialRecord)mergeCourseContext(materialRecord.store,materialRecord.identity.id,items);},
-                            onStatus:message=>{task.infoStatus=String(message).slice(0,240);}});
-                        const collectVideoInfo=(forceText=false)=>{
-                            if(isAudio)return;
-                            if(verification.pending||!settings.videoInfoEnabled||quizWaitingStartedAt!==null||courseVideoQuizCandidate(video))return;
-                            try {
-                                videoInfo.observe(video);
-                                if(forceText || now()-contextCapturedAt>=5000){captureCurrentCourseContext(owner,{video,expectedIdentity:materialRecord?.identity.id});contextCapturedAt=now();}
-                            } catch {task.infoStatus='当前课程资料无法读取，正常播放继续';}
-                        };
-                        const onMediaEvent=event=>{
-                            if(context.skipped || run.cancelled || event.type==='pause' && video.ended)return;
-                            if(['pause','seeking','loadstart','emptied'].includes(event.type))suspendSpeed();
-                            if(['loadstart','emptied'].includes(event.type))speedGeneration++;
-                            const state=snapshot(event.type);observe(state);
-                            if(state.paused&&!policyPauseExpected&&pauseControl.manualIntentUntil>0&&state.at<=pauseControl.manualIntentUntil)pauseControl.manualPaused=true;
-                            if(event.type==='playing'&&pauseControl.scriptPaused&&!video.paused){policyPauseExpected=true;video.pause();}
-                            if(event.type==='playing'&&foregroundWaitingStartedAt!==null&&!video.paused){foregroundPausePending=true;policyPauseExpected=true;video.pause();}
-                            collectVideoInfo();
-                            // timeupdate 只维护可信采样，不占用最近 12 条关键事件日志。
-                            if(event.type==='timeupdate'){wakeMedia?.();return;}
-                            task.playbackState=state;
-                            if(event.type==='pause'){
-                                task.pauseCount++;task.lastPause=state;
-                                if(!policyPauseExpected&&pauseControl.manualIntentUntil>0&&state.at<=pauseControl.manualIntentUntil)pauseControl.manualPaused=true;
-                                if(!policyPauseExpected&&!pauseControl.scriptPaused)pauseControl.pausedAt??=now();
-                                policyPauseExpected=false;
-                            }
-                            if(event.type==='playing'&&!video.paused){foregroundPausePending=false;playingEventCount++;pauseControl.manualPaused=false;pauseControl.manualIntentUntil=0;pauseControl.pausedAt=null;}
-                            task.playbackEvents.push(state);if(task.playbackEvents.length>12)task.playbackEvents.shift();
-                            wakeMedia?.();
-                        };
-                        // 媒体事件唤醒当前轮询；避免暂停后只能等后台定时器恢复调度。
-                        const waitForMedia=async(ms=limits.pollMs)=>{
-                            let wake;const mediaEvent=new Promise(resolve=>{wake=resolve;wakeMedia=resolve;});
-                            try {await race(Promise.race([wait(ms),mediaEvent]));}
-                            finally {if(wakeMedia===wake)wakeMedia=null;}
-                        };
-                        const popupKey=`cx_video_quiz:${scope}:${entry.id}:${run.expectedTab || 'current'}:${task.number || 1}`;
-                        task.videoQuizzes=get(popupKey,[]);
-                        if(!Array.isArray(task.videoQuizzes))task.videoQuizzes=[];
-                        let rewatchGrant=null;
-                        const quizHandler=isAudio?{handle:async()=>false,close(){}}:createCourseVideoQuizHandler(video,task.videoQuizzes,{
-                            settings:{...settings,diagnosticTaskId,videoQuizAttempts:run.videoQuizAttempts,videoQuizRandom:run.videoQuizRandom},signal,now,confirmMs:limits.videoQuizConfirmMs,
-                            guard:()=>{guard();if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');},
-                            wake:()=>wakeMedia?.(),wait:waitForMedia,playingCount:()=>playingEventCount,
-                            status:message=>emit(message,'course-video-quiz'),
-                            save:()=>{set(popupKey,task.videoQuizzes);save();},
-                            font:ensureFontDecoded,solve:(snapshot,config,status)=>solveQuestionBatches(snapshot,config,status,{retryTransient:true,
-                                onProgress:result=>{guard();ctl.output({version:ASSISTANT_VERSION,schemaVersion:snapshot.schemaVersion,questions:snapshot.questions,media:snapshot.media,total:snapshot.questions.length,...result,model:config.model});}}),
-                            prefill:prefillChecked,submitting:value=>{context.submitting=value;task.videoQuizUnconfirmed=value;},
-                            waiting:value=>{
-                                if(value)suspendSpeed();
-                                if(value&&quizWaitingStartedAt===null){quizWaitingStartedAt=now();syncVideoWaitBudget();pausePacing();}
-                                if(!value&&quizWaitingStartedAt!==null){quizWaitingStartedAt=null;syncVideoWaitBudget();if(foregroundWaitingStartedAt===null&&manualWaitingStartedAt===null)resumePacing();}
-                            },
-                            rewatch:record=>{
-                                const history=record.history.at(-1);if(!history?.wrong||history.rewatchGranted)return;
-                                const from=Number.isFinite(history.beforeSeconds)?history.beforeSeconds:pendingSeek?.anchor.seconds??trustedSample.seconds;
-                                history.rewatchGranted=true;rewatchGrant={record,attempt:record.attempts,from,issuedAt:videoBudgetNow()};
-                                // 原生回退事件可能先于结果 DOM 到达；确认判错后只给该轮一次额度。
-                                if(!pendingSeek&&Number.isFinite(video.currentTime)&&video.currentTime<=from&&!video.seeking&&video.readyState>=2){
-                                    startRequiredReplay(rewatchGrant,snapshot('rewatch'));rewatchGrant=null;
-                                }
-                            }
-                        });
-                        const handleVideoQuiz=async()=>{
-                            if(!run.videoQuizAuto)return false;
-                            const handled=await quizHandler.handle();
-                            if(requiredReplay?.record.phase==='passed')finishRequiredReplay(videoBudgetNow());
-                            return handled;
-                        };
-                        const enterForegroundWait=()=>{
-                            const policy=courseVideoForegroundPolicy(video);
-                            if(policy.required){task.foregroundState.required=true;task.foregroundState.evidence=policy.evidence;}
-                            const state=courseOwnerForegroundState(owner);
-                            if(courseForcePlaybackEnabled()||!task.foregroundState.required || state.visible&&state.focused)return false;
-                            if(foregroundWaitingStartedAt===null){
-                                suspendSpeed();foregroundWaitingStartedAt=now();task.foregroundState.waitCount++;task.foregroundState.waiting=true;
-                                syncVideoWaitBudget();pausePacing();
-                            }
-                            if(!video.paused&&!video.ended){foregroundPausePending=true;policyPauseExpected=true;video.pause();}
-                            return true;
-                        };
-                        const onForegroundChange=()=>{if(!run.cancelled&&!context.skipped){enterForegroundWait();wakeMedia?.();}};
-                        const finishForegroundWait=()=>{
-                            if(foregroundWaitingStartedAt===null)return;
-                            const elapsed=Math.max(0,now()-foregroundWaitingStartedAt);
-                            task.foregroundState.waitMs+=elapsed;task.foregroundState.waiting=false;foregroundWaitingStartedAt=null;syncVideoWaitBudget();
-                            if(pendingSeek)pendingSeek.stableSince=null;
-                            if(manualWaitingStartedAt===null&&quizWaitingStartedAt===null)resumePacing();
-                        };
-                        const waitForVideoForeground=async()=>{
-                            await handleVideoQuiz();
-                            try {
-                                while(enterForegroundWait()){
-                                    await handleVideoQuiz();guard();
-                                    if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
-                                    emit('本任务要求前台观看，等待返回课程页','course-foreground');
-                                    await waitForMedia();
-                                }
-                            } finally {finishForegroundWait();}
-                        };
-                        const waitForManualPlayback=async()=>{
-                            suspendSpeed();
-                            if(manualWaitingStartedAt===null){
-                                manualWaitingStartedAt=now();task.pauseState.waitCount++;task.pauseState.waiting=true;
-                                task.pauseState.reason=pauseControl.scriptPaused?'已通过脚本暂停，点击继续':pauseControl.recoveryBlocked?'连续恢复无效，请返回课程页手动播放':'已手动暂停，请手动播放后继续';
-                                task.backgroundState.category=pauseControl.recoveryBlocked?'recovery-blocked':'manual';task.backgroundState.reason=task.pauseState.reason;
-                                syncVideoWaitBudget();pausePacing();
-                            }
-                            try {
-                                while((video.paused||pauseControl.scriptPaused)&&!video.ended){
-                                    if(!pauseControl.scriptPaused&&(pauseControl.resumeRequested||courseForcePlaybackEnabled()&&!pauseControl.manualPaused&&!pauseControl.recoveryBlocked))break;
-                                    await handleVideoQuiz();guard();await waitForVideoForeground();
-                                    if(!video.isConnected || !courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
-                                    if(video.error)throw new Error(`视频加载/播放失败（错误 ${video.error.code}）`);
-                                    emit(pauseControl.scriptPaused?`${mediaLabel}已暂停，点击脚本“继续”`:`${mediaLabel}已暂停，等待你手动播放后继续`,'course-paused');await waitForMedia();
-                                }
-                                foregroundPausePending=false;pauseControl.manualPaused=false;pauseControl.manualIntentUntil=0;
-                                task.backgroundState.category='playing';task.backgroundState.reason=null;
-                            } finally {
-                                if(manualWaitingStartedAt!==null)task.pauseState.waitMs+=Math.max(0,now()-manualWaitingStartedAt);
-                                manualWaitingStartedAt=null;task.pauseState.waiting=false;syncVideoWaitBudget();
-                                if(foregroundWaitingStartedAt===null&&quizWaitingStartedAt===null)resumePacing();
-                            }
-                        };
-                        const onPlayerInput=event=>{
-                            if(context.skipped||run.cancelled||video.paused||video.ended||!courseVideoPauseInput(event,video))return;
-                            pauseControl.manualIntentUntil=now()+limits.videoManualPauseIntentMs;
-                        };
-                        const pauseDocuments=[...new Set([owner,video.ownerDocument])];
-                        for(const doc of pauseDocuments)for(const type of ['pointerdown','click','keydown'])doc.addEventListener(type,onPlayerInput,true);
-                        const releaseProtection=backgroundPlaybackGuard?.activate({video,
-                            isPaused:()=>pauseControl.scriptPaused||video.paused,
-                            canToggle:()=>!context.submitting&&quizWaitingStartedAt===null&&!courseVideoQuizCandidate(video),
-                            wake:()=>wakeMedia?.(),
-                            settingsChanged:()=>{
-                                if(courseForcePlaybackEnabled()&&!pauseControl.scriptPaused){pauseControl.manualPaused=false;pauseControl.recoveryBlocked=false;pauseControl.manualIntentUntil=0;}
-                                if(courseForcePlaybackEnabled())finishForegroundWait();
-                                wakeMedia?.();
-                            },
-                            togglePause:()=>{
-                                guard();
-                                if(pauseControl.scriptPaused||video.paused){
-                                    pauseControl.scriptPaused=false;pauseControl.manualPaused=false;pauseControl.recoveryBlocked=false;
-                                    pauseControl.resumeRequested=true;pauseControl.manualIntentUntil=0;pauseControl.pausedAt=now()-500;
-                                    task.unstableResumes=0;
-                                } else {pauseControl.scriptPaused=true;policyPauseExpected=true;video.pause();}
-                                wakeMedia?.();
-                            },
-                            canProtect:()=>{
-                                if(current!==run||run.cancelled||context!==run.chapter||context.skipped||context.submitting||run.resting
-                                    ||fatalError||pendingSeek||video.seeking||video.error||video.readyState<2||pauseControl.scriptPaused||pauseControl.manualPaused||pauseControl.recoveryBlocked||pauseControl.manualIntentUntil>0&&now()<=pauseControl.manualIntentUntil
-                                    ||manualWaitingStartedAt!==null||foregroundWaitingStartedAt!==null||quizWaitingStartedAt!==null
-                                    ||!courseForcePlaybackEnabled()||courseVideoQuizCandidate(video))return false;
-                                guard();return courseFrameTree(owner).documents.includes(video.ownerDocument);
-                            },onSuppressed:()=>{task.backgroundState.interceptedMouseouts++;}})||(()=>{});
-                        run.releaseVideoProtection=releaseProtection;
-                        const eventTypes=['pause','playing','waiting','stalled','error','ended','timeupdate','seeking','seeked','canplay','loadeddata','ratechange','loadstart','emptied'];
-                        for(const type of eventTypes)video.addEventListener(type,onMediaEvent);
-                        owner.addEventListener('visibilitychange',onForegroundChange);
-                        owner.defaultView.addEventListener('blur',onForegroundChange);
-                        owner.defaultView.addEventListener('focus',onForegroundChange);
-                        try {
-                            const videoUntil=async(test,message)=>{
-                                const end=videoBudgetNow()+limits.videoLoadMs;
-                                while(true){
-                                    guard();await waitForVideoForeground();
-                                    const value=test();if(value)return value;
-                                    if(videoBudgetNow()>=end)throw courseTimeoutError(message);
-                                    await waitForMedia();
-                                }
-                            };
-                            const startPlayback=async(recovery=false)=>{
-                                guard();
-                                await waitForVideoForeground();
-                                try {
-                                    video.muted=run.muteVideo;
-                                    const startDeadline=videoBudgetNow()+limits.videoLoadMs,playingAtStart=playingEventCount;
-                                    let lastAttemptAt=-Infinity,playError=null,foregroundWaitCount=task.foregroundState.waitCount;
-                                    while(true){
-                                        guard();await waitForVideoForeground();
-                                        if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
-                                        if(video.error)throw new Error(`视频加载/播放失败（错误 ${video.error.code}）`);
-                                        if(recovery){
-                                            observe(snapshot('recovery-review'),true);if(fatalError)throw fatalError;
-                                            if(pendingSeek){await waitForMedia();continue;}
-                                        }
-                                        // 明确手动暂停交给人工等待；未知中断可有限重试，浏览器拒绝不能绕过。
-                                        if(pauseControl.scriptPaused||pauseControl.manualPaused){await waitForManualPlayback();continue;}
-                                        if(pauseControl.manualPaused&&video.paused&&(!playError||playError.name==='AbortError'))break;
-                                        if(playError?.name==='AbortError'&&(task.foregroundState.waitCount>foregroundWaitCount
-                                            ||!pauseControl.manualPaused))playError=null;
-                                        if(playError)throw playError;
-                                        // 已收到真正开始播放的事件，随后暂停交给人工暂停流程，不能抢播。
-                                        if(playingEventCount>playingAtStart||video.ended||!video.paused&&video.readyState>=2)break;
-                                        if(recovery&&task.unstableResumes>=limits.maxResumes){
-                                            if(courseForcePlaybackEnabled())throw courseTimeoutError('视频连续恢复无效，已结束本次恢复');
-                                            pauseControl.recoveryBlocked=true;return;
-                                        }
-                                        if(videoBudgetNow()>=startDeadline)throw courseTimeoutError('视频启动超时，播放入口重试后仍未开始播放');
-                                        const retryButton=playRequestPending&&video.paused?courseVideoStartButton(video):null;
-                                        if(video.paused&&(!playRequestPending||retryButton)&&videoBudgetNow()-lastAttemptAt>=(recovery?(courseForcePlaybackEnabled()?500:limits.resumeMs):limits.videoStartRetryMs)
-                                            &&(!recovery||now()-pauseControl.lastAttemptAt>=(courseForcePlaybackEnabled()?500:limits.resumeMs))) {
-                                            lastAttemptAt=videoBudgetNow();pauseControl.lastAttemptAt=now();foregroundWaitCount=task.foregroundState.waitCount;
-                                            task.startAttempts=(task.startAttempts||0)+1;
-                                            if(recovery){
-                                                if(task.unstableResumes===0)resumeProgress=0;
-                                                task.resumes++;task.unstableResumes++;task.backgroundState.recoveryAttempts++;task.backgroundState.category='recovering';
-                                            }
-                                            // 原生入口尚未响应时重试点击，复用正在等待的播放请求及取消监听。
-                                            if(retryButton)retryButton.click();
-                                            else {
-                                                playRequestPending=true;
-                                                requestCourseVideoPlayback(video,signal,limits.videoLoadMs,taskNow).then(()=>{
-                                                    if(signal.aborted||run.cancelled||pauseControl.scriptPaused)video.pause();
-                                                },error=>{playError=error;}).finally(()=>{playRequestPending=false;wakeMedia?.();});
-                                            }
-                                            if(playingEventCount>playingAtStart||video.ended||!video.paused&&video.readyState>=2)continue;
-                                        }
-                                        await verificationReady();
-                                        emit(video.paused?`${mediaLabel}尚未开始播放，等待启动重试…`:`已请求播放，正在等待${mediaLabel}加载…`,'course-video-start');
-                                        await waitForMedia();
-                                    }
-                                    guard();
-                                } catch(error) {
-                                    if(context.skipped || run.cancelled)throw error;
-                                    throw Object.assign(new Error(error.name==='NotAllowedError'?'浏览器阻止自动播放，请手动启用播放后重新开始':`${mediaLabel}无法启动：${error.message}`),{code:error.code});
-                                }
-                            };
-                            if(releaseProtection.settled)await race(releaseProtection.settled);
-                            if(run.videoDelay.enabled&&run.videoDelayUntil!==null){
-                                const deadline=run.videoDelayUntil;
-                                const manualStart=event=>{if(courseVideoPauseInput(event,video))pauseControl.resumeRequested=true;};
-                                step.skipWait=()=>{pauseControl.resumeRequested=true;wakeMedia?.();};
-                                video.ownerDocument.addEventListener('pointerdown',manualStart,true);video.ownerDocument.addEventListener('keydown',manualStart,true);
-                                pausePacing();
-                                try {
-                                    while(now()<deadline&&!pauseControl.resumeRequested){
-                                        guard();await waitForVideoForeground();
-                                        if(!video.isConnected||!courseFrameTree(owner).documents.includes(video.ownerDocument))throw new Error('视频节点或页面已替换，已停止');
-                                        if(!video.paused){policyPauseExpected=true;video.pause();}
-                                        emit(`下一段${mediaLabel}将在 ${Math.ceil(Math.max(0,deadline-now())/1000)} 秒后播放`,'course-video-delay');
-                                        await waitForMedia(Math.min(limits.pollMs,Math.max(1,deadline-now())));
-                                    }
-                                    run.videoDelayUntil=null;save();
-                                } finally {
-                                    step.skipWait=null;
-                                    video.ownerDocument.removeEventListener('pointerdown',manualStart,true);video.ownerDocument.removeEventListener('keydown',manualStart,true);resumePacing();
-                                }
-                            }
-                            if(pauseControl.scriptPaused)await waitForManualPlayback();
-                            pauseControl.resumeRequested=false;
-                            if(video.paused)await startPlayback();
-                            if(video.paused&&!video.ended&&pauseControl.manualPaused)await waitForManualPlayback();
-                            emit(`已启动${mediaLabel}，正在读取时长…`,'course-video');
-                            await videoUntil(()=>Number.isFinite(video.duration)&&video.duration>0,`${mediaLabel}时长无法读取或仍在加载`);
-                            task.durationSeconds=Number(video.duration);lastMotionAt=videoBudgetNow();
-                            while(true) {
-                                guard();
-                                if (!video.isConnected) throw new Error('视频节点已替换，已停止');
-                                await waitForVideoForeground();
-                                await handleVideoQuiz();
-                                if(pauseControl.scriptPaused||pauseControl.manualPaused){await waitForManualPlayback();continue;}
-                                collectVideoInfo();
-                                if(!courseFrameTree(owner).documents.includes(video.ownerDocument)) throw new Error('视频页面已切换，已停止');
-                                video.muted=run.muteVideo;
-                                if (video.error) throw new Error(`视频加载/播放失败（错误 ${video.error.code}）`);
-                                if(video.paused&&!foregroundPausePending&&pauseControl.manualIntentUntil>0&&now()<=pauseControl.manualIntentUntil)pauseControl.manualPaused=true;
-                                const wasPending=Boolean(pendingSeek),currentSample=snapshot('poll');observe(currentSample,true);
-                                if(fatalError)throw fatalError;
-                                // 先完成位置判定，再处理当前结束状态；后台晚唤醒不能把已正常结束的重播判为超时。
-                                if(pendingSeek){
-                                    if(video.paused){pauseControl.recoveryBlocked ||= task.unstableResumes>=limits.maxResumes;}
-                                    if(video.paused&&(pauseControl.manualPaused||!courseForcePlaybackEnabled()&&pauseControl.recoveryBlocked))await waitForManualPlayback();
-                                    else await waitForMedia();
-                                    continue;
-                                }
-                                for(const quiz of task.videoQuizzes){
-                                    if(quiz.phase==='replay-wait'&&quiz.rewatch&&video.currentTime>quiz.rewatch.from+limits.videoProgressEpsilonSeconds
-                                        &&!video.paused&&!courseVideoQuizCandidate(video)){
-                                        quiz.phase='passed';quiz.gateResult='回看后平台允许继续';
-                                        if(requiredReplay?.record===quiz)finishRequiredReplay(currentSample.budgetAt);
-                                        set(popupKey,task.videoQuizzes);save();
-                                    }
-                                }
-                                if(video.ended){await handleVideoQuiz();guard();recordReplay(currentSample,'ended');break;}
-                                if(requiredReplay&&currentSample.budgetAt>=requiredReplay.deadline)throw courseTimeoutError('视频弹题要求回看，长时间未恢复正常播放');
-                                if(replay&&currentSample.budgetAt>=replayDeadline(currentSample.budgetAt)){recordReplay(currentSample,'timeout');throw courseTimeoutError('视频反复回退，长时间没有新增播放进展');}
-                                if(!video.ended&&video.paused){
-                                    // 未收到 pause 事件时也回读可信输入意图；不能因后台事件排队而抢播。
-                                    if(pauseControl.manualIntentUntil>0&&now()<=pauseControl.manualIntentUntil&&!foregroundPausePending)pauseControl.manualPaused=true;
-                                    pauseControl.recoveryBlocked ||= task.unstableResumes>=limits.maxResumes;
-                                    if(pauseControl.manualPaused){await waitForManualPlayback();continue;}
-                                    if(courseForcePlaybackEnabled()){
-                                        if(pauseControl.recoveryBlocked)throw courseTimeoutError('视频连续恢复无效，已结束本次恢复');
-                                    } else if(pauseControl.manualPaused||pauseControl.recoveryBlocked){await waitForManualPlayback();continue;}
-                                    if(videoBudgetNow()-lastMotionAt>=limits.stallMs)throw courseTimeoutError(`${mediaLabel}进度长时间没有变化，可能正在缓冲或暂停`);
-                                    task.backgroundState.category='unknown';task.backgroundState.reason=courseForcePlaybackEnabled()?'强制连续播放：暂停后有限恢复':'暂停来源未确认，按旧版规则有限恢复';
-                                    pauseControl.pausedAt??=now();
-                                    const retryDelay=courseForcePlaybackEnabled()?500:limits.resumeMs;
-                                    if(video.readyState>=2&&now()-pauseControl.pausedAt>=(courseForcePlaybackEnabled()?500:0)&&now()-pauseControl.lastAttemptAt>=retryDelay){
-                                        pauseControl.resumeRequested=false;
-                                        emit(`${mediaLabel}暂停，正在尝试恢复播放`,'course-video');await startPlayback(true);
-                                    }else await waitForMedia();
-                                    continue;
-                                }
-                                foregroundPausePending=false;task.backgroundState.category='playing';task.backgroundState.reason=null;
-                                // 复用已通过弹题、前台、定位和媒体检查的播放入口；不在人工等待期间操作菜单。
-                                if(video.readyState>=2&&!isAudio&&!courseVideoQuizCandidate(video))task.speedState=courseApplyVideoSpeed(video,speedAttempts,
-                                    {enabled:run.speedEnabled&&!settings.videoInfoEnabled,disabledReason:settings.videoInfoEnabled&&run.speedEnabled?'recognition-enabled':'switch-off',now,readyMs:limits.speedReadyMs,confirmMs:limits.speedConfirmMs,generation:speedGeneration});
-                                // 定位位移不刷新停滞时间。先给一次普通媒体采样机会，随后必检原停滞计时；
-                                // 连续定位也不能反复续期，只有等待期间的真实普通播放进展能避免超时。
-                                if(wasPending&&!video.ended){
-                                    await waitForMedia();
-                                    if(fatalError)throw fatalError;
-                                    // 等待期间可能已结束；回到统一入口复查位置，再处理完成，不能先报停滞。
-                                    if(video.ended)continue;
-                                    if(videoBudgetNow()-lastMotionAt>=limits.stallMs)throw courseTimeoutError('视频进度长时间没有变化，可能正在缓冲或暂停');
-                                    continue;
-                                }
-                                if (videoBudgetNow()-lastMotionAt>=limits.stallMs) throw courseTimeoutError(`${mediaLabel}进度长时间没有变化，可能正在缓冲或暂停`);
-                                const remaining=Math.max(0,video.duration-video.currentTime);
-                                emit(`第 ${run.chapterIndex+1}/${queue.length} 章：${mediaLabel} ${Math.floor(video.currentTime)}/${Math.floor(video.duration)} 秒，剩余约 ${Math.ceil(remaining)} 秒`,'course-video');
-                                await waitForMedia();
-                            }
-                            if(isAudio)await until(()=>courseTaskComplete(video)===true,limits.completionMs,'音频已播放结束，平台尚未确认任务完成');
-                            else await taskDone(video);
-                            if(settings.videoInfoEnabled&&!isAudio){
-                                collectVideoInfo(true);videoInfo.observe(video,{force:true});
-                                emit('视频已结束，正在整理已采样的画面信息…','course-video');await race(videoInfo.flush());guard();
-                            }
-                            task.status='done';task.endedAt=now();report.videos++;
-                            if(run.videoDelay.enabled){
-                                const cfg=run.videoDelay,seconds=cfg.mode==='random'?cfg.minSeconds+Math.floor(Math.random()*(cfg.maxSeconds-cfg.minSeconds+1)):cfg.fixedSeconds;
-                                run.videoDelayUntil=now()+seconds*1000;save();
-                            }
-                        } finally {
-                            suspendSpeed();
-                            releaseProtection();if(run.releaseVideoProtection===releaseProtection)run.releaseVideoProtection=null;
-                            for(const doc of pauseDocuments)for(const type of ['pointerdown','click','keydown'])doc.removeEventListener(type,onPlayerInput,true);
-                            quizHandler.close();videoInfo.close();
-                            task.playbackState=snapshot('snapshot');
-                            for(const type of eventTypes)video.removeEventListener(type,onMediaEvent);
-                            owner.removeEventListener('visibilitychange',onForegroundChange);
-                            owner.defaultView.removeEventListener('blur',onForegroundChange);
-                            owner.defaultView.removeEventListener('focus',onForegroundChange);
-                            finishForegroundWait();if(task.status==='done'||task.status==='already')run.activeVideo=null;
-                        }
-                    };
-                    // 速课/微课：每页停放一段音频，播完当前页后点击原生下一页控件继续，直到最后一页。
-                    const playAudioSlides = async (container, task, scopeDoc, audios) => {
-                        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
-                        if((run.skipLearned||run.retrying)&&courseTaskComplete(container)===true){task.status='already';return;}
-                        const wrappers=new Set(audios.map(audio=>audio.closest('.swiper-slide')?.parentElement||null));
-                        if(wrappers.size!==1)throw new Error('音频任务包含多个无法唯一确认的播放区域，请手动处理');
-                        const [wrapper]=wrappers;
-                        const carousel=wrapper?.closest('.swiper,.swiper-container');
-                        const viewport=carousel||wrapper?.parentElement;
-                        const scopeURL=pageURL(scopeDoc);
-                        const nativeMicroCourse=isCourseStudyOrigin(scopeURL?.origin)&&/^\/ananas\/modules\/zt\/microCourse(?:\/|$)/i.test(scopeURL.pathname);
-                        const attachmentScope=container.ownerDocument===scopeDoc?container:nativeMicroCourse?scopeDoc.body:null;
-                        const selector='.swiper-slide:not(.swiper-slide-duplicate)';
-                        const slides=()=>wrapper?[...wrapper.children].filter(node=>node.matches(selector)):[];
-                        const total=slides().length;
-                        const ensureCurrent=()=>{
-                            guard();
-                            if(!container.isConnected||!courseFrameTree(owner).documents.includes(scopeDoc)
-                                ||wrapper&&(!wrapper.isConnected||slides().length!==total))throw new Error('音频任务页面或页数已变化，请人工确认');
-                        };
-                        const activeIndex=()=>{
-                            const list=slides();
-                            const marked=list.filter(node=>node.classList.contains('swiper-slide-active')&&courseElementVisible(node));
-                            if(marked.length)return marked.length===1?list.indexOf(marked[0]):-1;
-                            const visible=list.filter(courseElementVisible);
-                            if(visible.length===1)return list.indexOf(visible[0]);
-                            if(!viewport)return -1;
-                            // 幻灯片和视口始终同属音频文档。
-                            const box=viewport.getBoundingClientRect();
-                            if(box.width<=0||box.height<=0)return -1;
-                            const x=box.left+box.width/2,y=box.top+box.height/2;
-                            const centered=visible.filter(node=>{
-                                const rect=node.getBoundingClientRect();
-                                return rect.left<=x&&rect.right>x&&rect.top<=y&&rect.bottom>y;
-                            });
-                            return centered.length===1?list.indexOf(centered[0]):-1;
-                        };
-                        const findControls=scope=>[...(scope?.querySelectorAll('.swiper-button-next,a.next,button.next,[role="button"].next')||[])]
-                            .filter(node=>courseElementVisible(node)&&!node.closest('.swiper-slide')
-                                && (!node.closest('.swiper,.swiper-container')||node.closest('.swiper,.swiper-container')===carousel));
-                        const advance=async(index)=>{
-                            ensureCurrent();
-                            if(activeIndex()!==index)throw new Error('音频所在页已变化，请人工确认');
-                            const local=findControls(viewport!==scopeDoc.body?viewport:null);
-                            const uniqueAttachment=attachmentScope&&[...attachmentScope.querySelectorAll(selector)].every(slide=>slide.parentElement===wrapper);
-                            const candidates=local.length?local:uniqueAttachment?findControls(attachmentScope):[];
-                            const [control]=candidates;
-                            if(candidates.length!==1||control.matches(':disabled,[disabled],[aria-disabled="true"],.disabled,.swiper-button-disabled'))
-                                throw new Error('无法唯一确认当前音频幻灯片的下一页控件');
-                            control.click();
-                            await until(()=>{
-                                ensureCurrent();
-                                const active=activeIndex();
-                                if(active>index+1)throw new Error('音频幻灯片跳到了其他页，请人工确认');
-                                return active===index+1;
-                            },limits.loadMs,'音频任务无法确认已切换到下一页');
-                            await race(wait(limits.slideMs));
-                        };
-                        task.startSeconds=0;task.resumes=0;task.pauseCount=0;task.progress=0;
-                        const playOne=async(audio,label,index)=>{
-                            const check=()=>{
-                                ensureCurrent();
-                                if(!audio.isConnected||courseTaskContainer(audio)!==container||wrapper&&activeIndex()!==index)
-                                    throw new Error('当前播放的音频或幻灯片已变化，请人工确认');
-                                if(audio.error)throw new Error(`${label}加载或播放失败（错误 ${audio.error.code}）`);
-                            };
-                            await verificationReady();check();
-                            if(audio.ended)return;
-                            run.activeVideo=audio;
-                            try {
-                                audio.muted=run.muteVideo;
-                                if(audio.paused&&courseVideoForegroundPolicy(audio).required) {
-                                    emit('该音频要求在前台播放，请返回课程页面','course-paused');
-                                    await until(()=>{
-                                        check();
-                                        const {visible,focused}=courseOwnerForegroundState(owner);
-                                        return visible&&focused;
-                                    },limits.loadMs,'未返回前台，音频未开始播放');
-                                }
-                                if(audio.paused)await race(requestCourseVideoPlayback(audio,signal,limits.videoLoadMs,now));
-                                let lastTime=Number(audio.currentTime),lastMotion=taskNow();
-                                const duration=Number.isFinite(audio.duration)?audio.duration:0;
-                                const deadline=taskNow()+duration*1000+120000;
-                                while(!audio.ended) {
-                                    check();
-                                    const seconds=Number(audio.currentTime),time=taskNow();
-                                    if(seconds>lastTime)lastMotion=time;
-                                    lastTime=seconds;
-                                    if(time-lastMotion>=limits.stallMs)throw courseTimeoutError(`${label}进度长时间没有变化`);
-                                    if(time>=deadline)throw courseTimeoutError(`${label}播放超时`);
-                                    emit(audio.paused?`${label}已暂停，等待继续播放`:`第 ${run.chapterIndex+1}/${queue.length} 章：${label} ${Math.floor(seconds)}/${Math.floor(duration)} 秒`,'course-video');
-                                    await race(wait(limits.pollMs));
-                                }
-                                check();
-                            } finally {
-                                if(run.activeVideo===audio){
-                                    if(!audio.ended&&!audio.paused)audio.pause();
-                                    run.activeVideo=null;
-                                }
-                            }
-                        };
-                        if(!wrapper) {
-                            for(let index=0;index<audios.length;index++) {
-                                await playOne(audios[index],`音频 ${index+1}/${audios.length}`);
-                                task.progress=index+1;
-                            }
-                        } else {
-                            let firstIndex;
-                            await until(()=>{ensureCurrent();firstIndex=activeIndex();return firstIndex>=0;},limits.loadMs,'无法确认音频幻灯片的当前页');
-                            for(let index=firstIndex;index<total;index++) {
-                                ensureCurrent();
-                                if(activeIndex()!==index)throw new Error('音频所在页已变化，请人工确认');
-                                const slide=slides()[index];
-                                const pageAudios=[...slide.querySelectorAll('audio')].filter(audio=>courseAudioTaskContainer(audio)===container);
-                                for(const audio of pageAudios)await playOne(audio,`音频 ${index+1}/${total} 页`,index);
-                                task.progress=index+1;
-                                if(index+1<total)await advance(index);
-                            }
-                        }
-                        await until(()=>{ensureCurrent();return courseTaskComplete(container)===true;},limits.completionMs,'音频已播放结束，平台尚未确认任务完成');
-                        task.status='done';task.endedAt=now();report.videos++;
-                        if(run.videoDelay.enabled){
-                            const cfg=run.videoDelay,seconds=cfg.mode==='random'?cfg.minSeconds+Math.floor(Math.random()*(cfg.maxSeconds-cfg.minSeconds+1)):cfg.fixedSeconds;
-                            run.videoDelayUntil=now()+seconds*1000;save();
-                        }
-                    };
-                    const readDocument = async (reader, task) => {
-                        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
-                        if((run.skipLearned||run.retrying) && courseTaskComplete(reader.node)===true){task.status='already';return;}
-                        const materialIdentity=chapterContextIdentity(owner)?.id;
-                        const collectDocumentInfo=()=>{
-                            if(!settings.videoInfoEnabled)return;
-                            try {captureCurrentCourseContext(owner,{reader,expectedIdentity:materialIdentity});}
-                            catch {task.infoStatus='当前课件文字无法读取，正常阅读继续';}
-                        };
-                        collectDocumentInfo();
-                        const readingDeadline=now()+limits.documentMs;
-                        if(reader.kind==='remote-scroll' || reader.kind==='scroll') {
-                            const remote=reader.kind==='remote-scroll',contentRoot=reader.contentRoot||reader.node;
-                            let previousTargets=[],signature='',stable=0,stableSince=null,confirmationSince=null;
-                            let unavailableSince=null,lastProgress=now(),lastPosition='',fallbackPasses=0;
-                            task.bottomCorrections=0;task.fallbackPasses=0;
-                            const ensureCurrent=()=>{
-                                guard();
-                                if(!reader.node.isConnected || !courseFrameTree(owner).documents.includes(reader.doc))throw new Error('资料页面已切换，已停止');
-                            };
-                            const inspect=async op=>{
-                                ensureCurrent();
-                                collectDocumentInfo();
-                                if(now()>=readingDeadline)throw courseTimeoutError('PPT 滚动阅读超时，请人工检查');
-                                let states,targetsChanged=false;
-                                if(remote) {
-                                    const state=await race(reader.request(op,signal,Math.min(limits.loadMs,Math.max(1,readingDeadline-now()))));
-                                    ensureCurrent();
-                                    if(state.canBottom!==true)throw new Error('阅读器版本未同步，请更新脚本并刷新整个课程页');
-                                    states=[state];
-                                } else {
-                                    const targets=reader.targets();
-                                    targetsChanged=targets.length!==previousTargets.length || targets.some((node,i)=>node!==previousTargets[i]);
-                                    previousTargets=targets;
-                                    states=targets.map(target=>{
-                                        if(op==='bottom')courseScrollToBottom(target);
-                                        else if(op==='top')courseDocumentScrollTo(target,0);
-                                        else if(op==='scan')courseDocumentScrollTo(target,Math.min(Math.max(0,target.scrollHeight-target.clientHeight),target.scrollTop+Math.max(1,Math.floor(target.clientHeight*0.9))));
-                                        return courseDocumentScrollState(target,contentRoot);
-                                    });
-                                }
-                                if(states.some(state=>!['top','height','total'].every(k=>Number.isFinite(state[k])&&state[k]>=0)))throw new Error('资料滚动尺寸无法读取');
-                                const loaded=states.length>0 && states.every(state=>state.loaded&&state.height>0);
-                                const bottom=loaded && states.every(state=>Math.abs(Math.max(0,state.total-state.height)-state.top)<=1);
-                                const nextSignature=JSON.stringify(states.map(state=>[state.targetId||'',state.height,state.total,state.imageCount]));
-                                const changed=targetsChanged||nextSignature!==signature;
-                                if(changed)signature=nextSignature;
-                                const position=JSON.stringify(states.map(state=>state.top));
-                                if(changed || position!==lastPosition){lastProgress=now();lastPosition=position;}
-                                const first=states[0];
-                                task.documentState=first?{top:first.top,height:first.height,total:first.total,
-                                    distance:Math.max(...states.map(state=>Math.abs(Math.max(0,state.total-state.height)-state.top))),
-                                    imageCount:first.imageCount,pendingImages:first.pendingImages}:null;
-                                return {loaded,bottom,changed,pending:states.some(state=>state.pendingImages>0)};
-                            };
-                            const reset=()=>{stable=0;stableSince=null;confirmationSince=null;};
-                            let state=await inspect('read');
-                            while(true) {
-                                ensureCurrent();
-                                if(!state.loaded) {
-                                    reset();unavailableSince??=now();
-                                    if(now()-unavailableSince>=limits.loadMs)throw courseTimeoutError('PPT 图片或阅读区域仍在加载，无法确认阅读区域');
-                                } else {
-                                    unavailableSince=null;
-                                    task.bottomCorrections++;state=await inspect('bottom');
-                                    if(state.changed || !state.bottom || !state.loaded)reset();
-                                    if(state.bottom) {
-                                        stableSince??=now();stable++;
-                                        if(stable>=limits.documentBottomSamples && now()-stableSince>=limits.documentStableMs) {
-                                            if(state.pending) {
-                                                if(fallbackPasses>=limits.documentFallbackPasses)throw courseTimeoutError('PPT 快速遍历后仍有图片未加载，无法确认阅读完成');
-                                                task.fallbackPasses=++fallbackPasses;reset();
-                                                emit(`正在补载第 ${task.number||1} 份 PPT…`,'course-document');
-                                                state=await inspect('top');
-                                                while(!state.bottom || !state.loaded) {
-                                                    await wait(limits.documentFallbackStepMs);state=await inspect('scan');
-                                                    if(now()-lastProgress>=limits.loadMs)throw courseTimeoutError('资料滚动没有响应或图片仍未加载');
-                                                }
-                                                // 最后一页的懒加载也需要一个真实等待间隔。
-                                                await wait(limits.documentCheckMs);state=await inspect('read');continue;
-                                            }
-                                            if(courseTaskComplete(reader.node)===true) {
-                                                task.status='done';task.reader=reader.kind;report.documents++;return;
-                                            }
-                                            confirmationSince??=now();
-                                            if(now()-confirmationSince>=limits.completionMs)throw courseTimeoutError('PPT 已确认到最底部，但平台尚未确认任务完成');
-                                        }
-                                    } else if(now()-lastProgress>=limits.loadMs)throw courseTimeoutError('资料滚动没有响应，无法确认到达底部');
-                                }
-                                emit(`正在确认第 ${task.number||1} 份 PPT 的底部与完成状态…`,'course-document');
-                                await wait(limits.documentCheckMs);state=await inspect('read');
-                                // read 捕捉等待期间的布局变化，不能让紧随其后的 bottom 覆盖该变化。
-                                if(state.changed || !state.bottom || !state.loaded)reset();
-                            }
-                        }
-                        const last=reader.last();
-                        if (reader.current()<reader.total && last && courseElementVisible(last) && !last.disabled) {guard();last.click();}
-                        else {
-                            while(reader.current()<reader.total) {
-                                guard();
-                                if(now()>readingDeadline)throw courseTimeoutError('资料分页阅读超时，请人工检查');
-                                const page=reader.current(),next=reader.next();
-                                if(!Number.isInteger(page)||page<1||!next||!courseElementVisible(next)||next.disabled) throw new Error('资料缺少可确认的末页或下一页控件');
-                                guard();next.click();
-                                await until(()=>reader.current()>page,limits.loadMs,'资料翻页没有响应');await wait(limits.slideMs);
-                            }
-                        }
-                        await until(()=>reader.current()===reader.total,limits.loadMs,'无法确认资料已到末页');
-                        reader.node.scrollIntoView?.({block:'end'});await wait(limits.slideMs);
-                        // 到末页只证明翻页，必须另外收到平台任务完成状态。
-                        await until(()=>courseTaskComplete(reader.node)===true,limits.completionMs,'资料已到末页，但平台未确认任务完成');
-                        task.status='done';task.totalPages=reader.total;report.documents++;
-                    };
-                    const solveQuiz = async (doc, task, chapter) => {
-                        const step=run.step,signal=step?.abort.signal||context.abort.signal,guard=stepGuard(step);
-                        const review=courseQuizReviewError;
-                        const manualAnswer=(message,deferQuiz=false)=>Object.assign(new Error(message),{code:'COURSE_MANUAL_ANSWER_REQUIRED',deferQuiz});
-                        const verificationPasses=verification.passes;
-                        const homeworkRoot=doc.querySelector('.fanyaMarking_left');
-                        const isHomework=Boolean(homeworkRoot);
-                        const taskLabel=isHomework?'作业':'章节测验';
-                        const complete=isHomework?courseHomeworkComplete(doc):courseQuizComplete(doc);
-                        if (complete || courseTaskComplete(homeworkRoot||doc.querySelector('.CeYan,.singleQuesId,.TiMu,[data-quiz-status]')||doc.body)===true) {task.status='already';emit(`${taskLabel}已完成，跳过作答…`,'course-running');return;}
-                        if(isHomework&&!run.homeworkAuto) {
-                            task.status='manual-pending';task.reason='自动做作业已关闭，已跳过且未提交，需人工处理';
-                            chapter.issues.push({number:null,reason:task.reason});
-                            emit('自动做作业已关闭，跳过作业并继续…','course-running');return;
-                        }
-                        if(!isHomework&&!run.submit) {
-                            task.status='manual-pending';task.reason='自动提交章节测验已关闭，已跳过且未提交，需人工处理';
-                            chapter.issues.push({number:null,reason:task.reason});
-                            emit('自动提交已关闭，跳过章节测验并继续…','course-running');
-                            return;
-                        }
-                        context.stage='quiz-analysis';
-                        emit('正在读取章节测验…','generating');await race(ensureFontDecoded(doc));guard();
-                        const body=doc.body;
-                        const checkQuiz=()=>{
-                            guard();
-                            if(verification.passes!==verificationPasses)throw courseVerificationWaitError();
-                            if(!courseFrameTree(owner).documents.includes(doc)||doc.body!==body)throw new Error('测验页面已切换，已停止');
-                        };
-                        const runtime={taskId:diagnosticTaskId,checkCurrent:checkQuiz,signal};
-                        const editorPending=graph=>[...graph.bindings.values()].some(binding=>binding.ueditor?.initializing);
-                        let graph=parseQuestionGraph(doc);
-                        if(editorPending(graph)) {
-                            context.stage='quiz-editor';
-                            emit('正在等待章节测验的答题编辑器就绪…','course-running');
-                            const questions=graph.questions.map(question=>[question.id,question.type,question.question,question.options,graph.bindings.get(question.id).node]);
-                            const pendingIds=[...graph.bindings].filter(([,binding])=>binding.ueditor?.initializing).map(([id])=>id);
-                            let candidate;
-                            try {
-                                graph=await until(()=>{
-                                    checkQuiz();
-                                    const live=parseQuestionGraph(doc);
-                                    if(live.questions.length!==questions.length||live.questions.some((q,index)=>{
-                                        const [id,type,text,options,node]=questions[index];
-                                        return q.id!==id||q.type!==type||q.question!==text||JSON.stringify(q.options)!==JSON.stringify(options)||live.bindings.get(q.id).node!==node;
-                                    }))throw review('等待编辑器时测验题目已变化，请重新开始');
-                                    if(editorPending(live)){candidate=null;return false;}
-                                    if(pendingIds.some(id=>!live.bindings.get(id)?.ueditor?.valid))throw review('章节测验答题编辑器的绑定未能确认，请在当前页检查');
-                                    if(candidate) {
-                                        try {checkSnapshot(candidate);return live;}
-                                        catch(error){if(!['CX-PAR-008','CX-CTL-006'].includes(error.cxCode||error.code))throw error;}
-                                    }
-                                    candidate=createQuestionSnapshot(live,{...runtime,doc});
-                                    return false;
-                                },limits.loadMs,'章节测验答题编辑器尚未就绪，请在当前页检查');
-                            } catch(error) {
-                                if(error.code==='COURSE_TIMEOUT')throw review(error.message,error);
-                                throw error;
-                            }
-                        }
-                        context.stage='quiz-analysis';
-                        emit('正在分析章节测验…','generating');
-                        const snapshot=extractQuestionSnapshot(doc,{},runtime,graph);
-                        const checkPreparedQuiz=()=>{
-                            guard();if(verification.passes!==verificationPasses)throw courseVerificationWaitError();
-                            try {checkSnapshot(snapshot);}
-                            catch(error){guard();throw review(`测验页面或作答控件已变化：${error.message}`,error);}
-                        };
-                        snapshot.courseContext=settings.videoInfoEnabled?captureCurrentCourseContext(owner):[];
-                        const data={version:ASSISTANT_VERSION,schemaVersion:3,questions:snapshot.questions,media:snapshot.media,total:snapshot.questions.length};
-                        ctl.output(data);
-                        if(!data.questions.length) throw new Error(`${taskLabel}没有可提取的题目`);
-                        const missingStems=data.questions.filter(q=>q.diagnostics.includes('缺少可读取题干'));
-                        const missingStemReason=missingStems.length?`第 ${missingStems.map(q=>q.number).join('、')} 题缺少可读取题干` : '';
-                        const known=data.questions.filter(q=>q.capabilities.analyze);
-                        if(!known.length) {
-                            chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:q.diagnostics.join('；')||'题型未适配'})));
-                            throw manualAnswer(missingStemReason?`${missingStemReason}，测验未提交`:'测验题型尚未适配，无法自动填写',Boolean(missingStemReason));
-                        }
-                        if(!settings.key || !settings.model) {
-                            chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:`${taskLabel}需要先配置模型和 API Key`})));
-                            throw new Error(`${taskLabel}需要先配置模型和 API Key`);
-                        }
-                        let answers;
-                        try { answers=await race(solveQuestionBatches(snapshot,{...settings,diagnosticTaskId,courseContext:snapshot.courseContext,signal},message=>emit(message,'generating'),
-                            {retryTransient:true,onProgress:result=>{guard();ctl.output({...data,...result,model:settings.model});}})); }
-                        catch(error) {guard();chapter.issues.push(...data.questions.map(q=>({number:q.number,reason:`未完成分析：${error.message}`,code:normalizeCxError(error).code})));throw error;}
-                        checkPreparedQuiz();
-                        const payload={...data,...answers,model:settings.model};ctl.output(payload);
-                        const byId=new Map(answers.answers.map(a=>[a.id,a])),units=questionAnswerSnapshot(snapshot).questions;
-                        if(!units.length)throw review(`${taskLabel}缺少可核对的作答位置，未提交`);
-                        const rememberPrefillDetails=summary=>chapter.issues.push(...summary.details.map(reason=>({number:null,reason})));
-                        context.stage='quiz-prefill';
-                        let summary;
-                        try {
-                            if(answers.answers.some(a=>a.answer.length)) {
-                                emit('正在填写章节测验并核对原生答案…','generating');
-                                summary=await race(prefillChecked(snapshot,answers.answers,{signal,recheckWrites:true,submitSyncedEditors:true}));
-                            } else summary={filled:0,already:0,skipped:units.length,unverified:0,
-                                details:answers.answers.map(a=>`第${a.number}题：${a.answerPolicy?.reason || a.reason || '需人工处理'}`)};
-                        } catch(error) {
-                            guard();if(verification.passes!==verificationPasses||error.code==='COURSE_VERIFICATION_WAIT')throw courseVerificationWaitError();
-                            if(error.prefillSummary){ctl.output({...payload,prefill:error.prefillSummary});rememberPrefillDetails(error.prefillSummary);}
-                            throw review(`章节测验填写中断：${error.message}，请在当前页核对`,error);
-                        }
-                        checkPreparedQuiz();ctl.output({...payload,prefill:summary});
-                        const confirmedAnswers=summary.filled+summary.already;
-                        const invalid=units.filter(q=>!questionCanAutoAnswer(q,byId.get(q.id)?.answerPolicy) || !questionPrefillAllowed(q) || !byId.get(q.id)?.answer?.length);
-                        const writesNeedReview=summary.unverified||summary.requiresManualSave||!confirmedAnswers&&invalid.length<units.length;
-                        if(!answers.analysisComplete) {
-                            chapter.issues.push(...missingStems.map(q=>({number:q.number,reason:'缺少可读取题干'})));
-                            chapter.issues.push(...answers.analysisFailures.map(item=>({number:units.find(q=>q.id===item.id)?.number || null,reason:`${item.reason}（${item.code}）`,code:item.code})));
-                            rememberPrefillDetails(summary);
-                            const message=`${missingStemReason||taskLabel+'有题目未完成分析'}，已核对 ${confirmedAnswers}/${units.length} 个作答位置，未提交`;
-                            const questionFailures=answers.analysisFailures.length>0&&answers.analysisFailures.every(item=>
-                                ['CX-PAR-004','CX-RES-001','CX-RES-002','CX-RES-003','CX-RES-004','CX-RES-005','CX-RES-006'].includes(item.code));
-                            if(questionFailures)throw manualAnswer(message,true);
-                            if(writesNeedReview)throw review(message);
-                            const analysisFailure=answers.analysisFailures.find(item=>item.code!=='CX-RES-003');
-                            if(analysisFailure||!answers.analysisFailures.length) {
-                                context.stage='quiz-analysis';
-                                throw review(message,analysisFailure?{cxCode:analysisFailure.code}:undefined);
-                            }
-                            throw manualAnswer(message);
-                        }
-                        if(invalid.length || summary.skipped || summary.unverified || confirmedAnswers!==units.length) {
-                            chapter.issues.push(...invalid.map(q=>({number:q.number,reason:(byId.get(q.id)?.answerPolicy?.status!=='auto'?byId.get(q.id)?.answerPolicy?.reason:null) || byId.get(q.id)?.reason || q.diagnostics.join('；') || '无可靠答案或控件不可自动填写'})));
-                            rememberPrefillDetails(summary);
-                            if(missingStemReason)throw manualAnswer(`${missingStemReason}，已核对 ${confirmedAnswers}/${units.length} 个作答位置，未提交`,true);
-                            const message=confirmedAnswers?`${taskLabel}已确认 ${confirmedAnswers}/${units.length} 个作答位置，仍需人工核对，未提交`:`${taskLabel}未确认写入答案，请在当前页核对`;
-                            if(writesNeedReview)throw review(summary.unverified&&summary.details.length?`${message}。${summary.details[0]}`:message);
-                            throw manualAnswer(message);
-                        }
-                        if(summary.requiresManualSave) {
-                            chapter.issues.push({number:null,reason:'UEditor 答案已预填并同步到表单，请人工保存或提交'});
-                            throw review(`富文本答案已预填，请在当前${taskLabel}手动保存或提交`);
-                        }
-                        const uncertain=units.filter(question=>questionSubmissionNeedsReview(question,byId.get(question.id)));
-                        if(uncertain.length)throw review(`第 ${uncertain.map(question=>question.number).join('、')} 题使用了不完整选项或近似答案，已预填，请人工核对后提交`);
-                        if(isHomework&&!run.homeworkSubmit) {
-                            task.status='manual-pending';task.reason='作业已填写，请人工核对并提交';
-                            chapter.issues.push({number:null,reason:task.reason});
-                            throw review(task.reason);
-                        }
-                        if(!isHomework&&!run.submit) throw review('预填完成，请在当前测验手动提交');
-                        context.stage='quiz-submit';
-                        checkPreparedQuiz();
-                        const buttons=courseSubmitButton(doc);
-                        if(buttons.length!==1) throw review(`无法唯一确认${taskLabel}提交按钮，请在当前页核对已填答案`);
-                        if(courseSubmitConfirmation(doc,owner).length) throw Object.assign(new Error('已有提交确认窗口，请人工核对后再开始'),{code:'COURSE_SUBMISSION_UNCONFIRMED'});
-                        // 必须在第一次点击前保存原 frame/测验标识，点击可能同步触发文档导航。
-                        const frame=doc.defaultView.frameElement;
-                        const taskIdFor=target=>{
-                            const parameters=pageURL(target)?.searchParams;
-                            return parameters?.get('workId')||(isHomework?parameters?.get('workid'):null);
-                        };
-                        const submissionId=taskIdFor(doc);
-                        const attachment=courseTaskContainer(buttons[0]);
-                        const attachmentPending=attachment?.matches('.ans-attach-ct')&&courseTaskComplete(buttons[0])===false;
-                        context.submissionFrames=new Set();
-                        for(let current=frame,depth=0;current&&depth<12;depth++) {
-                            context.submissionFrames.add(current);
-                            if(current.ownerDocument===owner)break;
-                            current=current.ownerDocument.defaultView?.frameElement;
-                        }
-                        context.submitting=true;task.submissionStarted=true;
-                        let confirmationClicked=false;
-                        const readSubmission=async()=>{await until(()=>{
-                            const tree=courseFrameTree(owner);
-                            // 不读取导航期间的旧完成页，也不把跨域/空文档当提交成功。
-                            if(tree.inaccessible.length)return false;
-                            let resultDoc;
-                            try { resultDoc=frame?.isConnected?frame.contentDocument:doc; }
-                            catch { return false; }
-                            const resultInTree=resultDoc?.body&&tree.documents.includes(resultDoc);
-                            const resultId=resultInTree?taskIdFor(resultDoc):null;
-                            if(submissionId&&resultId&&resultId!==submissionId)throw new Error(`提交后跳到了其他${taskLabel}，无法确认结果`);
-                            // 平台也会在原测验的外层附件上更新完成状态，答卷内页可能没有状态标签。
-                            if(attachmentPending && tree.documents.includes(attachment.ownerDocument)
-                                && attachment.matches('.ans-attach-ct.ans-job-finished') && courseElementVisible(attachment)) return true;
-                            if(!resultInTree||submissionId&&resultId!==submissionId||isHomework&&!submissionId&&resultDoc!==doc)return false;
-                            if(isHomework?courseHomeworkComplete(resultDoc):courseQuizComplete(resultDoc))return true;
-                            const dialogs=courseSubmitConfirmation(resultDoc,owner);
-                            if(dialogs.length>1) throw new Error('出现多个提交确认入口，请人工确认');
-                            if(dialogs.length===1 && !confirmationClicked){guard();confirmationClicked=true;dialogs[0].click();}
-                            return false;
-                        },limits.submitMs,`${taskLabel}提交后未收到成功状态，请人工核对；不会重试提交`);
-                        context.submitting=false;context.submissionFrames=null;
-                        if(task.status!=='done'){task.status='done';task.questionCount=data.total;if(isHomework)report.homework=(report.homework||0)+1;else report.quizzes++;}};
-                        submissionReadbacks.set(task,readSubmission);
-                        emit('正在提交并等待平台确认…','course-submitting');buttons[0].click();
-                        await readSubmission();submissionReadbacks.delete(task);
+                    const taskEnv={
+                        run,context,stepGuard,guard,owner,now,limits,race,emit,wait,report,until,settings,
+                        verification,scope,entry,diagnosticTaskId,save,ctl,pausePacing,resumePacing,taskNow,
+                        verificationReady,queue,taskDone,submissionReadbacks,isCurrent:()=>current===run
                     };
                     const legacyCatalog=readCourseCatalog(owner)?.structure==='legacy-h4';
                     const boundary=run.rangeStart?.chapterId===chapter.id?run.rangeStart:null;
@@ -11943,7 +12070,7 @@ Typr["U"] = {
                         if(index>=0)run.tabIndex=index;
                         return true;
                     };
-                    const nextTab=()=>tabs.find((tab,index)=>!visitedTabs.has(tab.id)&&(!boundary||index>=tabIds.indexOf(boundary.tabId)));
+                    const nextTab=(excludeId=null)=>tabs.find((tab,index)=>tab.id!==excludeId&&!visitedTabs.has(tab.id)&&(!boundary||index>=tabIds.indexOf(boundary.tabId)));
                     const markTab=()=>{
                         visitedTabs.add(currentTabId);
                         run.tabProgress={chapterId:chapter.id,currentId:currentTabId,completed:[...visitedTabs],identities:[...identities]};
@@ -11968,7 +12095,7 @@ Typr["U"] = {
                                 &&!(task.type==='homework'&&courseHomeworkComplete(task.doc)));
                     };
                     let directoryWaitExpired=false;
-                    const waitForTailConfirmation=async state=>{
+                    const waitForTailConfirmation=async (state,collectNext)=>{
                         context.stage='chapter-confirmation';
                         const started=taskNow(),fullDeadline=started+limits.completionMs;
                         const shortDeadline=Math.min(fullDeadline,started+limits.emptyTailWaitMs);
@@ -12010,7 +12137,7 @@ Typr["U"] = {
                             const tabsReady=refreshTabs();
                             if(tabsReady) {
                                 const progress=state();
-                                if(nextTab())return;
+                                if(nextTab(collectNext?currentTabId:null)||collectNext?.().length)return;
                                 const live=inspect();
                                 if(live.ready&&live.hasTask&&recordedEmpty()) {
                                     // Reopen only a page last recorded as task-free; completed real tasks never loop back here.
@@ -12028,7 +12155,8 @@ Typr["U"] = {
                             }else shortWait=false;
                             const deadline=shortWait?shortDeadline:fullDeadline;
                             if(taskNow()>=deadline) {
-                                if(tabsReady&&tabs.every(tab=>visitedTabs.has(tab.id))&&onlyDirectoryUnconfirmed()) {
+                                if(tabsReady&&shortWait&&taskFreeOnly)return;
+                                if(tabsReady&&tabs.every(tab=>visitedTabs.has(tab.id)||tab.id===currentTabId)&&onlyDirectoryUnconfirmed()) {
                                     directoryWaitExpired=true;
                                     return;
                                 }
@@ -12050,7 +12178,7 @@ Typr["U"] = {
                             tab=nextTab();
                             if(!tab&&!rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) {
                                 const state=()=>readCourseCatalog(owner)?.entries.find(item=>item.id===entry.id);
-                                if(state()?.pending>0&&!state()?.completed) {
+                                if(!directoryWaitExpired&&state()?.pending>0&&!state()?.completed) {
                                     emit('正在核对新增栏目或平台完成确认…','course-running');
                                     await waitForTailConfirmation(state);
                                     tab=nextTab();
@@ -12090,14 +12218,26 @@ Typr["U"] = {
                         let tree=courseFrameTree(owner);
                         let docs=tree.documents.slice(1);
                         if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                        let allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                        // 空壳排在真实控件之后，不能用上一份测验的结果判定下一份已完成。
+                        const tabTasks=currentTree=>{
+                            const found=coursePageTasks(currentTree,run.homeworkAuto===true);
+                            if(currentTree.inaccessible.length||context.submitting||courseChapterSubmissionPending(chapter))return found;
+                            for(const doc of currentTree.documents.slice(1)) {
+                                for(const node of doc.querySelectorAll('.ans-attach-ct,[data-course-task]')) {
+                                    if(!found.some(task=>courseTaskContains(node,task.node))&&courseEmptyQuizShell(node))
+                                        found.push({type:'quiz',node,emptyShell:true});
+                                }
+                            }
+                            return found;
+                        };
+                        let allTasks=tabTasks(tree);
                         const expectsQuiz=(run.submit||run.homeworkAuto)&&(readyType==='quiz'||docs.some(coursePendingQuiz)||docs.some(doc=>doc.querySelector('.fanyaMarking_left')));
                         const hasQuiz=()=>allTasks.some(task=>task.type==='quiz'||task.type==='homework');
                         if(expectsQuiz ? !hasQuiz() : !allTasks.length && coursePageHasTaskPoints(tree)) {
                             emit(expectsQuiz?'正在等待章节测验或作业加载…':'正在等待任务控件加载…','course-running');
                             try {
                                 await until(()=>{
-                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=tabTasks(tree);
                                     if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
                                     return expectsQuiz ? hasQuiz() : allTasks.length || coursePageWithoutTasks(tree,allTasks);
                                 },limits.loadMs,expectsQuiz?'章节测验或作业的题目尚未加载，已停在当前栏目':'任务控件未适配或仍未加载，无法自动完成此页面');
@@ -12114,11 +12254,31 @@ Typr["U"] = {
                         let tasks=allTasks.filter(item=>courseTaskRequired(item.node)!==false);
                         const processed=new Set();
                         const manualNodes=new Set();
+                        const collectNext=()=>{
+                            const nextTree=courseFrameTree(owner);
+                            if(!run.homeworkAuto&&nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
+                            return tabTasks(nextTree).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
+                        };
                         let videoNumber=0,documentNumber=0;
                         while(tasks.length) {
                             const item=tasks[0];
                             context.stage=['video','document'].includes(item.type)?item.type:'task-load';
                             await verificationReady();guard();
+                            if(item.emptyShell) {
+                                emit('测验暂无题目，等待 10 秒后重新检查…','course-running');
+                                await wait(limits.emptyQuizWaitMs);
+                                await until(refreshTabs,limits.loadMs,'复查空测验时栏目未就绪');
+                                if(currentTabId!==id)continue tabLoop;
+                                tasks=collectNext();
+                                if(!tasks.some(next=>next.emptyShell&&next.node===item.node))continue;
+                                const reason='空测验，疑似教师未配置题目，已跳过且未提交';
+                                chapter.tasks.push({tab:id,type:'quiz',status:'manual-pending',deferredQuiz:true,reason});
+                                chapter.issues.push({number:null,reason});
+                                processed.add(item.node);manualNodes.add(item.node);
+                                tasks=tasks.filter(next=>next.node!==item.node);
+                                save();emit(reason,'course-running');
+                                continue;
+                            }
                             const task={tab:id,type:item.type,status:'running'};
                             if(item.type==='video')task.number=++videoNumber;
                             if(item.type==='document')task.number=++documentNumber;
@@ -12129,8 +12289,8 @@ Typr["U"] = {
                             try {
                             await verificationReady();guard();
                             if(courseTaskComplete(item.node)===true||item.type==='quiz'&&courseQuizComplete(item.doc)||item.type==='homework'&&courseHomeworkComplete(item.doc))task.status='already';
-                            else if(item.type==='video'){if(item.media==='audio-slides')await playAudioSlides(item.node,task,item.doc,item.audios);else await playVideo(item.node,task);}
-                            else if(item.type==='document') {emit('正在阅读资料…','course-document');await readDocument(item.reader,task);if(settings.videoInfoEnabled)captureCurrentCourseContext(owner,{reader:item.reader});}
+                            else if(item.type==='video'){if(item.media==='audio-slides')await playCourseAudioSlides(taskEnv,item.node,task,item.doc,item.audios);else await playCourseVideo(taskEnv,item.node,task);}
+                            else if(item.type==='document') {emit('正在阅读资料…','course-document');await readCourseDocument(taskEnv,item.reader,task);if(settings.videoInfoEnabled)captureCurrentCourseContext(owner,{reader:item.reader});}
                             else if(item.type==='knowledge-graph') {
                                 task.status=courseTaskComplete(item.node)===true?'already':'manual-pending';
                                 task.reason='知识图谱已自动跳过，未计为完成';
@@ -12138,18 +12298,8 @@ Typr["U"] = {
                                 if(task.status==='manual-pending')chapter.issues.push({number:null,reason:task.reason});
                                 emit('知识图谱已跳过，继续后续任务…','course-running');
                             } else {
-                                const issueStart=chapter.issues.length;
-                                try {await solveQuiz(item.doc,task,chapter);}
-                                catch(error) {
-                                    guard();
-                                    if(error.code!=='COURSE_MANUAL_ANSWER_REQUIRED' || !(error.deferQuiz||run.skipUnanswerable) || context.submitting
-                                        || chapter.tasks.some(t=>(t.submissionStarted||t.videoQuizUnconfirmed)&&t.status!=='done'))throw error;
-                                    task.status='manual-pending';task.reason=error.message;
-                                    if(error.deferQuiz)task.deferredQuiz=true;
-                                    task.manualQuestions=chapter.issues.slice(issueStart).map(issue=>({number:issue.number,reason:clean(issue.reason).slice(0,200)}));
-                                    manualNodes.add(item.node);
-                                    emit(`${task.reason}，继续后续任务…`,'course-running');
-                                }
+                                const outcome=await processCourseQuiz(taskEnv,item.doc,task,chapter);
+                                if(outcome==='deferred')manualNodes.add(item.node);
                             }
                             break;
                             } catch(error) {
@@ -12166,6 +12316,7 @@ Typr["U"] = {
                                     if(item.type==='quiz' && run.submit && error.name!=='AbortError'
                                         && !['COURSE_MANUAL_ANSWER_REQUIRED','COURSE_QUIZ_REVIEW_REQUIRED','COURSE_SUBMISSION_UNCONFIRMED'].includes(error.code)) {
                                         if(task.submissionStarted)throw Object.assign(new Error(error.message,{cause:error}),{code:'COURSE_SUBMISSION_UNCONFIRMED'});
+                                        if(context.stage==='quiz-analysis'&&courseTimeoutCode(error.code))throw error;
                                         throw courseQuizReviewError(`章节测验未提交：${error.message}`,error);
                                     }
                                     // 超时和不可读框架交给章节层；其余任务失败先尝试本章后续任务。
@@ -12194,11 +12345,6 @@ Typr["U"] = {
                             processed.add(item.node);
                             save();
                             // 控件可在上一任务播放/阅读时延迟加入；每次重新读取，不重复执行原节点。
-                            const collectNext=()=>{
-                                const nextTree=courseFrameTree(owner);
-                                if(!run.homeworkAuto&&nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                                return coursePageTasks(nextTree,run.homeworkAuto===true).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
-                            };
                             tasks=collectNext();
                             const entryState=()=>readCourseCatalog(owner)?.entries.find(item=>item.id===entry.id);
                             context.stage='tab-navigation';
@@ -12208,7 +12354,14 @@ Typr["U"] = {
                             const pendingHere=()=>pendingAttachment(courseFrameTree(owner),node=>
                                 [...manualNodes].some(quiz=>courseTaskContains(node,quiz)||courseTaskContains(quiz,node)));
                             // 中途标签处理结束后先遍历后续标签；整章剩余数不能阻止标签切换。
-                            if(!tasks.length && lastTab && !onlyDirectoryUnconfirmed() && (legacyCatalog ? pendingHere() : (pendingHere() || !rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) && entryState()?.pending>0 && !entryState()?.completed)) {
+                            // 目录仍有剩余时，确认窗口内也要接收同一栏目迟到的任务控件。
+                            if(!tasks.length && lastTab && !legacyCatalog && entryState()?.pending>0 && onlyDirectoryUnconfirmed()) {
+                                context.stage='chapter-confirmation';
+                                emit('正在等待后续任务或平台完成确认…','course-running');
+                                await waitForTailConfirmation(entryState,collectNext);
+                                if(currentTabId!==id)continue tabLoop;
+                                tasks=collectNext();
+                            } else if(!tasks.length && lastTab && !onlyDirectoryUnconfirmed() && (legacyCatalog ? pendingHere() : (pendingHere() || !rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) && entryState()?.pending>0 && !entryState()?.completed)) {
                                 context.stage='chapter-confirmation';
                                 emit('正在等待后续任务或平台完成确认…','course-running');
                                 const next=await until(()=>{
@@ -12350,8 +12503,8 @@ Typr["U"] = {
                             if(context.skipped) {
                                 chapter.status='skipped';chapter.reason='用户跳过本章节';
                                 for(const task of chapter.tasks.filter(task=>task.status==='running')) {task.status='skipped';task.reason=chapter.reason;}
-                            } else if((run.continueOnTimeout || !run.protection.enabled) && ['COURSE_TIMEOUT','TIMEOUT'].includes(error.code) && !context.submitting
-                                && !chapter.tasks.some(task=>(task.submissionStarted||task.videoQuizUnconfirmed) && task.status!=='done')) {
+                            } else if(courseTimeoutAdvances(error.code,run) && !context.submitting
+                                && !courseChapterSubmissionPending(chapter)) {
                                 context.timedOut=true;chapter.status='timed-out';chapter.reason=error.message;
                                 chapter.failureCode=normalizeCxError(error).code;
                                 chapter.issues.push({number:null,reason:error.message,code:chapter.failureCode});
@@ -12705,7 +12858,7 @@ Typr["U"] = {
                         protection.consecutiveFailures=0;
                     } catch(error) {
                         if(run.chapter.skipped){record.status='skipped';record.reason='用户跳过本章节';}
-                        else if(continueOnTimeout&&['COURSE_TIMEOUT','TIMEOUT'].includes(error.code)) {
+                        else if(courseTimeoutAdvances(error.code,{continueOnTimeout})) {
                             record.status='timed-out';record.reason=error.message;protection.consecutiveFailures++;
                         } else throw error;
                         for(const task of record.tasks.filter(task=>task.status==='pending'))task.reason ||= record.reason;
@@ -12844,7 +12997,8 @@ Typr["U"] = {
                 continueOnTimeout:options.continueOnTimeout===true,failureProtectionEnabled:options.failureProtectionEnabled===true};
         }
         const result={fromCurrent:false,...courseLearningSettings(options),videoDelay:courseVideoDelaySettings(options.videoDelay)};
-        for(const key of ['submit','homeworkAuto','skipLearned','continueOnTimeout','muteVideo','skipUnanswerable','videoQuizAuto','speedEnabled','failureProtectionEnabled'])result[key]=options[key]===true;
+        for(const key of ['submit','homeworkAuto',...Object.keys(coursePreferences),'failureProtectionEnabled'])result[key]=options[key]===true;
+        result.fromCurrent=false;
         result.homeworkSubmit=result.homeworkAuto&&options.homeworkSubmit===true;
         result.videoQuizAttempts=courseVideoQuizAttemptLimit(options.videoQuizAttempts);
         result.videoQuizRandom=options.videoQuizRandom===true;
@@ -13890,7 +14044,7 @@ Typr["U"] = {
     }
     function courseQueueNotify() {
         const runtime=courseQueueRuntime;
-        if(!runtime||runtime.closed)return;
+        if(!runtime||runtime.closed||!window.document)return;
         document.dispatchEvent(new Event('cx-ai-course-queue-update'));
     }
     function courseQueuePacing(value) {
@@ -13959,7 +14113,7 @@ Typr["U"] = {
             const chapters=report.chapters||[],complete=chapters.length>0&&chapters.every(item=>['already','done','no-tasks'].includes(item.status));
             return {advance:true,status:complete?'completed':'pending',reason:complete?'任务点已完成':'本轮已处理，仍有待办'};
         }
-        if(['COURSE_TIMEOUT','TIMEOUT'].includes(report.stopCode)&&record.options.continueOnTimeout)
+        if(courseTimeoutAdvances(report.stopCode,record.options))
             return {advance:true,status:'pending',reason:report.reason};
         return {advance:false,status:'failed',reason:report.reason||'自动学习已停止'};
     }
@@ -14129,7 +14283,7 @@ Typr["U"] = {
                 }
                 if(Date.now()>record.deadline)throw new Error('课程启动或恢复超时，请检查当前页面');
             }catch(error){courseQueueStop(error.message);courseRunController(doc)?.stop(error.message);}
-            finally{runtime.working=false;courseQueueNotify();}
+            finally{runtime.working=false;}
         };
         runtime.timer=setInterval(tick,500);
         runtime.ready.then(()=>{tick();courseQueueNotify();});
@@ -14451,9 +14605,16 @@ Typr["U"] = {
             s.getElementById('course-learning-message').textContent=cfg[field]!==value?'请输入范围内的整数，已恢复默认值。':'学习设置已保存';
             set(key,cfg[field]);renderLearningFields();
         };
-        for(const [control,key,fallback] of [[skipLearned,'cx_course_skip_learned',true],[fromCurrent,'cx_course_from_current',false],[timeoutNext,'cx_course_timeout_next',true],[muteVideo,'cx_course_mute_video',true],[skipUnanswerable,'cx_course_skip_unanswerable',false],[videoQuizAuto,'cx_course_video_quiz_auto',true],[speedEnabled,'cx_course_speed_enabled',false]]) {
-            control.checked=get(key,fallback)===true;
-            control.onchange=()=>{if(courseRunActive(doc)||queue?.active||ctl.state.busy){render();return;}set(key,control.checked);render();};
+        const optionsControls={skipLearned,fromCurrent,continueOnTimeout:timeoutNext,muteVideo,skipUnanswerable,videoQuizAuto,speedEnabled};
+        for(const [name,control] of Object.entries(optionsControls)) {
+            const [key]=coursePreferences[name];
+            control.checked=coursePreference(name);
+            control.onchange=event=>{
+                if(!trustedAssistantActivation(event,control,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){
+                    control.checked=coursePreference(name);return;
+                }
+                set(key,control.checked);render();
+            };
         }
         // 独立的新偏好键；不继承旧版一次性授权或运行记录。
         const submitPreferenceKey='cx_course_submit_preference_v1';
@@ -14492,14 +14653,6 @@ Typr["U"] = {
             homeworkSubmitArmed=enabling;
             render();
         };
-        skipUnanswerable.onchange=()=>{
-            if(courseRunActive(doc)||queue?.active||ctl.state.busy){skipUnanswerable.checked=get('cx_course_skip_unanswerable',false)===true;return;}
-            set('cx_course_skip_unanswerable',skipUnanswerable.checked);render();
-        };
-        videoQuizAuto.onchange=event=>{
-            if(!trustedAssistantActivation(event,videoQuizAuto,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){videoQuizAuto.checked=get('cx_course_video_quiz_auto',true)!==false;return;}
-            set('cx_course_video_quiz_auto',videoQuizAuto.checked);render();
-        };
         videoQuizAttemptsInput.value=courseVideoQuizAttemptLimit(get('cx_course_video_quiz_attempts',6));
         videoQuizRandomInput.checked=get('cx_course_video_quiz_random',false)===true;
         videoQuizAttemptsInput.onchange=event=>{
@@ -14510,10 +14663,6 @@ Typr["U"] = {
         videoQuizRandomInput.onchange=event=>{
             if(!trustedAssistantActivation(event,videoQuizRandomInput,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){videoQuizRandomInput.checked=get('cx_course_video_quiz_random',false)===true;return;}
             set('cx_course_video_quiz_random',videoQuizRandomInput.checked);render();
-        };
-        speedEnabled.onchange=event=>{
-            if(!trustedAssistantActivation(event,speedEnabled,'change')||courseRunActive(doc)||queue?.active||ctl.state.busy){speedEnabled.checked=get('cx_course_speed_enabled',false)===true;return;}
-            set('cx_course_speed_enabled',speedEnabled.checked);render();
         };
         const latestReport=()=>courseRunner?.report || (owner&&courseScoreKey(owner)?get(`cx_course_run:${courseScoreKey(owner)}`,null)?.report:null);
         const retryButton=s.getElementById('course-retry'),retryConfirm=s.getElementById('course-retry-confirm'),retryMessage=s.getElementById('course-retry-message');
@@ -14610,13 +14759,14 @@ Typr["U"] = {
             setAssistantControlDisabled(timeoutNext,locked,settingsReason);
             failureProtection.checked=running?report?.protection?.enabled===true:queue?.active?queue.record.options.failureProtectionEnabled===true:get('cx_course_failure_protection_enabled',false)===true;
             for(const control of [failureProtection,muteVideo,skipUnanswerable,videoQuizAuto,videoQuizAttemptsInput,videoQuizRandomInput,speedEnabled,restEnabled,studyMinutes,restMinutes])setAssistantControlDisabled(control,locked,settingsReason);
-            s.getElementById('course-report').textContent=courseReportText(report);
+            const reportNode=s.getElementById('course-report'),text=courseReportText(report);
+            if(reportNode.textContent!==text)reportNode.textContent=text;
             const skipCourse=s.getElementById('course-queue-skip');skipCourse.hidden=!queue?.active;
             setAssistantControlDisabled(skipCourse,!queue?.canSkip,'当前任务正在提交或结果待确认，暂不能跳过本课程');
             setAssistantControlDisabled(s.getElementById('chapter-tab-catalog'),Boolean(queue?.list),'请进入具体课程查看章节目录');
         };
         const renderPreview=initCourseRunPreview(doc,view,queue);
-        function readRunOptions(){return {submit:takeSubmitPermission(),submitScope:queue?.list?[...queue.selected].sort():null,homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:takeHomeworkSubmitPermission(),skipLearned:skipLearned.checked,fromCurrent:home||queue?.list?false:fromCurrent.checked,continueOnTimeout:timeoutNext.checked,failureProtectionEnabled:failureProtection.checked,muteVideo:muteVideo.checked,skipUnanswerable:skipUnanswerable.checked,videoQuizAuto:videoQuizAuto.checked,videoQuizAttempts:courseVideoQuizAttemptLimit(videoQuizAttemptsInput.value),videoQuizRandom:videoQuizRandomInput.checked,speedEnabled:speedEnabled.checked,...readCourseLearningSettings(),videoDelay:readCourseVideoDelaySettings()};}
+        function readRunOptions(){return {submit:takeSubmitPermission(),submitScope:queue?.list?[...queue.selected].sort():null,homeworkAuto:homeworkAuto.checked===true,homeworkSubmit:takeHomeworkSubmitPermission(),...courseOptionValues(name=>optionsControls[name].checked),fromCurrent:!home&&!queue?.list&&fromCurrent.checked,failureProtectionEnabled:failureProtection.checked,videoQuizAttempts:courseVideoQuizAttemptLimit(videoQuizAttemptsInput.value),videoQuizRandom:videoQuizRandomInput.checked,...readCourseLearningSettings(),videoDelay:readCourseVideoDelaySettings()};}
         view.renderCourseRunControls=render;
         if(owner===doc) {
             courseRunner=createCourseRunner(owner,ctl);
@@ -14674,7 +14824,7 @@ Typr["U"] = {
                     ctl.state.message=lease.getAttribute('data-message')||'自动学习进行中';ctl.state.phase=lease.getAttribute('data-phase')||'course-running';
                 } else if(latestReport()) {ctl.state.message=courseReportText(latestReport());ctl.state.phase=latestReport().status==='done'?'done':'error';}
             }
-            render();renderRunState(ctl.state);
+            renderRunState(ctl.state);
         };
         owner?.addEventListener('cx-ai-course-update',update);
         doc.addEventListener('cx-ai-course-state',update);
@@ -14968,17 +15118,21 @@ Typr["U"] = {
             if(closed||courseRunActive(owner)||!video.isConnected||video.ended||video.error||video.seeking)return false;
             const tree=courseFrameTree(owner);
             if(tree.inaccessible.length||courseBlocker(tree.documents))return false;
+            if(!courseForcePlaybackEnabled()&&courseVideoForegroundPolicy(video).required) {
+                const foreground=courseOwnerForegroundState(owner);
+                if(!foreground.visible||!foreground.focused)return false;
+            }
             return true;
         };
         const bind=video=>{
             release();
-            const local={video,manualPaused:false,intentUntil:-Infinity,attempts:0,lastAttemptAt:clock(),pending:false,blocked:false,
+            const local={video,manualPaused:false,manualIntentUntil:0,attempts:0,lastAttemptAt:clock(),pending:false,blocked:false,
                 progress:0,lastTime:Number(video.currentTime),lastAt:clock(),rate:Number(video.playbackRate)||1};
             state=local;
             const anchor=()=>{local.lastTime=Number(video.currentTime);local.lastAt=clock();local.rate=Number(video.playbackRate)||1;};
-            const input=event=>{if(state===local&&courseVideoPauseInput(event,video)&&!video.paused&&!video.ended)local.intentUntil=clock()+COURSE_RUN_LIMITS.videoManualPauseIntentMs;};
-            const pause=()=>{if(state===local){if(clock()<local.intentUntil)local.manualPaused=true;anchor();}};
-            const playing=()=>{if(state===local){local.manualPaused=false;local.intentUntil=-Infinity;anchor();}};
+            const input=event=>{if(state===local)courseTrackPauseInput(event,video,local,clock(),COURSE_RUN_LIMITS.videoManualPauseIntentMs);};
+            const pause=()=>{if(state===local){if(courseManualPausePending(local,clock()))local.manualPaused=true;anchor();}};
+            const playing=()=>{if(state===local){local.manualPaused=false;local.manualIntentUntil=0;anchor();}};
             for(const name of ['pointerdown','click','keydown'])video.ownerDocument.addEventListener(name,input,true);
             video.addEventListener('pause',pause);video.addEventListener('playing',playing);
             video.addEventListener('seeking',anchor);video.addEventListener('seeked',anchor);
@@ -15208,10 +15362,21 @@ Typr["U"] = {
             node.append(text);
         };
         function refresh(currentProvider = provider) {
-            provider = currentProvider;
-            entries = [...select.options].filter(option => !option.hidden).map(option => ({
+            const nextEntries = [...select.options].filter(option => !option.hidden).map(option => ({
                 value:option.value, label:option.label || option.textContent, disabled:option.disabled, reason:option.dataset.disabledReason || '此项为说明，请选择其他可用项'
             }));
+            const changed=provider!==currentProvider || nextEntries.length!==entries.length || nextEntries.some((item,i)=>{
+                const old=entries[i];
+                return old.value!==item.value || old.label!==item.label || old.disabled!==item.disabled || old.reason!==item.reason;
+            });
+            provider=currentProvider;
+            if(changed) {
+                entries=nextEntries;
+                rebuildOptions();
+            }
+            syncSelection();
+        }
+        function rebuildOptions() {
             list.replaceChildren();
             for (const [index, entry] of entries.entries()) {
                 const row = doc.createElement('div'); row.id = `${id}-option-${index}`;
@@ -15222,6 +15387,8 @@ Typr["U"] = {
                 row.addEventListener('pointermove', () => {if (!entry.disabled) {active = index; paintActive();}});
                 row.addEventListener('click', () => {active = index; commit();}); list.append(row);
             }
+        }
+        function syncSelection() {
             content(value, entries.find(entry => entry.value === select.value) || {value:'',label:'请选择模型'});
             setAssistantControlDisabled(button,select.disabled || !available().length,select.disabled ? select.dataset.disabledReason : entries[0]?.reason || '暂无可选项，请先获取模型列表');
             if (button.disabled) close();
@@ -16836,16 +17003,16 @@ Typr["U"] = {
                 :!cfg.search?'已配置：未勾选“网络检索”':'已启用';
             externalStatus.textContent=`${external.providerName} · ${externalState}`;
         }
-        const tested=cfg.provider==='custom' ? typeof verifiedModelImages==='function' && verifiedModelImages(cfg.provider,cfg.model,cfg.baseURL) : caps.imageEvidence==='image-test';
+        const tested=caps.imageEvidence==='image-test';
         const direct=panelView?.audioSettings.getElementById('audio-direct');
         if(direct) {
             direct.checked=cfg.audioDirect;
             setAssistantControlDisabled(direct,busy || !cfg.configured,busy?busyReason:'请先保存当前聊天模型配置');
         }
-        const label = tested ? '视觉（已通过图片识别测试）' : cfg.provider === 'custom' ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
+        const label = tested ? '视觉（已通过图片识别测试）' : editableModelEndpoint(cfg.provider) ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
             : caps.known ? (cfg.images ? '视觉：可分析题干和选项中的图片' : '文本：图片题将保留待核对') : '图片能力未确认：图片题将保留待核对';
         shadow.getElementById('auto-context').checked = cfg.videoInfoEnabled;
-        setAssistantControlDisabled(shadow.getElementById('info-model'),busy || !cfg.videoInfoEnabled || cfg.provider === 'custom',busy ? busyReason : !cfg.videoInfoEnabled ? '请先开启自动识别信息' : '自定义接口沿用当前模型');
+        setAssistantControlDisabled(shadow.getElementById('info-model'),busy || !cfg.videoInfoEnabled || editableModelEndpoint(cfg.provider),busy ? busyReason : !cfg.videoInfoEnabled ? '请先开启自动识别信息' : '自定义接口沿用当前模型');
         setAssistantControlDisabled(shadow.getElementById('info-interval'),busy || !cfg.videoInfoEnabled,busy ? busyReason : '请先开启自动识别信息');
         const notes=[];
         if(caps.thinkingProtocol && caps.thinkingProtocol!=='none')notes.push(`思考：${THINKING_PROTOCOL_LABELS[caps.thinkingProtocol] || caps.thinkingProtocol}`);
@@ -16863,12 +17030,21 @@ Typr["U"] = {
         const el = id => shadow.getElementById(id) || panelView.audioSettings.getElementById(id), doc = panelView.host.ownerDocument;
         el('provider').value = cfg.provider;
         el('api-key-status').textContent = cfg.credentialNeedsApproval ? '自定义接口地址尚未授权，请重新输入并保存 API Key' : cfg.key ? `${provider.name} Key 已保存` : `${provider.name} 尚未配置 API Key`;
-        el('preset-model-block').hidden = cfg.provider === 'custom';
-        el('custom-model-block').hidden = cfg.provider !== 'custom';
-        el('custom-base').value = readProviderSetting('custom', 'baseURL', '');
-        el('custom-model').value = readProviderSetting('custom', 'model', '');
-        el('custom-images').checked = Boolean(readProviderSetting('custom', 'images', false));
+        const editable=editableModelEndpoint(cfg.provider),local=cfg.provider==='local';
+        el('preset-model-block').hidden = editable;
+        el('custom-model-block').hidden = !editable;
+        el('custom-endpoint-note').hidden=local;
+        el('local-endpoint-note').hidden=!local;
+        el('custom-base').placeholder=local?'http://127.0.0.1:15722/v1':'https://example.com/v1';
+        el('custom-base').value = editable ? readProviderSetting(cfg.provider,'baseURL','') : '';
+        el('custom-model').value = editable ? cfg.model : '';
+        el('custom-images').checked = editable && Boolean(readProviderSetting(cfg.provider,'images',false));
+        const modelRow=local?el('custom-model').parentElement:el('preset-model-block').firstElementChild;
+        if(el('models').parentElement!==modelRow)modelRow.append(el('models'));
         const available=currentProviderModelList(cfg),models=available || [];
+        el('local-model-options').replaceChildren();
+        if(local)el('custom-model').setAttribute('list','local-model-options');
+        else el('custom-model').removeAttribute('list');
         el('model').replaceChildren();
         const placeholder=doc.createElement('option');placeholder.value=available?'':cfg.model;placeholder.disabled=true;
         placeholder.dataset.disabledReason=available?'请选择列表中的模型':'请先点击“获取模型”加载可选列表';
@@ -16876,10 +17052,11 @@ Typr["U"] = {
         el('model').append(placeholder);
         for (const model of models) {
             const option = doc.createElement('option'); option.value = model.id;
+            if(local){option.label=model.name;el('local-model-options').append(option);continue;}
             option.textContent = modelOptionLabel(cfg.provider, model.id, model.name); el('model').append(option);
         }
         el('model').value = cfg.model;
-        const visionModels = cfg.provider==='custom' || !available ? (cfg.images && cfg.model ? [{id:cfg.model,name:cfg.model}] : []) : models.filter(item=>providerModelCapabilities(cfg.provider,item.id).images);
+        const visionModels = editable || !available ? (cfg.images && cfg.model ? [{id:cfg.model,name:cfg.model}] : []) : models.filter(item=>providerModelCapabilities(cfg.provider,item.id).images);
         el('info-model').replaceChildren();
         for (const model of visionModels) { const option=doc.createElement('option');option.value=model.id;option.textContent=model.name;el('info-model').append(option); }
         if (!visionModels.length) { const option=doc.createElement('option');option.value='';option.textContent='当前接口未确认图片能力';el('info-model').append(option); }
@@ -16906,8 +17083,8 @@ Typr["U"] = {
         el('external-search-provider').value=external.provider;
         el('external-search-url').value=external.url;
         el('external-search-url').placeholder=(EXTERNAL_SEARCH_PROVIDERS.find(item=>item.id===external.provider)||{}).baseURL || 'https://your-searxng.example.com';
-        el('external-search-key').value='';
-        el('external-search-key').placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
+        panelView.searchKey.value='';
+        panelView.searchKey.placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
             :external.keySaved?'Key 已保存，输入新 Key 可替换':'输入 API Key（SearXNG 可留空）';
         el('external-search-count').value=external.count;
         el('external-search-continue').checked=external.failure==='continue';
@@ -17026,7 +17203,7 @@ Typr["U"] = {
           #course-verification-open{flex:none;border:0;background:transparent;color:var(--accent);padding:2px 0;font-size:12px;white-space:nowrap}
         </style>
         <div id="panel" hidden data-active-view="questions">
-          <header class="head"><div class="head-title"><img class="head-logo" src="data:image/png;base64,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" width="24" height="24" alt="" aria-hidden="true" draggable="false"><strong>学习通AI助手 v1.34.6</strong><span id="course-mode-badge" class="course-mode-badge" hidden>课程模式</span></div><div class="head-actions">
+          <header class="head"><div class="head-title"><img class="head-logo" src="data:image/png;base64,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" width="24" height="24" alt="" aria-hidden="true" draggable="false"><strong>学习通AI助手 v1.35</strong><span id="course-mode-badge" class="course-mode-badge" hidden>课程模式</span></div><div class="head-actions">
             <button type="button" id="download-update" class="secondary" title="下载更新" aria-label="下载更新" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
             <button type="button" id="github" class="secondary" title="GitHub 项目主页" aria-label="GitHub 项目主页"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.558 21.923c.563.104.768-.244.768-.543v-2.096c-3.13.68-3.791-1.329-3.791-1.329-.512-1.3-1.25-1.646-1.25-1.646-1.022-.699.077-.685.077-.685 1.25.08 1.725 1.25 1.725 1.25 1.005 1.722 2.637 1.254 3.279.936.102-.728.393-1.255.715-1.507-2.499-.284-5.126-1.25-5.126-5.566 0-1.25.44-2.232 1.25-3.02-.116-.285-.503-1.43.111-2.98 0 0 .945-.302 3.094 1.253a10.78 10.78 0 0 1 5.625 0c2.149-1.455 3.092-1.253 3.092-1.253.615 1.55.228 2.695.112 2.98.722.788 1.259 1.79 1.259 3.02 0 4.327-2.631 5.279-5.138 5.558.404.35.763 1.04.763 2.097v3.078c0 .302.203.653.774.542A11.252 11.252 0 0 0 12 .75Z"/></svg></button>
             <button type="button" id="about-toggle" class="secondary" aria-label="项目介绍" aria-haspopup="dialog" aria-controls="about" aria-expanded="false" title="项目介绍">?</button>
@@ -17063,9 +17240,10 @@ Typr["U"] = {
                     <div id="preset-model-block"><div class="row settings-field"><label for="model">模型</label><select id="model"><option value="" disabled>请先获取模型列表</option></select><button type="button" id="models" class="secondary">获取模型</button></div></div>
                     <div id="custom-model-block" hidden>
                       <label class="field-caption" for="custom-base">接口地址（OpenAI 兼容）</label><div class="row"><input id="custom-base" type="url" placeholder="https://example.com/v1" autocomplete="off" /></div>
-                      <label class="field-caption" for="custom-model">模型 ID</label><div class="row"><input id="custom-model" type="text" placeholder="输入模型 ID" autocomplete="off" /></div>
+                      <label class="field-caption" for="custom-model">模型 ID</label><div class="row"><input id="custom-model" type="text" placeholder="输入模型 ID" autocomplete="off" /><datalist id="local-model-options"></datalist></div>
                       <div class="row"><label class="check-label"><input id="custom-images" type="checkbox" /> 支持图片输入</label><button type="button" id="save-custom">保存接口</button></div>
-                      <p class="note">地址填写到 API 前缀。脚本未预先授权的主机名，请加入篡改猴的用户域名白名单。</p>
+                      <p class="note" id="custom-endpoint-note">地址填写到 API 前缀。脚本未预先授权的主机名，请加入篡改猴的用户域名白名单。</p>
+                      <p class="note" id="local-endpoint-note" hidden>可填 A3Switch 等 OpenAI 兼容地址。先保存接口和 Key，再获取模型或手填 ID 并保存。局域网 IP 需加入篡改猴白名单，HTTP 明文传输，仅用于可信网络。</p>
                     </div>
                     <p id="model-capability" class="note settings-inline-status" role="status"></p>
                   </div>
@@ -17235,6 +17413,15 @@ Typr["U"] = {
         </div>
         <button type="button" id="floating-launcher" hidden aria-label="恢复学习通AI助手" title="恢复学习通AI助手；拖动调整位置" aria-controls="panel" aria-expanded="false"><img class="launcher-icon" src="data:image/png;base64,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" alt="" aria-hidden="true" draggable="false"></button>
 `;
+        const searchKey = shadow.getElementById('external-search-key');
+        const searchRoot = searchKey.parentElement.attachShadow({mode:'closed'});
+        // 跨越 Shadow 边界后仍沿用模型设置的紧凑表单样式。
+        const searchField=doc.createElement('div');
+        searchField.className='asr-controls';
+        searchField.style.display='contents';
+        searchField.append(searchKey);
+        searchRoot.append(shadow.querySelector('style').cloneNode(true),searchField);
+        initAssistantControlFeedback(searchRoot);
         const audioSettings = shadow.getElementById('asr-settings').attachShadow({ mode: 'closed' });
         const audioTemplate = shadow.getElementById('asr-template');
         audioSettings.append(shadow.querySelector('style').cloneNode(true), audioTemplate.content);
@@ -17248,7 +17435,7 @@ Typr["U"] = {
         }
         registerAssistantUiHost(host);
         doc.body.append(host);
-        panelView = { host, shadow, audioSettings, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
+        panelView = { host, shadow, searchKey, audioSettings, sourceDoc: doc, userPosition: null, windowMode: 'closed', floatingPosition: null };
         initAssistantControlFeedback(shadow);
         initAssistantControlFeedback(audioSettings);
         initAssistantWindowCoordination(doc);
@@ -17360,13 +17547,15 @@ Typr["U"] = {
         };
         el('save-custom').onclick = event => {
             if (!trustedAssistantActivation(event, el('save-custom'))) return;
-            if (ctl.state.busy || courseRunActive() || readModelConfiguration().provider !== 'custom') return;
+            const provider=readModelConfiguration().provider;
+            if (ctl.state.busy || courseRunActive() || !editableModelEndpoint(provider) || provider!==el('provider').value) return;
             try {
-                const baseURL = normalizeModelBaseURL(el('custom-base').value), model = clean(el('custom-model').value);
-                if (!model || model.length > 200) throw new Error('请输入有效模型 ID');
-                saveProviderSetting('baseURL', baseURL, 'custom'); saveProviderSetting('model', model, 'custom');
-                saveProviderSetting('images', el('custom-images').checked, 'custom');
-                renderModelSettings(ctl); changedModelSettings(); ctl.report('自定义接口已保存');
+                const baseURL = normalizeModelBaseURL(el('custom-base').value,provider), model = el('custom-model').value.trim();
+                if ((!model && provider!=='local') || model.length > 200) throw new Error('请输入有效模型 ID');
+                saveProviderSetting('baseURL', baseURL, provider); saveProviderSetting('model', model, provider);
+                saveProviderSetting('images', el('custom-images').checked, provider);
+                renderModelSettings(ctl); changedModelSettings();
+                ctl.report(provider==='local' ? '本地接口已保存' : '自定义接口已保存');
             } catch (error) { ctl.report(error.message, 'error'); }
         };
         for (const [id, checkbox] of [['model', false], ['thinking', true], ['effort', false], ['search', true]]) {
@@ -17411,12 +17600,18 @@ Typr["U"] = {
             renderModelSettings(ctl); changedModelSettings();
             const testStatus=el('external-search-test-status');testStatus.textContent='尚未测试';testStatus.dataset.state='idle';
         };
+        el('external-search-url').addEventListener('input',()=>{searchKey.value='';});
         const readSearchForm=()=>{
             const definition=getExternalSearchProvider(el('external-search-provider').value);
             const url=normalizeExternalSearchURL(el('external-search-url').value);
             const saved=readExternalSearchConfiguration(definition.id);
-            const newKey=el('external-search-key').value.trim();
+            const newKey=searchKey.value.trim();
             if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('外部搜索 API Key 过长或包含空白字符');
+            if(newKey) {
+                if(!credentialConfirm('请核对外部搜索密钥的目标地址：\n'+url))throw new Error('已取消使用外部搜索密钥');
+                if(definition.id!==el('external-search-provider').value||url!==normalizeExternalSearchURL(el('external-search-url').value)||newKey!==searchKey.value.trim())
+                    throw new Error('搜索配置已变化，请重新输入密钥');
+            }
             const key=newKey||(saved.url===url?saved.key:'');
             if(!key&&(definition.keyRequired||saved.keySaved))throw new Error('请为当前搜索接口地址填写 API Key');
             const count=Math.min(5,Math.max(1,Math.floor(Number(el('external-search-count').value)||3)));
@@ -17499,6 +17694,11 @@ Typr["U"] = {
             const newKey=el('asr-key').value.trim();
             if(newKey&&(newKey.length>4096||/[\s\x00-\x1f\x7f]/.test(newKey)))throw new Error('识别服务 API Key 过长或包含空白字符');
             const saved=readAudioTranscriptionConfiguration();
+            if(newKey) {
+                if(!credentialConfirm('请核对外部搜索密钥的目标地址：\n'+url))throw new Error('已取消使用外部搜索密钥');
+                if(definition.id!==el('external-search-provider').value||url!==normalizeExternalSearchURL(el('external-search-url').value)||newKey!==searchKey.value.trim())
+                    throw new Error('搜索配置已变化，请重新输入密钥');
+            }
             const key=newKey||(saved.baseURL===baseURL?saved.key:'');
             return {format,baseURL,model,key,language:el('asr-language').value,auth:el('asr-auth').value};
         };
@@ -17607,8 +17807,14 @@ Typr["U"] = {
             catch(error){renderModelSettings(ctl);ctl.report(error.message,'error');}
         };
         renderModelSettings(ctl);
+        const localEndpointSaved=()=>{
+            const cfg=readModelConfiguration();
+            if(cfg.provider!=='local' || cfg.baseURL && el('custom-base').value===cfg.baseURL)return true;
+            ctl.report('请先保存本地接口地址','error');
+            return false;
+        };
         el('detect-images').onclick=async event=>{
-            if (!trustedAssistantActivation(event, el('detect-images'))) return;
+            if (!trustedAssistantActivation(event, el('detect-images')) || !localEndpointSaved()) return;
             if(ctl.state.busy || courseRunActive())return;
             const cfg=readModelConfiguration();
             if(!cfg.configured)return ctl.report('请先保存当前平台的 Key、接口与模型','error');
@@ -17632,9 +17838,9 @@ Typr["U"] = {
             }
         };
         el('cancel-images').onclick=event=>{ if (trustedAssistantActivation(event, el('cancel-images'))) ctl.capabilityTest?.abort(); };
-        el('detect-model').onclick = event => { if (trustedAssistantActivation(event, el('detect-model'))) ctl.testModelConnection(); };
+        el('detect-model').onclick = event => { if (trustedAssistantActivation(event, el('detect-model')) && localEndpointSaved()) ctl.testModelConnection(); };
         el('cancel-model-test').onclick = event => { if (trustedAssistantActivation(event, el('cancel-model-test'))) ctl.connectionTest?.abort(); };
-        el('models').onclick = event => { if (trustedAssistantActivation(event, el('models'))) ctl.loadModels(); };
+        el('models').onclick = event => { if (trustedAssistantActivation(event, el('models')) && localEndpointSaved()) ctl.loadModels(); };
         el('extract').onclick = () => ctl.extractOnly();
         el('solve').onclick = event => { if (trustedAssistantActivation(event, el('solve'))) ctl.runAnswerFlow({ autoPrefill: false }); };
         el('prefill').onclick = event => { if (trustedAssistantActivation(event, el('prefill'))) ctl.prefillLast(); };
@@ -17994,6 +18200,7 @@ Typr["U"] = {
                 const changed=JSON.stringify(storedTask.configuration)!==JSON.stringify(analysisConfiguration(configuration));
                 if(changed!==storedTask.configurationChanged) {
                     storedTask.configurationChanged=changed;
+                    if(changed)controller.last=null;
                     if(controller.result)renderResultList(controller.result);
                 }
             }
@@ -18011,7 +18218,8 @@ Typr["U"] = {
             launcher.dataset.phase = state.phase;
             launcher.setAttribute('aria-busy', String(busy));
             launcher.title = busy ? '任务运行中，点击恢复助手；拖动调整位置' : '恢复学习通AI助手；拖动调整位置';
-            for (const id of ['extract', 'solve', 'models', 'detect-model', 'detect-images', 'provider', 'model', 'thinking', 'effort', 'search', 'stream-output', 'allow-incomplete-options', 'force-best-option', 'request-timeout', 'thinking-protocol', 'search-protocol', 'search-params', 'external-search-provider', 'external-search-url', 'external-search-key', 'external-search-count', 'external-search-continue', 'external-search-save', 'external-search-clear', 'external-search-test', 'custom-base', 'custom-model', 'custom-images', 'save-custom', 'auto-context', 'info-model', 'info-interval']) setAssistantControlDisabled(s.getElementById(id),busy,busyReason);
+            for (const id of ['extract', 'solve', 'models', 'detect-model', 'detect-images', 'provider', 'model', 'thinking', 'effort', 'search', 'stream-output', 'allow-incomplete-options', 'force-best-option', 'request-timeout', 'thinking-protocol', 'search-protocol', 'search-params', 'external-search-provider', 'external-search-url', 'external-search-count', 'external-search-continue', 'external-search-save', 'external-search-clear', 'external-search-test', 'custom-base', 'custom-model', 'custom-images', 'save-custom', 'auto-context', 'info-model', 'info-interval']) setAssistantControlDisabled(s.getElementById(id),busy,busyReason);
+            setAssistantControlDisabled(panelView.searchKey,busy,busyReason);
             s.getElementById('cancel-images').hidden=!controller?.capabilityTest;
             setAssistantControlDisabled(s.getElementById('cancel-images'),controller?.capabilityTest?.signal.aborted===true,'正在取消图片检测');
             s.getElementById('external-search-cancel').hidden=!controller?.searchTest;
@@ -18043,7 +18251,8 @@ Typr["U"] = {
             s.getElementById('analysis-stop').hidden = !state.busy || !task?.active;
             setAssistantControlDisabled(s.getElementById('analysis-stop'),!state.busy || !task?.active || task.abortController.signal.aborted,task?.abortController.signal.aborted ? '正在停止分析，请稍候' : '当前没有运行中的分析');
             s.getElementById('analysis-stop').textContent = task?.abortController.signal.aborted ? '正在停止…' : '停止分析';
-            s.getElementById('analysis-resume').hidden = !task?.snapshot || !['failed','stopped','restored'].includes(task.status) || !task.batches.some(record=>['failed','cancelled'].includes(record.status));
+            s.getElementById('analysis-resume').hidden = !task?.snapshot || !['failed','stopped','restored'].includes(task.status) || !(task.batches.some(record=>['failed','cancelled'].includes(record.status))
+                || task.status==='stopped' && controller.result?.analysisComplete && !controller.last);
             setAssistantControlDisabled(s.getElementById('analysis-resume'),busy,busyReason);
             for(const button of s.querySelectorAll('[data-analysis-retry]'))setAssistantControlDisabled(button,busy,busyReason);
             const hasQuestions = hasQuestionNodes(document);
@@ -18380,6 +18589,10 @@ Typr["U"] = {
     }
     function analysisSettingsChanged(reason='分析配置已变化') {
         const task=controller?.task;
+        if(task?.status==='complete' && !task.active && JSON.stringify(task.configuration)!==JSON.stringify(analysisConfiguration(currentAnalysisSettings()))) {
+            invalidateAnalysisTask(reason);
+            return;
+        }
         if(task?.snapshot && !task.active && task.resultsByQuestion.size) {
             try {checkSnapshot(task.snapshot);task.configurationChanged=JSON.stringify(task.configuration)!==JSON.stringify(analysisConfiguration(currentAnalysisSettings()));}
             catch {invalidateAnalysisTask('题目已变化，请重新分析');return;}

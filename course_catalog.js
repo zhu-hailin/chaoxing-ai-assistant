@@ -41,8 +41,9 @@
 
     function courseURLContext(url) {
         let conflict = false;
+        const params = [...(url?.searchParams || [])];
         const read = names => {
-            const values = new Set([...(url?.searchParams || [])].filter(([key]) => names.includes(key.toLowerCase())).map(([,value]) => value.trim()).filter(Boolean));
+            const values = new Set(params.filter(([key]) => names.includes(key.toLowerCase())).map(([,value]) => value.trim()).filter(Boolean));
             if (values.size > 1) conflict = true;
             return values.size === 1 ? [...values][0] : '';
         };

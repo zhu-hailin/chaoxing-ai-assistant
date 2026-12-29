@@ -15,17 +15,21 @@
             if(closed||courseRunActive(owner)||!video.isConnected||video.ended||video.error||video.seeking)return false;
             const tree=courseFrameTree(owner);
             if(tree.inaccessible.length||courseBlocker(tree.documents))return false;
+            if(!courseForcePlaybackEnabled()&&courseVideoForegroundPolicy(video).required) {
+                const foreground=courseOwnerForegroundState(owner);
+                if(!foreground.visible||!foreground.focused)return false;
+            }
             return true;
         };
         const bind=video=>{
             release();
-            const local={video,manualPaused:false,intentUntil:-Infinity,attempts:0,lastAttemptAt:clock(),pending:false,blocked:false,
+            const local={video,manualPaused:false,manualIntentUntil:0,attempts:0,lastAttemptAt:clock(),pending:false,blocked:false,
                 progress:0,lastTime:Number(video.currentTime),lastAt:clock(),rate:Number(video.playbackRate)||1};
             state=local;
             const anchor=()=>{local.lastTime=Number(video.currentTime);local.lastAt=clock();local.rate=Number(video.playbackRate)||1;};
-            const input=event=>{if(state===local&&courseVideoPauseInput(event,video)&&!video.paused&&!video.ended)local.intentUntil=clock()+COURSE_RUN_LIMITS.videoManualPauseIntentMs;};
-            const pause=()=>{if(state===local){if(clock()<local.intentUntil)local.manualPaused=true;anchor();}};
-            const playing=()=>{if(state===local){local.manualPaused=false;local.intentUntil=-Infinity;anchor();}};
+            const input=event=>{if(state===local)courseTrackPauseInput(event,video,local,clock(),COURSE_RUN_LIMITS.videoManualPauseIntentMs);};
+            const pause=()=>{if(state===local){if(courseManualPausePending(local,clock()))local.manualPaused=true;anchor();}};
+            const playing=()=>{if(state===local){local.manualPaused=false;local.manualIntentUntil=0;anchor();}};
             for(const name of ['pointerdown','click','keydown'])video.ownerDocument.addEventListener(name,input,true);
             video.addEventListener('pause',pause);video.addEventListener('playing',playing);
             video.addEventListener('seeking',anchor);video.addEventListener('seeked',anchor);

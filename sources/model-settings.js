@@ -46,16 +46,16 @@
                 :!cfg.search?'已配置：未勾选“网络检索”':'已启用';
             externalStatus.textContent=`${external.providerName} · ${externalState}`;
         }
-        const tested=cfg.provider==='custom' ? typeof verifiedModelImages==='function' && verifiedModelImages(cfg.provider,cfg.model,cfg.baseURL) : caps.imageEvidence==='image-test';
+        const tested=caps.imageEvidence==='image-test';
         const direct=panelView?.audioSettings.getElementById('audio-direct');
         if(direct) {
             direct.checked=cfg.audioDirect;
             setAssistantControlDisabled(direct,busy || !cfg.configured,busy?busyReason:'请先保存当前聊天模型配置');
         }
-        const label = tested ? '视觉（已通过图片识别测试）' : cfg.provider === 'custom' ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
+        const label = tested ? '视觉（已通过图片识别测试）' : editableModelEndpoint(cfg.provider) ? (cfg.images ? '视觉（自定义声明）' : '文本（自定义声明）')
             : caps.known ? (cfg.images ? '视觉：可分析题干和选项中的图片' : '文本：图片题将保留待核对') : '图片能力未确认：图片题将保留待核对';
         shadow.getElementById('auto-context').checked = cfg.videoInfoEnabled;
-        setAssistantControlDisabled(shadow.getElementById('info-model'),busy || !cfg.videoInfoEnabled || cfg.provider === 'custom',busy ? busyReason : !cfg.videoInfoEnabled ? '请先开启自动识别信息' : '自定义接口沿用当前模型');
+        setAssistantControlDisabled(shadow.getElementById('info-model'),busy || !cfg.videoInfoEnabled || editableModelEndpoint(cfg.provider),busy ? busyReason : !cfg.videoInfoEnabled ? '请先开启自动识别信息' : '自定义接口沿用当前模型');
         setAssistantControlDisabled(shadow.getElementById('info-interval'),busy || !cfg.videoInfoEnabled,busy ? busyReason : '请先开启自动识别信息');
         const notes=[];
         if(caps.thinkingProtocol && caps.thinkingProtocol!=='none')notes.push(`思考：${THINKING_PROTOCOL_LABELS[caps.thinkingProtocol] || caps.thinkingProtocol}`);
@@ -73,12 +73,21 @@
         const el = id => shadow.getElementById(id) || panelView.audioSettings.getElementById(id), doc = panelView.host.ownerDocument;
         el('provider').value = cfg.provider;
         el('api-key-status').textContent = cfg.credentialNeedsApproval ? '自定义接口地址尚未授权，请重新输入并保存 API Key' : cfg.key ? `${provider.name} Key 已保存` : `${provider.name} 尚未配置 API Key`;
-        el('preset-model-block').hidden = cfg.provider === 'custom';
-        el('custom-model-block').hidden = cfg.provider !== 'custom';
-        el('custom-base').value = readProviderSetting('custom', 'baseURL', '');
-        el('custom-model').value = readProviderSetting('custom', 'model', '');
-        el('custom-images').checked = Boolean(readProviderSetting('custom', 'images', false));
+        const editable=editableModelEndpoint(cfg.provider),local=cfg.provider==='local';
+        el('preset-model-block').hidden = editable;
+        el('custom-model-block').hidden = !editable;
+        el('custom-endpoint-note').hidden=local;
+        el('local-endpoint-note').hidden=!local;
+        el('custom-base').placeholder=local?'http://127.0.0.1:15722/v1':'https://example.com/v1';
+        el('custom-base').value = editable ? readProviderSetting(cfg.provider,'baseURL','') : '';
+        el('custom-model').value = editable ? cfg.model : '';
+        el('custom-images').checked = editable && Boolean(readProviderSetting(cfg.provider,'images',false));
+        const modelRow=local?el('custom-model').parentElement:el('preset-model-block').firstElementChild;
+        if(el('models').parentElement!==modelRow)modelRow.append(el('models'));
         const available=currentProviderModelList(cfg),models=available || [];
+        el('local-model-options').replaceChildren();
+        if(local)el('custom-model').setAttribute('list','local-model-options');
+        else el('custom-model').removeAttribute('list');
         el('model').replaceChildren();
         const placeholder=doc.createElement('option');placeholder.value=available?'':cfg.model;placeholder.disabled=true;
         placeholder.dataset.disabledReason=available?'请选择列表中的模型':'请先点击“获取模型”加载可选列表';
@@ -86,10 +95,11 @@
         el('model').append(placeholder);
         for (const model of models) {
             const option = doc.createElement('option'); option.value = model.id;
+            if(local){option.label=model.name;el('local-model-options').append(option);continue;}
             option.textContent = modelOptionLabel(cfg.provider, model.id, model.name); el('model').append(option);
         }
         el('model').value = cfg.model;
-        const visionModels = cfg.provider==='custom' || !available ? (cfg.images && cfg.model ? [{id:cfg.model,name:cfg.model}] : []) : models.filter(item=>providerModelCapabilities(cfg.provider,item.id).images);
+        const visionModels = editable || !available ? (cfg.images && cfg.model ? [{id:cfg.model,name:cfg.model}] : []) : models.filter(item=>providerModelCapabilities(cfg.provider,item.id).images);
         el('info-model').replaceChildren();
         for (const model of visionModels) { const option=doc.createElement('option');option.value=model.id;option.textContent=model.name;el('info-model').append(option); }
         if (!visionModels.length) { const option=doc.createElement('option');option.value='';option.textContent='当前接口未确认图片能力';el('info-model').append(option); }
@@ -116,8 +126,8 @@
         el('external-search-provider').value=external.provider;
         el('external-search-url').value=external.url;
         el('external-search-url').placeholder=(EXTERNAL_SEARCH_PROVIDERS.find(item=>item.id===external.provider)||{}).baseURL || 'https://your-searxng.example.com';
-        el('external-search-key').value='';
-        el('external-search-key').placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
+        panelView.searchKey.value='';
+        panelView.searchKey.placeholder=external.credentialNeedsApproval?'请为当前地址重新输入 Key'
             :external.keySaved?'Key 已保存，输入新 Key 可替换':'输入 API Key（SearXNG 可留空）';
         el('external-search-count').value=external.count;
         el('external-search-continue').checked=external.failure==='continue';

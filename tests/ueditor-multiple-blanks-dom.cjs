@@ -9,12 +9,13 @@ const entry="    if (document.readyState === 'loading') document.addEventListene
 const exported='globalThis.blankAPI={parseQuestionGraph,createQuestionSnapshot,assertQuestionSnapshot,questionAnswerSnapshot,splitQuestionBatches,normalize,toAIQuestion,buildAnswerPayload,questionResultProjection,renderAnalysisProgress,setController(value){controller=value;},planQuestionActions,executeQuestionActions};';
 const plain=value=>JSON.parse(JSON.stringify(value));
 
-function fixture({brokenSync=0,single=false,count=3,nativeEntry=false,collapsed=false,openOnClick=true}={}) {
+function fixture({brokenSync=0,single=false,count=3,reverseRows=false,nativeEntry=false,collapsed=false,openOnClick=true}={}) {
     // Deliberately unrelated numeric suffixes and reversed registry order: no guessed ordering.
     const keys=single?['answerEditor987']:count===3?['answerEditor987','answerEditor456','answerEditor321']
         :Array.from({length:count},(_,i)=>`answerEditor${987001+i}`);
-    const rows=keys.map((key,i)=>`<div class="blankItemDiv"><span class="blankNumber font14 tiankong fl" tabindex="0" role="option">第${i+1}空：</span><div class="XztiHover1 fl blankItemInp">${nativeEntry?`<div class="InpDIV" id="inpDiv${key.replace('answerEditor','')}" style="${collapsed?'':'display:none'}"></div>`:''}<div class="textDIV" style="${collapsed?'display:none':''}"><textarea id="${key}" name="${key}" style="display:none"></textarea><div class="edui-editor"><iframe></iframe></div></div></div></div>`).join('');
-    const html=`<form id="form1"><div class="singleQuesId" id="question123" data="123"><div class="Zy_TItle">【填空题】按顺序填写本题的${keys.length}个空。</div>${rows}</div><div class="singleQuesId" id="question124" data="124"><div class="Zy_TItle">【简答题】后续题</div><textarea id="later"></textarea></div><button type="button" id="submit">提交</button></form>`;
+    const rows=keys.map((key,i)=>`<div class="blankItemDiv"><span class="blankNumber font14 tiankong fl" tabindex="0" role="option">第${i+1}空：</span><div class="XztiHover1 fl blankItemInp">${nativeEntry?`<div class="InpDIV" id="inpDiv${key.replace('answerEditor','')}" style="${collapsed?'':'display:none'}"></div>`:''}<div class="textDIV" style="${collapsed?'display:none':''}"><textarea id="${key}" name="${key}" style="display:none"></textarea><div class="edui-editor"><iframe></iframe></div></div></div></div>`);
+    if(reverseRows)rows.reverse();
+    const html=`<form id="form1"><div class="singleQuesId" id="question123" data="123"><div class="Zy_TItle">【填空题】按顺序填写本题的${keys.length}个空。</div>${rows.join('')}</div><div class="singleQuesId" id="question124" data="124"><div class="Zy_TItle">【简答题】后续题</div><textarea id="later"></textarea></div><button type="button" id="submit">提交</button></form>`;
     const errors=[],virtualConsole=new VirtualConsole();
     virtualConsole.on('jsdomError',e=>errors.push(e.message));
     const dom=new JSDOM(html,{url:'https://mooc1.xuexitong.com/mooc-ans/work/doHomeWorkNew',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
@@ -264,8 +265,7 @@ async function run() {
         assert.deepEqual(f.events,Array.from({length:count},(_,i)=>[`activate:${i+1}`,`set:${i+1}`,`sync:${i+1}`]).flat());
     },{count,nativeEntry:true,collapsed:true}));
     await test('Explicit native blank numbers determine initial order even if DOM rows and supplied answers are reversed',()=>withFixture(async f=>{
-        const q=f.d.getElementById('question123'),rows=[...q.querySelectorAll('.blankItemDiv')];
-        for(const row of rows.reverse())q.append(row);
+        // 在挂载 iframe 前排列空位，移动已挂载的 iframe 会重建编辑器文档。
         const s=f.snapshot(),request=f.api.questionAnswerSnapshot(s),questions=request.questions.filter(q=>q.parentQuestionId==='123');
         assert.deepEqual(plain(questions.map(q=>q.blankSlotNumber)),[1,2,3,4]);
         const answers=questions.map((q,i)=>({id:q.id,answer:[`顺序${i+1}`]})).reverse();
@@ -273,7 +273,7 @@ async function run() {
         assert.equal(summary.filled,4);assert.equal(summary.questionCounts.filled,1);
         assert.deepEqual(f.editors.map(e=>e.iframe.contentDocument.body.textContent),['顺序1','顺序2','顺序3','顺序4']);
         assert.deepEqual(f.events.filter(item=>item.startsWith('activate:')),['activate:1','activate:2','activate:3','activate:4']);
-    },{count:4,nativeEntry:true,collapsed:true}));
+    },{count:4,reverseRows:true,nativeEntry:true,collapsed:true}));
     await test('Entry recognition failures identify the actual missing relation',()=>withFixture(async f=>{
         f.d.querySelector('.InpDIV').id='unrelated';
         const q=f.api.parseQuestionGraph(f.d).questions.find(q=>q.id==='123');
