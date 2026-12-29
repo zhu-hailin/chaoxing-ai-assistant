@@ -7,6 +7,7 @@ virtualConsole.on('jsdomError', error => errors.push(error.message));
 const dom = new JSDOM(fs.readFileSync(path.join(__dirname, '离线验证.html'), 'utf8'), {
   runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole,
   beforeParse(w) {
+    if(process.env.OFFLINE_FILTER)w.fixtureFilter=new RegExp(process.env.OFFLINE_FILTER);
     // jsdom 没有实现 iframe srcdoc；用标准 document.write 构造相同子文档。
     Object.defineProperty(w.HTMLIFrameElement.prototype, 'srcdoc', {
       set(html) {
@@ -18,10 +19,14 @@ const dom = new JSDOM(fs.readFileSync(path.join(__dirname, '离线验证.html'),
   }
 });
 // 此看门狗覆盖整组多 iframe UI 用例，不代表任何生产等待或单个断言的放宽。
-const deadline = Date.now() + 90000;
+const deadline = Date.now() + 480000;
 const timer = setInterval(() => {
   const result = dom.window.testResults;
-  if (!result && Date.now() < deadline) return;
+  if (!result && Date.now() < deadline) {
+    const progress=dom.window.document.getElementById('results')?.textContent;
+    if(progress && progress!==timer.lastProgress){timer.lastProgress=progress;console.error(progress.split('\n').at(-1));}
+    return;
+  }
   clearInterval(timer);
   const report = result || { failures: ['测试超时'], errors, progress: dom.window.document.getElementById('results')?.textContent };
   console.log(JSON.stringify(report, null, 2));

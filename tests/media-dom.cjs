@@ -73,22 +73,22 @@ function answer(request, overrides={}){
  });
  await test('实际作业边界只提取表格图片，排除答案图片和批语',async()=>{
   const f=fixture(homework(group(essay('q1',`建表<img src="${DATA}">`,`<dl><dt>我的答案</dt><dd><img src="https://p.ananas.chaoxing.com/my-answer.png"></dd></dl><div class="teacher-comment"><img src="comment.png"></div>`)+essay('q2','根据表1查询'))));
-  try{const d=f.api.extract();assert.equal(d.total,2);assert.equal(d.media.length,1);assert.equal(d.questions[0].source.adapter,'chaoxing-homework');assert(d.questions.every(q=>q.type==='essay'));assert.equal(d.questions[1].contextImageIds[0],d.media[0].id);assert(!JSON.stringify(d).includes('my-answer'));assert(!JSON.stringify(d).includes('imageNodes'));}finally{f.close();}
+  try{const d=f.api.extract();assert.equal(d.total,2);assert.equal(d.media.length,1);assert.equal(d.questions[0].source.adapter,'chaoxing-homework');assert(d.questions.every(q=>q.type==='essay'));assert.equal(d.questions[1].contextImageIds.length,0,'第一题私有图片不可跨题');assert(!JSON.stringify(d).includes('my-answer'));assert(!JSON.stringify(d).includes('imageNodes'));}finally{f.close();}
  });
- await test('提交后只读页显示人工处理且不请求解答；作答页不误判已提交',async()=>{
+ await test('只读页主动分析保留原答案；作答页不误判已提交',async()=>{
   const markup=homework(group(essay('q1','解释概念','<dl><dt>我的答案：</dt><dd>已交答案</dd></dl>')+essay('q2','解释概念','<textarea readonly>已交答案</textarea>')));
   const f=fixture(markup);
-  try{const data=f.api.extract();assert(data.questions.every(q=>q.capabilities.analyze&&!q.capabilities.prefill));assert(data.questions.every(q=>q.diagnostics.join('；')==='答案已提交，当前页面仅供查看，暂不预填'));f.api.initQuizAssistant();await f.api.runAnswerFlow();assert.equal(f.requests.length,0);assert.equal(f.api.controller.result.manualCount,2);assert.equal(f.d.querySelector('textarea').value,'已交答案');assert(!f.d.getElementById('cx-ai-study-root').shadowRoot.getElementById('output').textContent.includes('多个或缺失文本框'));}finally{f.close();}
+  try{const data=f.api.extract();assert(data.questions.every(q=>q.capabilities.analyze&&!q.capabilities.prefill));assert(data.questions.every(q=>q.diagnostics.join('；')==='答案已提交，当前页面仅供查看，暂不预填'));f.api.initQuizAssistant();const run=f.api.runAnswerFlow();await pending(f);for(const request of f.requests)answer(request);await run;assert.equal(f.api.controller.result.analyzedCount,2);assert.equal(f.api.controller.result.prefill,undefined);assert.equal(f.d.querySelector('textarea').value,'已交答案');assert(!f.d.getElementById('cx-ai-study-root').shadowRoot.getElementById('output').textContent.includes('多个或缺失文本框'));}finally{f.close();}
   const g=fixture(markup,{url:'https://mooc1.chaoxing.com/work/doHomeWorkNew'});
   try{const q=g.api.extract().questions;assert(q[0].diagnostics.includes('多个或缺失文本框，暂不自动预填'));assert(q[1].diagnostics.includes('文本控件不可编辑'));assert(q.every(item=>!item.diagnostics.some(text=>text.includes('答案已提交'))));}finally{g.close();}
  });
- await test('同题组共享、不同组隔离、纯图片简答可分析',async()=>{
-  const f=fixture(homework(group(essay('q1',`<img src="${DATA}">`)+essay('q2','引用表格'))+group(essay('q3','独立问题'))));
+ await test('显式材料共享、不同组隔离、纯图片简答可分析',async()=>{
+  const f=fixture(group('<div class="question-instructions"><img src="'+DATA+'"></div>'+essay('q1','<img src="'+DATA+'">')+essay('q2','引用表格'))+group(essay('q3','独立问题')));
   try{const q=f.api.extract().questions;assert(q[0].capabilities.analyze);assert.equal(q[0].question,'');assert.equal(q[1].contextImageIds.length,1);assert.equal(q[2].contextImageIds.length,0);}finally{f.close();}
  });
  await test('缺少可靠题组时不跨题共享；未知图片题不推断题型',async()=>{
   const f=fixture(homework(essay('q1',`建表<img src="${DATA}">`)+essay('q2','其他问题'))+`<div class="TiMu" questionid="x"><h3 class="stem">【自创题】<img src="${DATA}"></h3></div>`);
-  try{const d=f.api.extract();assert.equal(d.questions[1].contextImageIds.length,0);assert.equal(d.questions[2].type,'unknown');assert(!d.questions[2].capabilities.analyze);}finally{f.close();}
+  try{const d=f.api.extract();assert.equal(d.questions[1].contextImageIds.length,0);assert.equal(d.questions[2].type,'unknown');assert(!d.questions[2].capabilities.prefill);}finally{f.close();}
  });
  await test('选项图片只属于自身选项，不共享给题组其他题',async()=>{
   const f=fixture(`<section class="mark_item"><h2 class="type_tit">单选题</h2><div class="TiMu" questionid="a"><h3 class="stem">【单选题】选图</h3><label><input type="radio" name="r" value="A">A、<img src="${DATA}"></label></div><div class="TiMu" questionid="b"><h3 class="stem">【单选题】文字</h3><label><input type="radio" name="s" value="A">A、甲</label></div></section>`);
@@ -115,7 +115,7 @@ function answer(request, overrides={}){
  });
  await test('纯图片选项也受模型视觉能力和已有答案保护：Pro 不请求，Flash 保留手工 D',async()=>{
   const f=fixture(imageChoice('visual'),{model:'deepseek-pro'});
-  try{f.api.initQuizAssistant();await f.api.runAnswerFlow();assert.equal(f.requests.length,0);assert(!f.d.querySelector('input:checked'));assert.equal(f.d.getElementById('cx-ai-study-root').shadowRoot.querySelectorAll('.option-item .question-image').length,4);assert(f.api.controller.result.skippedQuestions.length===1);}finally{f.close();}
+  try{f.api.initQuizAssistant();await f.api.runAnswerFlow();assert.equal(f.requests.length,0);assert(!f.d.querySelector('input:checked'));assert.equal(f.api.extract().media.length,4);assert(f.api.controller.result.skippedQuestions.length===1);}finally{f.close();}
   const g=fixture(imageChoice('visual'));g.d.querySelector('input[value="D"]').checked=true;
   try{g.api.initQuizAssistant();const flow=g.api.runAnswerFlow();answer(await pending(g));await flow;assert(g.d.querySelector('input[value="D"]').checked);assert(!g.d.querySelector('input[value="A"]').checked);assert.equal(g.api.controller.result.prefill.skipped,1);}finally{g.close();}
  });
@@ -125,7 +125,7 @@ function answer(request, overrides={}){
  });
  await test('分析中更换选项图片会中止预填并恢复 busy，保留图片列表',async()=>{
   const f=fixture(imageChoice('visual'));
-  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow(),request=await pending(f);f.d.querySelector('label img').src=DATA+'#changed-option';answer(request);await flow;assert.equal(f.api.controller.state.phase,'error');assert(!f.api.controller.state.busy);assert(!f.d.querySelector('input:checked'));assert(!f.api.controller.last);assert(!f.api.controller.result.answers);assert.equal(f.d.getElementById('cx-ai-study-root').shadowRoot.querySelectorAll('.option-item .question-image').length,4);}finally{f.close();}
+  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow(),request=await pending(f);f.d.querySelector('label img').src=DATA+'#changed-option';answer(request);await flow;assert.equal(f.api.controller.state.phase,'error');assert(!f.api.controller.state.busy);assert(!f.d.querySelector('input:checked'));assert(!f.api.controller.last);assert.equal(f.api.controller.result,null);assert.equal(f.api.extract().media.length,4);}finally{f.close();}
  });
  await test('多个控件共用无法对应的图片容器不猜测选项，不分析或预填',async()=>{
   const f=fixture('<div class="singleQuesId" data="ambiguous"><h3 class="stem">【单选题】选图片</h3><div class="option"><input type="radio" name="ambiguous" value="A"><input type="radio" name="ambiguous" value="B"><img src="'+DATA+'"></div></div>');
@@ -137,7 +137,7 @@ function answer(request, overrides={}){
  });
  await test('内联图片读取及同组请求去重，AI 文本不含资源地址和 DOM',async()=>{
   const f=fixture(homework(group(essay('q1',`建表<img src="${DATA}" data-private="secret">`)+essay('q2','查询表1'))));
-  try{const d=f.api.extract(),prepared=await f.api.prepareQuestionMedia(d.media);const content=f.api.buildChatContent(d.questions,{},prepared);assert.equal(content.filter(c=>c.type==='image_url').length,1);assert.equal(content[2].image_url.detail,'original');const text=content[0].text;assert(!text.includes('data:')&&!text.includes('secret')&&!text.includes('src'));assert.equal(JSON.parse(text).imageManifest[0].questionIds.length,2);assert.equal(f.requests.length,0);}finally{f.close();}
+  try{const d=f.api.extract(),prepared=await f.api.prepareQuestionMedia(d.media);const content=f.api.buildChatContent(d.questions,{},prepared);assert.equal(content.filter(c=>c.type==='image_url').length,1);assert.equal(content[2].image_url.detail,'original');const text=content[0].text;assert(!text.includes('data:')&&!text.includes('secret')&&!text.includes('src'));assert.equal(JSON.parse(text).imageManifest[0].questionIds.join(','),d.questions[0].id);assert.equal(f.requests.length,0);}finally{f.close();}
  });
  await test('跨域图片使用独立 GET，共用下载且不携带 DeepSeek 认证',async()=>{
   const f=fixture('',{mediaResponse:r=>r.onload({status:200,finalUrl:r.url,response:bytes().buffer})});
@@ -168,15 +168,15 @@ function answer(request, overrides={}){
  await test('Flash 图文回答与图片表格解析进入可读列表，保留代码换行且不提交',async()=>{
   const f=fixture(homework(group(essay('q1',`建表<img src="${DATA}">`,'<form><textarea></textarea><button type="submit">提交</button></form>')+essay('q2','根据表1查询','<textarea>手工答案</textarea>'))));
   let submits=0;f.d.querySelector('form').addEventListener('submit',e=>{submits++;e.preventDefault();});
-  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow();const request=await pending(f);const media=f.api.extract().media;assert.equal(f.requests.length,2);answer(f.requests[1]);answer(request,{mediaAnalysis:[{imageId:media[0].id,summary:'goods 表结构',columns:['字段','类型','约束'],rows:[['id','INT(11)','主键、自增']],items:['表中有6个字段']}]});await flow;assert.equal(f.api.controller.state.phase,'done');assert.equal(f.d.querySelector('textarea').value,'CREATE TABLE goods (\n  id INT PRIMARY KEY\n);');assert.equal(f.d.querySelectorAll('textarea')[1].value,'手工答案');assert.equal(submits,0);const output=f.d.getElementById('cx-ai-study-root').shadowRoot;assert.equal(output.querySelectorAll('.image-table').length,2);assert(output.querySelector('.image-details').textContent.includes('6个字段'));const copy=f.api.formatResultText(f.api.controller.result);assert(copy.includes('id | INT(11) | 主键、自增'));assert(!copy.includes('data:image'));assert(!copy.includes('尚未生成答案'));}finally{f.close();}
+  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow();const request=await pending(f);const media=f.api.extract().media;assert.equal(f.requests.length,2);const visual=f.requests.find(r=>Array.isArray(JSON.parse(r.data).messages[1].content));answer(f.requests.find(r=>r!==visual));answer(visual,{mediaAnalysis:[{imageId:media[0].id,summary:'goods 表结构',columns:['字段','类型','约束'],rows:[['id','INT(11)','主键、自增']],items:['表中有6个字段']}]});await flow;assert.equal(f.api.controller.state.phase,'done');assert.equal(f.d.querySelector('textarea').value,'CREATE TABLE goods (\n  id INT PRIMARY KEY\n);');assert.equal(f.d.querySelectorAll('textarea')[1].value,'手工答案');assert.equal(submits,0);const output=f.d.getElementById('cx-ai-study-root').shadowRoot;assert.equal(output.querySelectorAll('.image-table').length,1);assert(output.querySelector('.image-details').textContent.includes('6个字段'));const copy=f.api.formatResultText(f.api.controller.result);assert(copy.includes('id | INT(11) | 主键、自增'));assert(!copy.includes('data:image'));assert(!copy.includes('尚未生成答案'));}finally{f.close();}
  });
  await test('联网检索也发送对应图片，缺少真实来源继续报错',async()=>{
   const f=fixture(homework(group(essay('q1',`题目<img src="${DATA}">`,'<textarea></textarea>'))),{search:true});
-  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow({autoPrefill:false});const search=await pending(f);const data=JSON.parse(search.data);assert.equal(data.model,'deepseek-flash');assert(data.messages[0].content.some(part=>part.type==='image'&&part.source.type==='base64'));search.onload({status:200,responseText:JSON.stringify({content:[{type:'text',text:'没有来源'}]})});await flow;assert.equal(f.api.controller.state.phase,'error');assert(!f.api.controller.last);assert(f.api.controller.result.questions.length);assert(!f.api.controller.state.busy);}finally{f.close();}
+  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow({autoPrefill:false});const search=await pending(f);const data=JSON.parse(search.data);assert.equal(data.model,'deepseek-flash');assert(data.messages[0].content.some(part=>part.type==='image'&&part.source.type==='base64'));search.onload({status:200,responseText:JSON.stringify({content:[{type:'text',text:'没有来源'}]})});await flow;assert.equal(f.api.controller.task.status,'failed');assert(!f.api.controller.last);assert(f.api.controller.result.analysisFailures.length);assert(!f.api.controller.state.busy);}finally{f.close();}
  });
  await test('请求图片变化后不预填，失败保留列表并恢复加载状态',async()=>{
   const f=fixture(homework(group(essay('q1',`建表<img src="${DATA}">`,'<textarea></textarea>'))));
-  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow();const request=await pending(f);f.d.querySelector('.mark_name img').src=DATA+'#changed';answer(request);await flow;assert.equal(f.d.querySelector('textarea').value,'');assert.equal(f.api.controller.state.phase,'error');assert(!f.api.controller.last);assert(!f.api.controller.result.answers);assert(f.api.controller.result.media.length);assert(!f.api.controller.state.busy);assert(f.d.getElementById('cx-ai-toolbar').shadowRoot.querySelector('.spinner').hidden);}finally{f.close();}
+  try{f.api.initQuizAssistant();const flow=f.api.runAnswerFlow();const request=await pending(f);f.d.querySelector('.mark_name img').src=DATA+'#changed';answer(request);await flow;assert.equal(f.d.querySelector('textarea').value,'');assert.equal(f.api.controller.state.phase,'error');assert(!f.api.controller.last);assert.equal(f.api.controller.result,null);assert.equal(f.api.controller.task.status,'stale');assert(!f.api.controller.state.busy);assert(f.d.getElementById('cx-ai-toolbar').shadowRoot.querySelector('.spinner').hidden);}finally{f.close();}
  });
  await test('图片网络失败在请求 AI 前停止，可重新运行',async()=>{
   let fail=true;const f=fixture(homework(group(essay('q1','建表<img src="https://p.ananas.chaoxing.com/table.png">','<textarea></textarea>'))),{mediaResponse:r=>fail?r.ontimeout():r.onload({status:200,response:bytes().buffer})});
@@ -185,7 +185,7 @@ function answer(request, overrides={}){
  await test('尺寸和请求体限制可靠阻止；组合超限先拆批，不截断单题',async()=>{
   const f=fixture('',{width:8193});try{await assert.rejects(f.api.prepareQuestionMedia([{id:'x',src:DATA,sourceQuestionNumber:1}]),error=>error.cxCode==='CX-PAR-006');assert.throws(()=>f.api.assertRequestSize({x:'x'.repeat(44*1024*1024)}),error=>error.cxCode==='CX-PAR-006');
    const q=(id)=>({id,number:Number(id),type:'essay',question:'图题',options:[],imageIds:[id],contextImageIds:[]});const assets=new Map([['1',{dataUrl:'data:image/png;base64,'+'A'.repeat(24*1024*1024),width:1,height:1}],['2',{dataUrl:'data:image/png;base64,'+'B'.repeat(24*1024*1024),width:1,height:1}]]);
-   assert.equal(f.api.splitQuestionBatches([q('1'),q('2')],{model:'deepseek-flash'},assets).length,2);assets.get('1').dataUrl+='C'.repeat(24*1024*1024);assert.throws(()=>f.api.splitQuestionBatches([q('1')],{model:'deepseek-flash'},assets),/第 1 题/);
+   assert.equal(f.api.splitQuestionBatches([q('1'),q('2')],{model:'deepseek-flash'},assets).length,2);assets.get('1').dataUrl+='C'.repeat(24*1024*1024);assert.throws(()=>f.api.assertRequestSize(f.api.buildChatContent([q('1')],{},assets)),error=>error.cxCode==='CX-PAR-006');
    const many=Array.from({length:15},(_,i)=>String(i));const p=new Map(many.map(id=>[id,{dataUrl:'data:image/png;base64,'+id,width:5000,height:1}]));assert.throws(()=>f.api.buildChatContent([{...q('1'),imageIds:many}],{},p),error=>error.cxCode==='CX-PAR-006');
   }finally{f.close();}
  });

@@ -5,7 +5,7 @@
 // @icon         data:image/png;base64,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
 // @updateURL    https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
 // @downloadURL  https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/main/%E5%AD%A6%E4%B9%A0%E9%80%9AAI%E5%8A%A9%E6%89%8B.user.js
-// @version      1.34.6
+// @version      1.35
 // @description  字体解密、后台播放优化、多平台 AI 分析与预填、课程自动学习
 // @match        *://*.chaoxing.com/*
 // @match        *://*.xuexitong.com/*
@@ -2936,7 +2936,7 @@ Typr["U"] = {
 
     const ROOT_ID = 'cx-ai-study-root';
     const UI_HIDDEN_KEY = 'cx_ui_hidden';
-    const ASSISTANT_VERSION = '1.34.6';
+    const ASSISTANT_VERSION = '1.35';
     const QUESTION_SELECTOR = '.singleQuesId,.TiMu,.question-item[data-question-id],[data-questionid]';
     const DEEPSEEK_BASE = 'https://api.deepseek.com';
     const DEEPSEEK_SEARCH_URL = `${DEEPSEEK_BASE}/anthropic/v1/messages`;
@@ -8150,8 +8150,9 @@ Typr["U"] = {
 
     function courseURLContext(url) {
         let conflict = false;
+        const params = [...(url?.searchParams || [])];
         const read = names => {
-            const values = new Set([...(url?.searchParams || [])].filter(([key]) => names.includes(key.toLowerCase())).map(([,value]) => value.trim()).filter(Boolean));
+            const values = new Set(params.filter(([key]) => names.includes(key.toLowerCase())).map(([,value]) => value.trim()).filter(Boolean));
             if (values.size > 1) conflict = true;
             return values.size === 1 ? [...values][0] : '';
         };
@@ -8912,8 +8913,8 @@ Typr["U"] = {
     }
     const courseProbeStores=new WeakMap();
     const courseProbeEpoch=chapter=>JSON.stringify([chapter.chapterId,chapter.pending,chapter.completed,chapter.navigation?.status,chapter.navigation?.evidence]);
-    function courseProbeChapterState(owner,chapter) {
-        return readCourseCatalog(owner)?.entries.find(entry=>entry.id===chapter.id&&!entry.isGroup)||null;
+    function courseProbeChapterState(owner,chapter,catalog=readCourseCatalog(owner)) {
+        return catalog?.entries.find(entry=>entry.id===chapter.id&&!entry.isGroup)||null;
     }
     function courseProbeStore(owner) {
         const scope=courseScoreKey(owner);let store=courseProbeStores.get(owner);
@@ -8945,8 +8946,8 @@ Typr["U"] = {
         });
     }
     function courseProbeCached(owner,chapter,key,options,load) {
-        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter);};check();
-        chapter=courseRequireChapterAccess(owner,chapter);
+        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();return courseRequireChapterAccess(owner,chapter,options.catalog?.());};
+        chapter=check();
         const store=courseProbeStore(owner),epoch=courseProbeEpoch(chapter),clock=options.now||Date.now;
         let bucket=store.chapters.get(chapter.id);
         if(bucket&&bucket.epoch!==epoch){courseInvalidateTaskProbe(owner,chapter.id);bucket=null;}
@@ -8958,8 +8959,8 @@ Typr["U"] = {
         if(pending?.abort.signal.aborted){bucket.pending.delete(key);pending=null;}
         if(!pending) {
             pending={abort:new owner.defaultView.AbortController(),users:new Set(),settled:false};bucket.pending.set(key,pending);
-            pending.promise=Promise.resolve().then(()=>{courseRequireChapterAccess(owner,chapter);return load(pending.abort.signal);}).then(result=>{
-                courseRequireChapterAccess(owner,chapter);
+            pending.promise=Promise.resolve().then(()=>{courseRequireChapterAccess(owner,chapter,options.catalog?.());return load(pending.abort.signal);}).then(result=>{
+                courseRequireChapterAccess(owner,chapter,options.catalog?.());
                 if(result?.known&&!pending.abort.signal.aborted&&store.chapters.get(chapter.id)===bucket&&courseScoreKey(owner)===store.scope)
                     bucket.values.set(key,{result,expires:clock()+60000});
                 return result;
@@ -9001,7 +9002,7 @@ Typr["U"] = {
         } finally {owner.defaultView.clearTimeout(timer);signal?.removeEventListener('abort',abort);}
     }
     async function courseTaskProbe(owner, chapter, options={}) {
-        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter);};
+        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());};
         const unknown=reason=>({known:false,reason,tabs:[]});
         check();
         try {
@@ -9023,8 +9024,12 @@ Typr["U"] = {
                 }
                 return !tabs.length||new Set(tabs.map(tab=>tab.id)).size!==tabs.length?unknown('missing-tabs'):{known:true,tabs,url:cardTemplate.href};
             };
-            const network=(url,signal,priority=options.priority,validate=check)=>courseProbeSchedule(owner,signal,()=>courseProbeReadText(owner,url,{signal,check:validate,onRequest:options.onRequest,timeoutMs:options.timeoutMs}),priority);
-            const active=courseProbeChapterState(owner,chapter)?.active;
+            // 共享请求只接受缓存层的取消信号，每个调用方在等待前后独立校验自身状态。
+            const network=(url,signal,priority=options.priority)=>courseProbeSchedule(owner,signal,()=>courseProbeReadText(owner,url,{
+                signal,onRequest:options.onRequest,timeoutMs:options.timeoutMs,
+                check:()=>{if(courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());}
+            }),priority);
+            const active=courseProbeChapterState(owner,chapter,options.catalog?.())?.active;
             let header;
             if(active) {
                 header=parseHeader(owner,template);
@@ -9043,9 +9048,9 @@ Typr["U"] = {
             // Cache only normalized summaries for 60s; visible state is checked again on entry.
             return {known:true,tabs,async read(tab,runtime={}) {
                 const readOptions={...defaults,...runtime};
-                const assert=()=>{readOptions.check?.();if(readOptions.signal?.aborted||courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter);};
+                const assert=()=>{readOptions.check?.();if(readOptions.signal?.aborted||courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());};
                 assert();if(!tab)return {known:false,reason:'missing-tab'};
-                const live=courseProbeChapterState(owner,chapter);
+                const live=courseProbeChapterState(owner,chapter,options.catalog?.());
                 if(live?.active&&courseTabs(owner).find(item=>item.active)?.id===tab.id) {
                     const doc=courseContentFingerprint(owner).doc;
                     if(doc){
@@ -9062,7 +9067,7 @@ Typr["U"] = {
                     }
                 }
                 const url=new URL(cardTemplate);url.searchParams.set('num',String(tab.index));
-                const summary=await courseProbeCached(owner,live||chapter,'tab:'+tab.id+':'+tab.cardId,readOptions,async signal=>courseProbeSummary(courseProbeMarkup(owner,await network(url,signal,readOptions.priority,assert))));
+                const summary=await courseProbeCached(owner,live||chapter,'tab:'+tab.id+':'+tab.cardId,readOptions,async signal=>courseProbeSummary(courseProbeMarkup(owner,await network(url,signal,readOptions.priority))));
                 assert();return summary;
             }};
         } catch(error) {check();if(error.navigationBoundary)throw error;return unknown('probe-unavailable');}
@@ -9071,11 +9076,27 @@ Typr["U"] = {
         const skipped=[],owner=settings.owner,scan=new owner.defaultView.AbortController(),lanes=new Map();
         const abort=()=>scan.abort(),check=()=>{settings.check?.();if(signal?.aborted)throw cancelledError();};
         const unavailable=error=>({known:false,reason:error.navigationBoundary?'navigation-boundary':'probe-unavailable',boundary:error.navigationBoundary});
+        // 仅在本次预读中复用目录。同步读取尚未投递的变更，避免在同一轮使用失效的入口。
+        let snapshot;
+        const observer=new owner.defaultView.MutationObserver(()=>{snapshot=null;});
+        const liveCatalog=()=>{
+            if(scan.signal.aborted)return readCourseCatalog(owner);
+            if(observer.takeRecords().length)snapshot=null;
+            if(!snapshot?.root?.isConnected||snapshot.structure!=='pos-catalog'||
+                snapshot.entries.some(entry=>entry.navigation.evidence==='onclick-property'
+                    && typeof entry.target.onclick!=='function'&&typeof entry.node.onclick!=='function')) {
+                observer.disconnect();
+                snapshot=readCourseCatalog(owner);
+                if(snapshot?.root)observer.observe(snapshot.root,{subtree:true,childList:true,characterData:true,attributes:true});
+            }
+            return snapshot;
+        };
         const accessAt=index=>{
-            check();const catalog=readCourseCatalog(owner);
+            check();const catalog=liveCatalog();
             for(let before=0;before<=index;before++) {
                 const entry=catalog?.entries.find(item=>item.id===range[before].id);
                 if((settings.skipLearned||settings.retrying)&&entry?.completed)continue;
+                if(entry?.navigation?.status==='available'&&entry.target?.isConnected&&catalog.sourceDoc===owner)continue;
                 courseRequireChapterAccess(owner,range[before],catalog);
             }
         };
@@ -9093,7 +9114,7 @@ Typr["U"] = {
             lane.header=(async()=>{
                 check();if((settings.skipLearned||settings.retrying)&&entry.completed)return {known:true,already:true};
                 accessAt(index);
-                const probe=await courseTaskProbe(owner,entry,{signal:scan.signal,contextSignal:signal,check:()=>accessAt(index),readCheck:settings.check,
+                const probe=await courseTaskProbe(owner,entry,{catalog:liveCatalog,signal:scan.signal,contextSignal:signal,check:()=>accessAt(index),readCheck:settings.check,
                     onRequest:settings.onRequest,onCacheHit:settings.onCacheHit,onDeduplicated:settings.onDeduplicated,now:settings.now,timeoutMs:settings.timeoutMs,priority:[index,-1]});
                 if(!probe.known)return probe;
                 let tabs=probe.tabs;
@@ -9119,7 +9140,7 @@ Typr["U"] = {
                 if(probe.already){skipped.push({entry,reason:'already',tabs:[]});lanes.delete(index);continue;}
                 if(!probe.known)return {entry,tab:null,skipped,probe};
                 const excluded=[];
-                const changed=()=>{const current=courseProbeChapterState(owner,entry);return !current||courseProbeEpoch(current)!==courseProbeEpoch(entry);};
+                const changed=()=>{const current=courseProbeChapterState(owner,entry,liveCatalog());return !current||courseProbeEpoch(current)!==courseProbeEpoch(entry);};
                 for(const tab of lane.tabs) {
                     const summary=await lane.columns.get(tab.id);check();
                     if(summary?.boundary)return {entry,skipped,boundary:summary.boundary};
@@ -9134,7 +9155,7 @@ Typr["U"] = {
                 skipped.push({entry,reason:'excluded',tabs:excluded});lanes.delete(index);
             }
             return {entry:null,tab:null,skipped};
-        }finally{scan.abort();signal?.removeEventListener('abort',abort);}
+        }finally{observer.disconnect();snapshot=null;scan.abort();signal?.removeEventListener('abort',abort);}
     }
     function courseTaskContains(container, node) {
         // contains 只能比较同一 DOM 树；通过 frameElement 将内层节点投影到祖先文档。
@@ -9389,9 +9410,28 @@ Typr["U"] = {
     function courseContentChanged(before, after) {
         return before.root !== after.root || before.doc !== after.doc || before.body !== after.body || before.src !== after.src;
     }
-    function courseContentReady(owner) {
+    function courseEmptyQuizShell(node) {
+        if(!node || !courseElementVisible(node) || courseTaskRequired(node)!==true || courseTaskComplete(node)!==false)return false;
+        let quizTitle=false;
+        const blank=root=>{
+            if(!root || root.ownerDocument.readyState==='loading' ||
+                root.querySelector('.singleQuesId,.TiMu,.question-stem,.Zy_TItle,[data-question-text],.fanyaMarking_left,textarea,input:not([type="hidden"]),[contenteditable],button,video,audio,canvas,[aria-busy="true"],.ans-loading,[data-loading]'))return false;
+            const text=clean(root.innerText??root.textContent).replace(/\s/g,'');
+            if(/章节测验|课堂测验|单元测试/.test(text))quizTitle=true;
+            return /^(?:任务点|章节测验|课堂测验|单元测试|待完成)*$/.test(text);
+        };
+        if(!blank(node))return false;
+        for(const frame of node.querySelectorAll('iframe')) {
+            if(!courseElementVisible(frame))continue;
+            const doc=frame.contentDocument;
+            if(!blank(doc?.body)||doc.querySelector('iframe')||hasQuestionNodes(doc)||courseQuizComplete(doc))return false;
+        }
+        return quizTitle;
+    }
+    function courseContentReady(owner,allowEmptyQuiz=false) {
         const tree=courseFrameTree(owner);
-        return !tree.inaccessible.length && tree.documents.length>1 && tree.documents.slice(1).every(doc=>doc.body && (doc.body.children.length || clean(doc.body.textContent)));
+        return !tree.inaccessible.length && tree.documents.length>1 && tree.documents.slice(1).every(doc=>doc.body && (doc.body.children.length || clean(doc.body.textContent)
+            || allowEmptyQuiz && courseEmptyQuizShell(courseTaskContainer(doc.body))));
     }
     function courseTaskTargetReady(owner,target) {
         if(!target||!['video','document','quiz','homework'].includes(target.type))return false;
@@ -9963,7 +10003,7 @@ Typr["U"] = {
     function courseVideoQuizReadOnlyControls(snapshot) {
         // 首版仅接管原生 radio/checkbox 和单个简单文本框。选择即提交的已知结构不试点。
         return [...snapshot.bindings.values()].some(binding=>binding.writer==='unsupported'||
-            [...binding.optionTargets.values(),...binding.inputs].some(node=>!node.matches('input,textarea')||
+            [...binding.optionTargets.values(),...binding.inputs].some(node=>!node.matches('input,textarea')||node.disabled||node.readOnly||
                 /submit|confirm|提交|确认/i.test((node.getAttribute('onclick')||'')+(node.getAttribute('onchange')||''))));
     }
     function courseVideoQuizAttemptLimit(value) {
@@ -11032,7 +11072,12 @@ Typr["U"] = {
         const payload={...data,...answers,model:settings.model};ctl.output(payload);
         const byId=new Map(answers.answers.map(a=>[a.id,a])),units=questionAnswerSnapshot(snapshot).questions;
         if(!units.length)throw review(`${taskLabel}缺少可核对的作答位置，未提交`);
-        const rememberPrefillDetails=summary=>chapter.issues.push(...summary.details.map(reason=>({number:null,reason})));
+        const rememberPrefillDetails=summary=>{
+            for(const reason of summary.details) {
+                const number=/^第(\d+)题/.exec(reason)?.[1];
+                chapter.issues.push({number:number?Number(number):null,reason});
+            }
+        };
         context.stage='quiz-prefill';
         let summary;
         try {
@@ -11058,6 +11103,11 @@ Typr["U"] = {
             const questionFailures=answers.analysisFailures.length>0&&answers.analysisFailures.every(item=>
                 ['CX-PAR-004','CX-RES-001','CX-RES-002','CX-RES-003','CX-RES-004','CX-RES-005','CX-RES-006'].includes(item.code));
             if(questionFailures)throw manualAnswer(message,true);
+            if(!confirmedAnswers&&!writesNeedReview&&answers.analysisFailures.length===units.length
+                && answers.analysisFailures.every(item=>item.code==='CX-NET-002')) {
+                context.stage='quiz-analysis';
+                throw courseTimeoutError(`${taskLabel}模型请求超时，未填写或提交`);
+            }
             if(writesNeedReview)throw review(message);
             const analysisFailure=answers.analysisFailures.find(item=>item.code!=='CX-RES-003');
             if(analysisFailure||!answers.analysisFailures.length) {
@@ -11174,7 +11224,7 @@ Typr["U"] = {
     function courseTrackPauseInput(event,video,state,at,windowMs) {
         if(!video.paused&&!video.ended&&courseVideoPauseInput(event,video))state.manualIntentUntil=at+windowMs;
     }
-    const COURSE_RUN_LIMITS = Object.freeze({ pollMs:250, unlockWaitMs:15000, settleMs:200, frameReadDelayMs:500, maxFrameReadRetries:120, loadMs:30000, videoLoadMs:60000, completionMs:30000, emptyTailWaitMs:2500,
+    const COURSE_RUN_LIMITS = Object.freeze({ pollMs:250, unlockWaitMs:15000, settleMs:200, frameReadDelayMs:500, maxFrameReadRetries:120, loadMs:30000, videoLoadMs:60000, completionMs:30000, emptyTailWaitMs:2500, emptyQuizWaitMs:10000,
         stallMs:300000, resumeMs:3000, videoStartRetryMs:2000, maxResumes:8, resumeProgressSeconds:10, videoSeekToleranceSeconds:2, videoSeekStableMs:500, videoSeekTimeoutMs:60000,
         videoProgressEpsilonSeconds:0.05, videoPlayedRangeToleranceSeconds:0.25, videoReplayGraceMs:300000, videoQuizConfirmMs:30000, videoManualPauseIntentMs:2000,
         slideMs:250, documentMs:300000, documentCheckMs:500, documentStableMs:1000, documentBottomSamples:3, documentFallbackStepMs:200, documentFallbackPasses:2, submitMs:30000, maxConsecutiveChapterFailures:3, speedReadyMs:3000, speedConfirmMs:2000 });
@@ -11837,7 +11887,7 @@ Typr["U"] = {
                     try {
                         await verificationReady();check();
                         if(settle){if(courseTaskTargetReady(owner,target))report.locator.readyHits++;else await delay();}
-                        while(!courseContentReady(owner)) {
+                        while(!courseContentReady(owner,true)) {
                             if(run.frameReadRetries>=limits.maxFrameReadRetries) {
                                 if(run.submit&&target?.type==='quiz')throw courseQuizReviewError('章节测验框架尚未就绪，已停在当前栏目');
                                 throw Object.assign(new Error(`任务 iframe 跨域或尚未加载，无法确认控件；等待后重试 ${limits.maxFrameReadRetries} 次仍不可读，请人工检查`),{code:'COURSE_FRAME_UNAVAILABLE'});
@@ -12020,7 +12070,7 @@ Typr["U"] = {
                         if(index>=0)run.tabIndex=index;
                         return true;
                     };
-                    const nextTab=()=>tabs.find((tab,index)=>!visitedTabs.has(tab.id)&&(!boundary||index>=tabIds.indexOf(boundary.tabId)));
+                    const nextTab=(excludeId=null)=>tabs.find((tab,index)=>tab.id!==excludeId&&!visitedTabs.has(tab.id)&&(!boundary||index>=tabIds.indexOf(boundary.tabId)));
                     const markTab=()=>{
                         visitedTabs.add(currentTabId);
                         run.tabProgress={chapterId:chapter.id,currentId:currentTabId,completed:[...visitedTabs],identities:[...identities]};
@@ -12045,7 +12095,7 @@ Typr["U"] = {
                                 &&!(task.type==='homework'&&courseHomeworkComplete(task.doc)));
                     };
                     let directoryWaitExpired=false;
-                    const waitForTailConfirmation=async state=>{
+                    const waitForTailConfirmation=async (state,collectNext)=>{
                         context.stage='chapter-confirmation';
                         const started=taskNow(),fullDeadline=started+limits.completionMs;
                         const shortDeadline=Math.min(fullDeadline,started+limits.emptyTailWaitMs);
@@ -12087,7 +12137,7 @@ Typr["U"] = {
                             const tabsReady=refreshTabs();
                             if(tabsReady) {
                                 const progress=state();
-                                if(nextTab())return;
+                                if(nextTab(collectNext?currentTabId:null)||collectNext?.().length)return;
                                 const live=inspect();
                                 if(live.ready&&live.hasTask&&recordedEmpty()) {
                                     // Reopen only a page last recorded as task-free; completed real tasks never loop back here.
@@ -12105,7 +12155,8 @@ Typr["U"] = {
                             }else shortWait=false;
                             const deadline=shortWait?shortDeadline:fullDeadline;
                             if(taskNow()>=deadline) {
-                                if(tabsReady&&tabs.every(tab=>visitedTabs.has(tab.id))&&onlyDirectoryUnconfirmed()) {
+                                if(tabsReady&&shortWait&&taskFreeOnly)return;
+                                if(tabsReady&&tabs.every(tab=>visitedTabs.has(tab.id)||tab.id===currentTabId)&&onlyDirectoryUnconfirmed()) {
                                     directoryWaitExpired=true;
                                     return;
                                 }
@@ -12127,7 +12178,7 @@ Typr["U"] = {
                             tab=nextTab();
                             if(!tab&&!rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) {
                                 const state=()=>readCourseCatalog(owner)?.entries.find(item=>item.id===entry.id);
-                                if(state()?.pending>0&&!state()?.completed) {
+                                if(!directoryWaitExpired&&state()?.pending>0&&!state()?.completed) {
                                     emit('正在核对新增栏目或平台完成确认…','course-running');
                                     await waitForTailConfirmation(state);
                                     tab=nextTab();
@@ -12167,14 +12218,26 @@ Typr["U"] = {
                         let tree=courseFrameTree(owner);
                         let docs=tree.documents.slice(1);
                         if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                        let allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                        // 空壳排在真实控件之后，不能用上一份测验的结果判定下一份已完成。
+                        const tabTasks=currentTree=>{
+                            const found=coursePageTasks(currentTree,run.homeworkAuto===true);
+                            if(currentTree.inaccessible.length||context.submitting||courseChapterSubmissionPending(chapter))return found;
+                            for(const doc of currentTree.documents.slice(1)) {
+                                for(const node of doc.querySelectorAll('.ans-attach-ct,[data-course-task]')) {
+                                    if(!found.some(task=>courseTaskContains(node,task.node))&&courseEmptyQuizShell(node))
+                                        found.push({type:'quiz',node,emptyShell:true});
+                                }
+                            }
+                            return found;
+                        };
+                        let allTasks=tabTasks(tree);
                         const expectsQuiz=(run.submit||run.homeworkAuto)&&(readyType==='quiz'||docs.some(coursePendingQuiz)||docs.some(doc=>doc.querySelector('.fanyaMarking_left')));
                         const hasQuiz=()=>allTasks.some(task=>task.type==='quiz'||task.type==='homework');
                         if(expectsQuiz ? !hasQuiz() : !allTasks.length && coursePageHasTaskPoints(tree)) {
                             emit(expectsQuiz?'正在等待章节测验或作业加载…':'正在等待任务控件加载…','course-running');
                             try {
                                 await until(()=>{
-                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=tabTasks(tree);
                                     if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
                                     return expectsQuiz ? hasQuiz() : allTasks.length || coursePageWithoutTasks(tree,allTasks);
                                 },limits.loadMs,expectsQuiz?'章节测验或作业的题目尚未加载，已停在当前栏目':'任务控件未适配或仍未加载，无法自动完成此页面');
@@ -12191,11 +12254,31 @@ Typr["U"] = {
                         let tasks=allTasks.filter(item=>courseTaskRequired(item.node)!==false);
                         const processed=new Set();
                         const manualNodes=new Set();
+                        const collectNext=()=>{
+                            const nextTree=courseFrameTree(owner);
+                            if(!run.homeworkAuto&&nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
+                            return tabTasks(nextTree).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
+                        };
                         let videoNumber=0,documentNumber=0;
                         while(tasks.length) {
                             const item=tasks[0];
                             context.stage=['video','document'].includes(item.type)?item.type:'task-load';
                             await verificationReady();guard();
+                            if(item.emptyShell) {
+                                emit('测验暂无题目，等待 10 秒后重新检查…','course-running');
+                                await wait(limits.emptyQuizWaitMs);
+                                await until(refreshTabs,limits.loadMs,'复查空测验时栏目未就绪');
+                                if(currentTabId!==id)continue tabLoop;
+                                tasks=collectNext();
+                                if(!tasks.some(next=>next.emptyShell&&next.node===item.node))continue;
+                                const reason='空测验，疑似教师未配置题目，已跳过且未提交';
+                                chapter.tasks.push({tab:id,type:'quiz',status:'manual-pending',deferredQuiz:true,reason});
+                                chapter.issues.push({number:null,reason});
+                                processed.add(item.node);manualNodes.add(item.node);
+                                tasks=tasks.filter(next=>next.node!==item.node);
+                                save();emit(reason,'course-running');
+                                continue;
+                            }
                             const task={tab:id,type:item.type,status:'running'};
                             if(item.type==='video')task.number=++videoNumber;
                             if(item.type==='document')task.number=++documentNumber;
@@ -12233,6 +12316,7 @@ Typr["U"] = {
                                     if(item.type==='quiz' && run.submit && error.name!=='AbortError'
                                         && !['COURSE_MANUAL_ANSWER_REQUIRED','COURSE_QUIZ_REVIEW_REQUIRED','COURSE_SUBMISSION_UNCONFIRMED'].includes(error.code)) {
                                         if(task.submissionStarted)throw Object.assign(new Error(error.message,{cause:error}),{code:'COURSE_SUBMISSION_UNCONFIRMED'});
+                                        if(context.stage==='quiz-analysis'&&courseTimeoutCode(error.code))throw error;
                                         throw courseQuizReviewError(`章节测验未提交：${error.message}`,error);
                                     }
                                     // 超时和不可读框架交给章节层；其余任务失败先尝试本章后续任务。
@@ -12261,11 +12345,6 @@ Typr["U"] = {
                             processed.add(item.node);
                             save();
                             // 控件可在上一任务播放/阅读时延迟加入；每次重新读取，不重复执行原节点。
-                            const collectNext=()=>{
-                                const nextTree=courseFrameTree(owner);
-                                if(!run.homeworkAuto&&nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                                return coursePageTasks(nextTree,run.homeworkAuto===true).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
-                            };
                             tasks=collectNext();
                             const entryState=()=>readCourseCatalog(owner)?.entries.find(item=>item.id===entry.id);
                             context.stage='tab-navigation';
@@ -12275,7 +12354,14 @@ Typr["U"] = {
                             const pendingHere=()=>pendingAttachment(courseFrameTree(owner),node=>
                                 [...manualNodes].some(quiz=>courseTaskContains(node,quiz)||courseTaskContains(quiz,node)));
                             // 中途标签处理结束后先遍历后续标签；整章剩余数不能阻止标签切换。
-                            if(!tasks.length && lastTab && !onlyDirectoryUnconfirmed() && (legacyCatalog ? pendingHere() : (pendingHere() || !rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) && entryState()?.pending>0 && !entryState()?.completed)) {
+                            // 目录仍有剩余时，确认窗口内也要接收同一栏目迟到的任务控件。
+                            if(!tasks.length && lastTab && !legacyCatalog && entryState()?.pending>0 && onlyDirectoryUnconfirmed()) {
+                                context.stage='chapter-confirmation';
+                                emit('正在等待后续任务或平台完成确认…','course-running');
+                                await waitForTailConfirmation(entryState,collectNext);
+                                if(currentTabId!==id)continue tabLoop;
+                                tasks=collectNext();
+                            } else if(!tasks.length && lastTab && !onlyDirectoryUnconfirmed() && (legacyCatalog ? pendingHere() : (pendingHere() || !rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) && entryState()?.pending>0 && !entryState()?.completed)) {
                                 context.stage='chapter-confirmation';
                                 emit('正在等待后续任务或平台完成确认…','course-running');
                                 const next=await until(()=>{
@@ -15032,6 +15118,10 @@ Typr["U"] = {
             if(closed||courseRunActive(owner)||!video.isConnected||video.ended||video.error||video.seeking)return false;
             const tree=courseFrameTree(owner);
             if(tree.inaccessible.length||courseBlocker(tree.documents))return false;
+            if(!courseForcePlaybackEnabled()&&courseVideoForegroundPolicy(video).required) {
+                const foreground=courseOwnerForegroundState(owner);
+                if(!foreground.visible||!foreground.focused)return false;
+            }
             return true;
         };
         const bind=video=>{
@@ -17113,7 +17203,7 @@ Typr["U"] = {
           #course-verification-open{flex:none;border:0;background:transparent;color:var(--accent);padding:2px 0;font-size:12px;white-space:nowrap}
         </style>
         <div id="panel" hidden data-active-view="questions">
-          <header class="head"><div class="head-title"><img class="head-logo" src="data:image/png;base64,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" width="24" height="24" alt="" aria-hidden="true" draggable="false"><strong>学习通AI助手 v1.34.6</strong><span id="course-mode-badge" class="course-mode-badge" hidden>课程模式</span></div><div class="head-actions">
+          <header class="head"><div class="head-title"><img class="head-logo" src="data:image/png;base64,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" width="24" height="24" alt="" aria-hidden="true" draggable="false"><strong>学习通AI助手 v1.35</strong><span id="course-mode-badge" class="course-mode-badge" hidden>课程模式</span></div><div class="head-actions">
             <button type="button" id="download-update" class="secondary" title="下载更新" aria-label="下载更新" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
             <button type="button" id="github" class="secondary" title="GitHub 项目主页" aria-label="GitHub 项目主页"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.558 21.923c.563.104.768-.244.768-.543v-2.096c-3.13.68-3.791-1.329-3.791-1.329-.512-1.3-1.25-1.646-1.25-1.646-1.022-.699.077-.685.077-.685 1.25.08 1.725 1.25 1.725 1.25 1.005 1.722 2.637 1.254 3.279.936.102-.728.393-1.255.715-1.507-2.499-.284-5.126-1.25-5.126-5.566 0-1.25.44-2.232 1.25-3.02-.116-.285-.503-1.43.111-2.98 0 0 .945-.302 3.094 1.253a10.78 10.78 0 0 1 5.625 0c2.149-1.455 3.092-1.253 3.092-1.253.615 1.55.228 2.695.112 2.98.722.788 1.259 1.79 1.259 3.02 0 4.327-2.631 5.279-5.138 5.558.404.35.763 1.04.763 2.097v3.078c0 .302.203.653.774.542A11.252 11.252 0 0 0 12 .75Z"/></svg></button>
             <button type="button" id="about-toggle" class="secondary" aria-label="项目介绍" aria-haspopup="dialog" aria-controls="about" aria-expanded="false" title="项目介绍">?</button>
@@ -18161,7 +18251,8 @@ Typr["U"] = {
             s.getElementById('analysis-stop').hidden = !state.busy || !task?.active;
             setAssistantControlDisabled(s.getElementById('analysis-stop'),!state.busy || !task?.active || task.abortController.signal.aborted,task?.abortController.signal.aborted ? '正在停止分析，请稍候' : '当前没有运行中的分析');
             s.getElementById('analysis-stop').textContent = task?.abortController.signal.aborted ? '正在停止…' : '停止分析';
-            s.getElementById('analysis-resume').hidden = !task?.snapshot || !['failed','stopped','restored'].includes(task.status) || !task.batches.some(record=>['failed','cancelled'].includes(record.status));
+            s.getElementById('analysis-resume').hidden = !task?.snapshot || !['failed','stopped','restored'].includes(task.status) || !(task.batches.some(record=>['failed','cancelled'].includes(record.status))
+                || task.status==='stopped' && controller.result?.analysisComplete && !controller.last);
             setAssistantControlDisabled(s.getElementById('analysis-resume'),busy,busyReason);
             for(const button of s.querySelectorAll('[data-analysis-retry]'))setAssistantControlDisabled(button,busy,busyReason);
             const hasQuestions = hasQuestionNodes(document);

@@ -89,7 +89,12 @@
         const payload={...data,...answers,model:settings.model};ctl.output(payload);
         const byId=new Map(answers.answers.map(a=>[a.id,a])),units=questionAnswerSnapshot(snapshot).questions;
         if(!units.length)throw review(`${taskLabel}缺少可核对的作答位置，未提交`);
-        const rememberPrefillDetails=summary=>chapter.issues.push(...summary.details.map(reason=>({number:null,reason})));
+        const rememberPrefillDetails=summary=>{
+            for(const reason of summary.details) {
+                const number=/^第(\d+)题/.exec(reason)?.[1];
+                chapter.issues.push({number:number?Number(number):null,reason});
+            }
+        };
         context.stage='quiz-prefill';
         let summary;
         try {
@@ -115,6 +120,11 @@
             const questionFailures=answers.analysisFailures.length>0&&answers.analysisFailures.every(item=>
                 ['CX-PAR-004','CX-RES-001','CX-RES-002','CX-RES-003','CX-RES-004','CX-RES-005','CX-RES-006'].includes(item.code));
             if(questionFailures)throw manualAnswer(message,true);
+            if(!confirmedAnswers&&!writesNeedReview&&answers.analysisFailures.length===units.length
+                && answers.analysisFailures.every(item=>item.code==='CX-NET-002')) {
+                context.stage='quiz-analysis';
+                throw courseTimeoutError(`${taskLabel}模型请求超时，未填写或提交`);
+            }
             if(writesNeedReview)throw review(message);
             const analysisFailure=answers.analysisFailures.find(item=>item.code!=='CX-RES-003');
             if(analysisFailure||!answers.analysisFailures.length) {

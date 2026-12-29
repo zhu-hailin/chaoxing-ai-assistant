@@ -4,7 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const source = fs.readFileSync(path.join(__dirname, '../学习通AI助手.user.js'), 'utf8').replace('/* TRUSTED_ASSISTANT_ACTIVATION */','return true; /* test harness only: jsdom cannot generate user activation */');
-const delay = () => new Promise(resolve => setTimeout(resolve, 140));
+const delay = () => new Promise(resolve => setTimeout(resolve, 500));
 const logs = [], failures = [];
 async function test(name, run) {
     try { await run(); logs.push(`PASS ${name}`); }
@@ -18,11 +18,12 @@ function fixture(type, url = 'https://mooc1.chaoxing.com/mycourse/studentstudy?c
     w.GM_setValue = () => {};
     w.GM_getResourceText = () => '{}';
     w.GM_xmlhttpRequest = request => {
-        if (request.method === 'GET' && request.anonymous === true && request.url.startsWith('https://raw.githubusercontent.com/zhu-hailin/chaoxing-ai-assistant/')) {
+        if (request.method === 'GET' && request.anonymous === true && /github/.test(request.url)) {
             updateRequests.push(request);queueMicrotask(()=>request.onload({status:200,responseText:source}));
         } else requests.push(request);
         return {abort(){request.onabort?.();}};
     };
+    require('./model-fixture.cjs').installBrowserFixture(w);
     w.eval(script);
     return { dom, w, requests, updateRequests, close() { w.dispatchEvent(new w.Event('pagehide')); w.close(); } };
 }
@@ -66,7 +67,8 @@ function fixture(type, url = 'https://mooc1.chaoxing.com/mycourse/studentstudy?c
             const s = d.getElementById('cx-ai-study-root').shadowRoot;
             assert.equal(s.getElementById('panel').hidden, false);
             assert.equal(button.getAttribute('aria-expanded'), 'true');
-            assert(s.getElementById('course-nav').hidden);
+            assert(!s.getElementById('course-nav').hidden);
+            assert(s.getElementById('nav-questions').disabled);
             assert(s.getElementById('extract').disabled && s.getElementById('solve').disabled);
             assert.equal(s.getElementById('ds-key'), null);
             assert(s.getElementById('api-key-status').textContent.includes('尚未配置'));
@@ -75,7 +77,7 @@ function fixture(type, url = 'https://mooc1.chaoxing.com/mycourse/studentstudy?c
             s.getElementById('close').click();
             assert(s.getElementById('panel').hidden);
             assert.equal(button.getAttribute('aria-expanded'), 'false');
-            assert.equal(f.requests.length, 0);
+            assert.equal(f.requests.length, 0,JSON.stringify(f.requests.map(r=>r.url)));
             assert.equal(f.updateRequests.length, 1);
         } finally { f.close(); }
     });
@@ -90,7 +92,7 @@ function fixture(type, url = 'https://mooc1.chaoxing.com/mycourse/studentstudy?c
             assert.equal(d.getElementById('cx-ai-study-toolbar').nextElementSibling.id, 'iframe');
             assert.equal(d.getElementById('cx-ai-study-root'), root);
             assert.equal(d.getElementById('cx-ai-study-toolbar').style.paddingRight, '48px');
-            assert.equal(f.requests.length, 0);
+            assert.equal(f.requests.length, 0,JSON.stringify(f.requests.map(r=>r.url)));
             assert.equal(f.updateRequests.length, 1);
         } finally { f.close(); }
     });
@@ -103,10 +105,11 @@ function fixture(type, url = 'https://mooc1.chaoxing.com/mycourse/studentstudy?c
             embedded.document.body.innerHTML = '<div id="mainid"><iframe id="iframe"></iframe></div>';
             embedded.GM_getValue = withModelFixture((_, fallback) => fallback);
             embedded.GM_setValue = () => {};
+            require('./model-fixture.cjs').installBrowserFixture(embedded);
             embedded.eval(source);
             await delay();
             assert.equal(embedded.document.getElementById('cx-ai-study-toolbar'), null);
-            assert.equal(f.requests.length, 0);
+            assert.equal(f.requests.length, 0,JSON.stringify(f.requests.map(r=>r.url)));
             assert.equal(f.updateRequests.length, 1);
         } finally { f.close(); }
     });

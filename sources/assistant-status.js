@@ -79,7 +79,8 @@
             s.getElementById('analysis-stop').hidden = !state.busy || !task?.active;
             setAssistantControlDisabled(s.getElementById('analysis-stop'),!state.busy || !task?.active || task.abortController.signal.aborted,task?.abortController.signal.aborted ? '正在停止分析，请稍候' : '当前没有运行中的分析');
             s.getElementById('analysis-stop').textContent = task?.abortController.signal.aborted ? '正在停止…' : '停止分析';
-            s.getElementById('analysis-resume').hidden = !task?.snapshot || !['failed','stopped','restored'].includes(task.status) || !task.batches.some(record=>['failed','cancelled'].includes(record.status));
+            s.getElementById('analysis-resume').hidden = !task?.snapshot || !['failed','stopped','restored'].includes(task.status) || !(task.batches.some(record=>['failed','cancelled'].includes(record.status))
+                || task.status==='stopped' && controller.result?.analysisComplete && !controller.last);
             setAssistantControlDisabled(s.getElementById('analysis-resume'),busy,busyReason);
             for(const button of s.querySelectorAll('[data-analysis-retry]'))setAssistantControlDisabled(button,busy,busyReason);
             const hasQuestions = hasQuestionNodes(document);

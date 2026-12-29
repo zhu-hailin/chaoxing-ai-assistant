@@ -21,7 +21,7 @@
     function courseTrackPauseInput(event,video,state,at,windowMs) {
         if(!video.paused&&!video.ended&&courseVideoPauseInput(event,video))state.manualIntentUntil=at+windowMs;
     }
-    const COURSE_RUN_LIMITS = Object.freeze({ pollMs:250, unlockWaitMs:15000, settleMs:200, frameReadDelayMs:500, maxFrameReadRetries:120, loadMs:30000, videoLoadMs:60000, completionMs:30000, emptyTailWaitMs:2500,
+    const COURSE_RUN_LIMITS = Object.freeze({ pollMs:250, unlockWaitMs:15000, settleMs:200, frameReadDelayMs:500, maxFrameReadRetries:120, loadMs:30000, videoLoadMs:60000, completionMs:30000, emptyTailWaitMs:2500, emptyQuizWaitMs:10000,
         stallMs:300000, resumeMs:3000, videoStartRetryMs:2000, maxResumes:8, resumeProgressSeconds:10, videoSeekToleranceSeconds:2, videoSeekStableMs:500, videoSeekTimeoutMs:60000,
         videoProgressEpsilonSeconds:0.05, videoPlayedRangeToleranceSeconds:0.25, videoReplayGraceMs:300000, videoQuizConfirmMs:30000, videoManualPauseIntentMs:2000,
         slideMs:250, documentMs:300000, documentCheckMs:500, documentStableMs:1000, documentBottomSamples:3, documentFallbackStepMs:200, documentFallbackPasses:2, submitMs:30000, maxConsecutiveChapterFailures:3, speedReadyMs:3000, speedConfirmMs:2000 });
@@ -684,7 +684,7 @@
                     try {
                         await verificationReady();check();
                         if(settle){if(courseTaskTargetReady(owner,target))report.locator.readyHits++;else await delay();}
-                        while(!courseContentReady(owner)) {
+                        while(!courseContentReady(owner,true)) {
                             if(run.frameReadRetries>=limits.maxFrameReadRetries) {
                                 if(run.submit&&target?.type==='quiz')throw courseQuizReviewError('章节测验框架尚未就绪，已停在当前栏目');
                                 throw Object.assign(new Error(`任务 iframe 跨域或尚未加载，无法确认控件；等待后重试 ${limits.maxFrameReadRetries} 次仍不可读，请人工检查`),{code:'COURSE_FRAME_UNAVAILABLE'});
@@ -867,7 +867,7 @@
                         if(index>=0)run.tabIndex=index;
                         return true;
                     };
-                    const nextTab=()=>tabs.find((tab,index)=>!visitedTabs.has(tab.id)&&(!boundary||index>=tabIds.indexOf(boundary.tabId)));
+                    const nextTab=(excludeId=null)=>tabs.find((tab,index)=>tab.id!==excludeId&&!visitedTabs.has(tab.id)&&(!boundary||index>=tabIds.indexOf(boundary.tabId)));
                     const markTab=()=>{
                         visitedTabs.add(currentTabId);
                         run.tabProgress={chapterId:chapter.id,currentId:currentTabId,completed:[...visitedTabs],identities:[...identities]};
@@ -892,7 +892,7 @@
                                 &&!(task.type==='homework'&&courseHomeworkComplete(task.doc)));
                     };
                     let directoryWaitExpired=false;
-                    const waitForTailConfirmation=async state=>{
+                    const waitForTailConfirmation=async (state,collectNext)=>{
                         context.stage='chapter-confirmation';
                         const started=taskNow(),fullDeadline=started+limits.completionMs;
                         const shortDeadline=Math.min(fullDeadline,started+limits.emptyTailWaitMs);
@@ -934,7 +934,7 @@
                             const tabsReady=refreshTabs();
                             if(tabsReady) {
                                 const progress=state();
-                                if(nextTab())return;
+                                if(nextTab(collectNext?currentTabId:null)||collectNext?.().length)return;
                                 const live=inspect();
                                 if(live.ready&&live.hasTask&&recordedEmpty()) {
                                     // Reopen only a page last recorded as task-free; completed real tasks never loop back here.
@@ -952,7 +952,8 @@
                             }else shortWait=false;
                             const deadline=shortWait?shortDeadline:fullDeadline;
                             if(taskNow()>=deadline) {
-                                if(tabsReady&&tabs.every(tab=>visitedTabs.has(tab.id))&&onlyDirectoryUnconfirmed()) {
+                                if(tabsReady&&shortWait&&taskFreeOnly)return;
+                                if(tabsReady&&tabs.every(tab=>visitedTabs.has(tab.id)||tab.id===currentTabId)&&onlyDirectoryUnconfirmed()) {
                                     directoryWaitExpired=true;
                                     return;
                                 }
@@ -974,7 +975,7 @@
                             tab=nextTab();
                             if(!tab&&!rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) {
                                 const state=()=>readCourseCatalog(owner)?.entries.find(item=>item.id===entry.id);
-                                if(state()?.pending>0&&!state()?.completed) {
+                                if(!directoryWaitExpired&&state()?.pending>0&&!state()?.completed) {
                                     emit('正在核对新增栏目或平台完成确认…','course-running');
                                     await waitForTailConfirmation(state);
                                     tab=nextTab();
@@ -1014,14 +1015,26 @@
                         let tree=courseFrameTree(owner);
                         let docs=tree.documents.slice(1);
                         if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                        let allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                        // 空壳排在真实控件之后，不能用上一份测验的结果判定下一份已完成。
+                        const tabTasks=currentTree=>{
+                            const found=coursePageTasks(currentTree,run.homeworkAuto===true);
+                            if(currentTree.inaccessible.length||context.submitting||courseChapterSubmissionPending(chapter))return found;
+                            for(const doc of currentTree.documents.slice(1)) {
+                                for(const node of doc.querySelectorAll('.ans-attach-ct,[data-course-task]')) {
+                                    if(!found.some(task=>courseTaskContains(node,task.node))&&courseEmptyQuizShell(node))
+                                        found.push({type:'quiz',node,emptyShell:true});
+                                }
+                            }
+                            return found;
+                        };
+                        let allTasks=tabTasks(tree);
                         const expectsQuiz=(run.submit||run.homeworkAuto)&&(readyType==='quiz'||docs.some(coursePendingQuiz)||docs.some(doc=>doc.querySelector('.fanyaMarking_left')));
                         const hasQuiz=()=>allTasks.some(task=>task.type==='quiz'||task.type==='homework');
                         if(expectsQuiz ? !hasQuiz() : !allTasks.length && coursePageHasTaskPoints(tree)) {
                             emit(expectsQuiz?'正在等待章节测验或作业加载…':'正在等待任务控件加载…','course-running');
                             try {
                                 await until(()=>{
-                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=coursePageTasks(tree,run.homeworkAuto===true);
+                                    tree=courseFrameTree(owner);docs=tree.documents.slice(1);allTasks=tabTasks(tree);
                                     if(!run.homeworkAuto&&docs.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
                                     return expectsQuiz ? hasQuiz() : allTasks.length || coursePageWithoutTasks(tree,allTasks);
                                 },limits.loadMs,expectsQuiz?'章节测验或作业的题目尚未加载，已停在当前栏目':'任务控件未适配或仍未加载，无法自动完成此页面');
@@ -1038,11 +1051,31 @@
                         let tasks=allTasks.filter(item=>courseTaskRequired(item.node)!==false);
                         const processed=new Set();
                         const manualNodes=new Set();
+                        const collectNext=()=>{
+                            const nextTree=courseFrameTree(owner);
+                            if(!run.homeworkAuto&&nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
+                            return tabTasks(nextTree).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
+                        };
                         let videoNumber=0,documentNumber=0;
                         while(tasks.length) {
                             const item=tasks[0];
                             context.stage=['video','document'].includes(item.type)?item.type:'task-load';
                             await verificationReady();guard();
+                            if(item.emptyShell) {
+                                emit('测验暂无题目，等待 10 秒后重新检查…','course-running');
+                                await wait(limits.emptyQuizWaitMs);
+                                await until(refreshTabs,limits.loadMs,'复查空测验时栏目未就绪');
+                                if(currentTabId!==id)continue tabLoop;
+                                tasks=collectNext();
+                                if(!tasks.some(next=>next.emptyShell&&next.node===item.node))continue;
+                                const reason='空测验，疑似教师未配置题目，已跳过且未提交';
+                                chapter.tasks.push({tab:id,type:'quiz',status:'manual-pending',deferredQuiz:true,reason});
+                                chapter.issues.push({number:null,reason});
+                                processed.add(item.node);manualNodes.add(item.node);
+                                tasks=tasks.filter(next=>next.node!==item.node);
+                                save();emit(reason,'course-running');
+                                continue;
+                            }
                             const task={tab:id,type:item.type,status:'running'};
                             if(item.type==='video')task.number=++videoNumber;
                             if(item.type==='document')task.number=++documentNumber;
@@ -1080,6 +1113,7 @@
                                     if(item.type==='quiz' && run.submit && error.name!=='AbortError'
                                         && !['COURSE_MANUAL_ANSWER_REQUIRED','COURSE_QUIZ_REVIEW_REQUIRED','COURSE_SUBMISSION_UNCONFIRMED'].includes(error.code)) {
                                         if(task.submissionStarted)throw Object.assign(new Error(error.message,{cause:error}),{code:'COURSE_SUBMISSION_UNCONFIRMED'});
+                                        if(context.stage==='quiz-analysis'&&courseTimeoutCode(error.code))throw error;
                                         throw courseQuizReviewError(`章节测验未提交：${error.message}`,error);
                                     }
                                     // 超时和不可读框架交给章节层；其余任务失败先尝试本章后续任务。
@@ -1108,11 +1142,6 @@
                             processed.add(item.node);
                             save();
                             // 控件可在上一任务播放/阅读时延迟加入；每次重新读取，不重复执行原节点。
-                            const collectNext=()=>{
-                                const nextTree=courseFrameTree(owner);
-                                if(!run.homeworkAuto&&nextTree.documents.some(doc=>doc.querySelector('.fanyaMarking_left')))throw new Error('检测到作业页面，无法自动刷课');
-                                return coursePageTasks(nextTree,run.homeworkAuto===true).filter(item=>!processed.has(item.node)&&courseTaskRequired(item.node)!==false);
-                            };
                             tasks=collectNext();
                             const entryState=()=>readCourseCatalog(owner)?.entries.find(item=>item.id===entry.id);
                             context.stage='tab-navigation';
@@ -1122,7 +1151,14 @@
                             const pendingHere=()=>pendingAttachment(courseFrameTree(owner),node=>
                                 [...manualNodes].some(quiz=>courseTaskContains(node,quiz)||courseTaskContains(quiz,node)));
                             // 中途标签处理结束后先遍历后续标签；整章剩余数不能阻止标签切换。
-                            if(!tasks.length && lastTab && !onlyDirectoryUnconfirmed() && (legacyCatalog ? pendingHere() : (pendingHere() || !rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) && entryState()?.pending>0 && !entryState()?.completed)) {
+                            // 目录仍有剩余时，确认窗口内也要接收同一栏目迟到的任务控件。
+                            if(!tasks.length && lastTab && !legacyCatalog && entryState()?.pending>0 && onlyDirectoryUnconfirmed()) {
+                                context.stage='chapter-confirmation';
+                                emit('正在等待后续任务或平台完成确认…','course-running');
+                                await waitForTailConfirmation(entryState,collectNext);
+                                if(currentTabId!==id)continue tabLoop;
+                                tasks=collectNext();
+                            } else if(!tasks.length && lastTab && !onlyDirectoryUnconfirmed() && (legacyCatalog ? pendingHere() : (pendingHere() || !rangeTruncated&&!chapter.tasks.some(task=>task.status==='manual-pending')) && entryState()?.pending>0 && !entryState()?.completed)) {
                                 context.stage='chapter-confirmation';
                                 emit('正在等待后续任务或平台完成确认…','course-running');
                                 const next=await until(()=>{

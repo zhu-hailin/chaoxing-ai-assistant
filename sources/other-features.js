@@ -15,6 +15,10 @@
             if(closed||courseRunActive(owner)||!video.isConnected||video.ended||video.error||video.seeking)return false;
             const tree=courseFrameTree(owner);
             if(tree.inaccessible.length||courseBlocker(tree.documents))return false;
+            if(!courseForcePlaybackEnabled()&&courseVideoForegroundPolicy(video).required) {
+                const foreground=courseOwnerForegroundState(owner);
+                if(!foreground.visible||!foreground.focused)return false;
+            }
             return true;
         };
         const bind=video=>{

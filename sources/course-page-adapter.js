@@ -210,8 +210,8 @@
     }
     const courseProbeStores=new WeakMap();
     const courseProbeEpoch=chapter=>JSON.stringify([chapter.chapterId,chapter.pending,chapter.completed,chapter.navigation?.status,chapter.navigation?.evidence]);
-    function courseProbeChapterState(owner,chapter) {
-        return readCourseCatalog(owner)?.entries.find(entry=>entry.id===chapter.id&&!entry.isGroup)||null;
+    function courseProbeChapterState(owner,chapter,catalog=readCourseCatalog(owner)) {
+        return catalog?.entries.find(entry=>entry.id===chapter.id&&!entry.isGroup)||null;
     }
     function courseProbeStore(owner) {
         const scope=courseScoreKey(owner);let store=courseProbeStores.get(owner);
@@ -243,8 +243,8 @@
         });
     }
     function courseProbeCached(owner,chapter,key,options,load) {
-        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter);};check();
-        chapter=courseRequireChapterAccess(owner,chapter);
+        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();return courseRequireChapterAccess(owner,chapter,options.catalog?.());};
+        chapter=check();
         const store=courseProbeStore(owner),epoch=courseProbeEpoch(chapter),clock=options.now||Date.now;
         let bucket=store.chapters.get(chapter.id);
         if(bucket&&bucket.epoch!==epoch){courseInvalidateTaskProbe(owner,chapter.id);bucket=null;}
@@ -256,8 +256,8 @@
         if(pending?.abort.signal.aborted){bucket.pending.delete(key);pending=null;}
         if(!pending) {
             pending={abort:new owner.defaultView.AbortController(),users:new Set(),settled:false};bucket.pending.set(key,pending);
-            pending.promise=Promise.resolve().then(()=>{courseRequireChapterAccess(owner,chapter);return load(pending.abort.signal);}).then(result=>{
-                courseRequireChapterAccess(owner,chapter);
+            pending.promise=Promise.resolve().then(()=>{courseRequireChapterAccess(owner,chapter,options.catalog?.());return load(pending.abort.signal);}).then(result=>{
+                courseRequireChapterAccess(owner,chapter,options.catalog?.());
                 if(result?.known&&!pending.abort.signal.aborted&&store.chapters.get(chapter.id)===bucket&&courseScoreKey(owner)===store.scope)
                     bucket.values.set(key,{result,expires:clock()+60000});
                 return result;
@@ -299,7 +299,7 @@
         } finally {owner.defaultView.clearTimeout(timer);signal?.removeEventListener('abort',abort);}
     }
     async function courseTaskProbe(owner, chapter, options={}) {
-        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter);};
+        const check=()=>{options.check?.();if(options.signal?.aborted)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());};
         const unknown=reason=>({known:false,reason,tabs:[]});
         check();
         try {
@@ -321,8 +321,12 @@
                 }
                 return !tabs.length||new Set(tabs.map(tab=>tab.id)).size!==tabs.length?unknown('missing-tabs'):{known:true,tabs,url:cardTemplate.href};
             };
-            const network=(url,signal,priority=options.priority,validate=check)=>courseProbeSchedule(owner,signal,()=>courseProbeReadText(owner,url,{signal,check:validate,onRequest:options.onRequest,timeoutMs:options.timeoutMs}),priority);
-            const active=courseProbeChapterState(owner,chapter)?.active;
+            // 共享请求只接受缓存层的取消信号，每个调用方在等待前后独立校验自身状态。
+            const network=(url,signal,priority=options.priority)=>courseProbeSchedule(owner,signal,()=>courseProbeReadText(owner,url,{
+                signal,onRequest:options.onRequest,timeoutMs:options.timeoutMs,
+                check:()=>{if(courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());}
+            }),priority);
+            const active=courseProbeChapterState(owner,chapter,options.catalog?.())?.active;
             let header;
             if(active) {
                 header=parseHeader(owner,template);
@@ -341,9 +345,9 @@
             // Cache only normalized summaries for 60s; visible state is checked again on entry.
             return {known:true,tabs,async read(tab,runtime={}) {
                 const readOptions={...defaults,...runtime};
-                const assert=()=>{readOptions.check?.();if(readOptions.signal?.aborted||courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter);};
+                const assert=()=>{readOptions.check?.();if(readOptions.signal?.aborted||courseScoreKey(owner)!==scope)throw cancelledError();courseRequireChapterAccess(owner,chapter,options.catalog?.());};
                 assert();if(!tab)return {known:false,reason:'missing-tab'};
-                const live=courseProbeChapterState(owner,chapter);
+                const live=courseProbeChapterState(owner,chapter,options.catalog?.());
                 if(live?.active&&courseTabs(owner).find(item=>item.active)?.id===tab.id) {
                     const doc=courseContentFingerprint(owner).doc;
                     if(doc){
@@ -360,7 +364,7 @@
                     }
                 }
                 const url=new URL(cardTemplate);url.searchParams.set('num',String(tab.index));
-                const summary=await courseProbeCached(owner,live||chapter,'tab:'+tab.id+':'+tab.cardId,readOptions,async signal=>courseProbeSummary(courseProbeMarkup(owner,await network(url,signal,readOptions.priority,assert))));
+                const summary=await courseProbeCached(owner,live||chapter,'tab:'+tab.id+':'+tab.cardId,readOptions,async signal=>courseProbeSummary(courseProbeMarkup(owner,await network(url,signal,readOptions.priority))));
                 assert();return summary;
             }};
         } catch(error) {check();if(error.navigationBoundary)throw error;return unknown('probe-unavailable');}
@@ -369,11 +373,27 @@
         const skipped=[],owner=settings.owner,scan=new owner.defaultView.AbortController(),lanes=new Map();
         const abort=()=>scan.abort(),check=()=>{settings.check?.();if(signal?.aborted)throw cancelledError();};
         const unavailable=error=>({known:false,reason:error.navigationBoundary?'navigation-boundary':'probe-unavailable',boundary:error.navigationBoundary});
+        // 仅在本次预读中复用目录。同步读取尚未投递的变更，避免在同一轮使用失效的入口。
+        let snapshot;
+        const observer=new owner.defaultView.MutationObserver(()=>{snapshot=null;});
+        const liveCatalog=()=>{
+            if(scan.signal.aborted)return readCourseCatalog(owner);
+            if(observer.takeRecords().length)snapshot=null;
+            if(!snapshot?.root?.isConnected||snapshot.structure!=='pos-catalog'||
+                snapshot.entries.some(entry=>entry.navigation.evidence==='onclick-property'
+                    && typeof entry.target.onclick!=='function'&&typeof entry.node.onclick!=='function')) {
+                observer.disconnect();
+                snapshot=readCourseCatalog(owner);
+                if(snapshot?.root)observer.observe(snapshot.root,{subtree:true,childList:true,characterData:true,attributes:true});
+            }
+            return snapshot;
+        };
         const accessAt=index=>{
-            check();const catalog=readCourseCatalog(owner);
+            check();const catalog=liveCatalog();
             for(let before=0;before<=index;before++) {
                 const entry=catalog?.entries.find(item=>item.id===range[before].id);
                 if((settings.skipLearned||settings.retrying)&&entry?.completed)continue;
+                if(entry?.navigation?.status==='available'&&entry.target?.isConnected&&catalog.sourceDoc===owner)continue;
                 courseRequireChapterAccess(owner,range[before],catalog);
             }
         };
@@ -391,7 +411,7 @@
             lane.header=(async()=>{
                 check();if((settings.skipLearned||settings.retrying)&&entry.completed)return {known:true,already:true};
                 accessAt(index);
-                const probe=await courseTaskProbe(owner,entry,{signal:scan.signal,contextSignal:signal,check:()=>accessAt(index),readCheck:settings.check,
+                const probe=await courseTaskProbe(owner,entry,{catalog:liveCatalog,signal:scan.signal,contextSignal:signal,check:()=>accessAt(index),readCheck:settings.check,
                     onRequest:settings.onRequest,onCacheHit:settings.onCacheHit,onDeduplicated:settings.onDeduplicated,now:settings.now,timeoutMs:settings.timeoutMs,priority:[index,-1]});
                 if(!probe.known)return probe;
                 let tabs=probe.tabs;
@@ -417,7 +437,7 @@
                 if(probe.already){skipped.push({entry,reason:'already',tabs:[]});lanes.delete(index);continue;}
                 if(!probe.known)return {entry,tab:null,skipped,probe};
                 const excluded=[];
-                const changed=()=>{const current=courseProbeChapterState(owner,entry);return !current||courseProbeEpoch(current)!==courseProbeEpoch(entry);};
+                const changed=()=>{const current=courseProbeChapterState(owner,entry,liveCatalog());return !current||courseProbeEpoch(current)!==courseProbeEpoch(entry);};
                 for(const tab of lane.tabs) {
                     const summary=await lane.columns.get(tab.id);check();
                     if(summary?.boundary)return {entry,skipped,boundary:summary.boundary};
@@ -432,7 +452,7 @@
                 skipped.push({entry,reason:'excluded',tabs:excluded});lanes.delete(index);
             }
             return {entry:null,tab:null,skipped};
-        }finally{scan.abort();signal?.removeEventListener('abort',abort);}
+        }finally{observer.disconnect();snapshot=null;scan.abort();signal?.removeEventListener('abort',abort);}
     }
     function courseTaskContains(container, node) {
         // contains 只能比较同一 DOM 树；通过 frameElement 将内层节点投影到祖先文档。
@@ -687,9 +707,28 @@
     function courseContentChanged(before, after) {
         return before.root !== after.root || before.doc !== after.doc || before.body !== after.body || before.src !== after.src;
     }
-    function courseContentReady(owner) {
+    function courseEmptyQuizShell(node) {
+        if(!node || !courseElementVisible(node) || courseTaskRequired(node)!==true || courseTaskComplete(node)!==false)return false;
+        let quizTitle=false;
+        const blank=root=>{
+            if(!root || root.ownerDocument.readyState==='loading' ||
+                root.querySelector('.singleQuesId,.TiMu,.question-stem,.Zy_TItle,[data-question-text],.fanyaMarking_left,textarea,input:not([type="hidden"]),[contenteditable],button,video,audio,canvas,[aria-busy="true"],.ans-loading,[data-loading]'))return false;
+            const text=clean(root.innerText??root.textContent).replace(/\s/g,'');
+            if(/章节测验|课堂测验|单元测试/.test(text))quizTitle=true;
+            return /^(?:任务点|章节测验|课堂测验|单元测试|待完成)*$/.test(text);
+        };
+        if(!blank(node))return false;
+        for(const frame of node.querySelectorAll('iframe')) {
+            if(!courseElementVisible(frame))continue;
+            const doc=frame.contentDocument;
+            if(!blank(doc?.body)||doc.querySelector('iframe')||hasQuestionNodes(doc)||courseQuizComplete(doc))return false;
+        }
+        return quizTitle;
+    }
+    function courseContentReady(owner,allowEmptyQuiz=false) {
         const tree=courseFrameTree(owner);
-        return !tree.inaccessible.length && tree.documents.length>1 && tree.documents.slice(1).every(doc=>doc.body && (doc.body.children.length || clean(doc.body.textContent)));
+        return !tree.inaccessible.length && tree.documents.length>1 && tree.documents.slice(1).every(doc=>doc.body && (doc.body.children.length || clean(doc.body.textContent)
+            || allowEmptyQuiz && courseEmptyQuizShell(courseTaskContainer(doc.body))));
     }
     function courseTaskTargetReady(owner,target) {
         if(!target||!['video','document','quiz','homework'].includes(target.type))return false;

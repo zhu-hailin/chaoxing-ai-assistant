@@ -155,7 +155,7 @@
     function courseVideoQuizReadOnlyControls(snapshot) {
         // 首版仅接管原生 radio/checkbox 和单个简单文本框。选择即提交的已知结构不试点。
         return [...snapshot.bindings.values()].some(binding=>binding.writer==='unsupported'||
-            [...binding.optionTargets.values(),...binding.inputs].some(node=>!node.matches('input,textarea')||
+            [...binding.optionTargets.values(),...binding.inputs].some(node=>!node.matches('input,textarea')||node.disabled||node.readOnly||
                 /submit|confirm|提交|确认/i.test((node.getAttribute('onclick')||'')+(node.getAttribute('onchange')||''))));
     }
     function courseVideoQuizAttemptLimit(value) {
